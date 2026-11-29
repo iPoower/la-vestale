@@ -14,7 +14,7 @@ test('N1. 5 onglets ; Apprendre et Plus ont leurs sous-onglets et rouvrent la de
   await expect(page.locator('#v-lecture')).toBeVisible();
   await expect(page.locator('#subtabs a.on')).toHaveText('Lecture');
   await page.locator('#tabs a[data-g="plus"]').click();
-  await expect(page.locator('#subtabs a')).toHaveText(['Clavier', 'Tempo', 'Main gauche', 'Astuces', 'Journal']);
+  await expect(page.locator('#subtabs a')).toHaveText(['Carnet du prof', 'Clavier', 'Tempo', 'Main gauche', 'Astuces', 'Journal']);
   await page.locator('#subtabs a[data-v="journal"]').click();
   await page.locator('#tabs a[data-g="apprendre"]').click();
   await expect(page.locator('#v-lecture')).toBeVisible();                          // la dernière section d'Apprendre

@@ -53,6 +53,8 @@ nav .in::-webkit-scrollbar{display:none}
 nav a{flex:0 0 auto;text-decoration:none;color:var(--muted);padding:7px 12px;border-radius:99px;font-size:.92rem;font-weight:700}
 #tabs a{flex:1 1 0;text-align:center;padding:9px 4px;white-space:nowrap;font-size:.9rem}
 #subtabs{padding-top:0;gap:6px;flex-wrap:wrap;overflow:visible}#subtabs[hidden],.runbar[hidden]{display:none}
+#pf-today-next a{color:var(--laiton);font-weight:700}
+#pf-asp button[aria-pressed="true"]{border-color:var(--laiton);color:var(--laiton);box-shadow:inset 0 0 0 1px var(--laiton)}
 #subtabs a{font-size:.8rem;padding:7px 9px;border:1px solid var(--ligne)}#subtabs a.on{background:var(--bois2);color:var(--laiton);border-color:var(--laiton)}
 .runbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:760px;margin:0 auto;padding:6px 12px 8px;font-size:.84rem}
 .rb-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}.rb-c{font-variant-numeric:tabular-nums;color:var(--laiton)}
@@ -340,6 +342,11 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     <p id="today-desc" class="muted"></p>
     <label class="field today-pick">Morceau de ta séance du jour<select id="today-piece" aria-label="Morceau de la séance du jour"></select></label>
     <div class="row" id="today-actions"></div>
+  </div>
+  <div class="card" id="pf-today" hidden>
+    <div class="row between"><h2>Consignes de ton prof</h2><a class="small" href="#carnet" style="color:var(--laiton);font-weight:700;min-height:44px;display:inline-flex;align-items:center">Carnet</a></div>
+    <div id="pf-today-list"></div>
+    <p class="small" id="pf-today-next"></p>
   </div>
   <a class="card tipmini" id="tip-mini" href="#astuces"><span class="small"><b>Astuce du jour</b> · <span id="tip-mini-t"></span></span></a>
   <div class="kpis">
@@ -812,6 +819,43 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
 </section>
 
 <!-- JOURNAL -->
+<section class="view" id="v-carnet">
+  <div class="card">
+    <div class="row between"><h2>Consignes de ton prof</h2><span class="tag" id="pf-tag">0 ouverte</span></div>
+    <p class="small muted">Elles passent avant les choix automatiques de la séance du jour. Tu marques une consigne « prête » ; ton prof la valide en cours.</p>
+    <div id="pf-list"></div>
+  </div>
+  <div class="card">
+    <div class="row between"><h2>Bilan avant le cours</h2><button class="btn ghost" id="pf-copy">Copier le bilan</button></div>
+    <div id="pf-bilan" class="small"></div>
+  </div>
+  <div class="card">
+    <h2>Noter un cours</h2>
+    <div class="grid2">
+      <label class="field">Date du cours<input type="date" id="pf-date"></label>
+      <label class="field">Prochain cours<input type="date" id="pf-next"></label>
+    </div>
+    <label class="field">Corrections et difficultés constatées<textarea id="pf-notes" maxlength="1000" placeholder="Ce que ton prof a corrigé, ce qui bloque encore"></textarea></label>
+    <div class="row"><button class="btn primary" id="pf-save-cours">Enregistrer le cours</button></div>
+  </div>
+  <div class="card" id="pf-form">
+    <h2 id="pf-form-h">Ajouter une consigne</h2>
+    <label class="field">Morceau<select id="pf-piece" aria-label="Morceau de la consigne"></select></label>
+    <div class="grid2">
+      <label class="field">De la mesure<input type="number" id="pf-a" min="1" max="999" inputmode="numeric" placeholder="comme au Coach"></label>
+      <label class="field">À la mesure<input type="number" id="pf-b" min="1" max="999" inputmode="numeric"></label>
+      <label class="field">Tempo cible<input type="number" id="pf-bpm" min="20" max="240" inputmode="numeric" placeholder="noire ="></label>
+    </div>
+    <div class="field small muted">Ce qui est travaillé</div>
+    <div class="seg" id="pf-asp" aria-label="Aspects de la consigne"></div>
+    <label class="field">Consigne<textarea id="pf-t" maxlength="300" placeholder="Doigté, nuances, articulation… avec les mots de ton prof"></textarea></label>
+    <div class="row"><button class="btn primary" id="pf-add">Ajouter la consigne</button><button class="btn ghost hidden" id="pf-cancel">Annuler</button></div>
+  </div>
+  <div class="card">
+    <h2>Historique des cours</h2>
+    <div id="pf-hist"></div>
+  </div>
+</section>
 <section class="view" id="v-journal">
   <div class="card">
     <h2>Sept derniers jours</h2>
@@ -868,7 +912,7 @@ const keyName=(m,oct)=>NOMS==='both'?nm1(FR,m,oct)+'\n'+nm1(EN,m,oct):nm(m,oct);
 const isBlack=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
 
 /* ---------- Données ---------- */
-const S={seances:[],rep:{},stats:{lecture:{},oreille:{}},questions:{done:{},items:[]},mine:[],coach:{},solf:{},meta:{}};
+const S={seances:[],rep:{},stats:{lecture:{},oreille:{}},questions:{done:{},items:[]},mine:[],coach:{},solf:{},prof:{cours:[],obj:[]},meta:{}};
 const LS='vestale-studio-v1';
 const JOURNAL_LS='vestale-journal-v1';
 /* Nettoyage des données (chargement et import) : seules des valeurs attendues entrent dans l'app. */
@@ -891,7 +935,7 @@ function cleanData(d){d=isObj(d)?d:{};const rep={},st=isObj(d.stats)?d.stats:{},
   return {seances:ss,rep,
     stats:{lecture:cleanCounts(st.lecture,k=>/^(sol|fa):\d{1,2}$/.test(k)),oreille:cleanCounts(st.oreille,k=>Object.prototype.hasOwnProperty.call(EAR,k)),...(isObj(st.rythme)?{rythme:{lvl:intIn(st.rythme.lvl,1,4)||1,ok:intIn(st.rythme.ok,0,1e7)||0,ko:intIn(st.rythme.ko,0,1e7)||0}}:{}),
       ...(isObj(st.noms)?{noms:{ok:intIn(st.noms.ok,0,1e7)||0,ko:intIn(st.noms.ko,0,1e7)||0,best:intIn(st.noms.best,0,1e6)||0}}:{}),
-      ...(isObj(st.sprint)?{sprint:{n:intIn(st.sprint.n,0,1e6)||0,best:intIn(st.sprint.best,0,20)||0,sec:intIn(st.sprint.sec,0,36000)||0}}:{})},questions:{done,items},mine,coach:cleanCoach(d.coach),solf:cleanSolf(d.solf)};}
+      ...(isObj(st.sprint)?{sprint:{n:intIn(st.sprint.n,0,1e6)||0,best:intIn(st.sprint.best,0,20)||0,sec:intIn(st.sprint.sec,0,36000)||0}}:{})},questions:{done,items},mine,coach:cleanCoach(d.coach),solf:cleanSolf(d.solf),prof:cleanProf(d.prof)};}
 // Solfège : les = meilleur score par leçon (sur 10), best = record par chrono (« type:minutes »), hist = [date, type, secondes, justes, erreurs],
 // w = points faibles (« type:clé » → poids).
 function cleanSolf(o){const out={les:{},best:{},hist:[],w:{},lv:{}};if(!isObj(o))return out;
@@ -958,9 +1002,9 @@ const SNAP='vestale-copies-v1',SNAP_MAX=10;
 const SNAP_WHY={auto:'copie du jour',suppression:'avant suppression',import:'avant import',restauration:'avant restauration'};
 function loadSnaps(){try{const a=JSON.parse(localStorage.getItem(SNAP)||'[]');return Array.isArray(a)?a.filter(s=>isObj(s)&&Number.isFinite(+s.ts)&&isObj(s.data)&&Object.prototype.hasOwnProperty.call(SNAP_WHY,s.why)):[];}catch(e){return [];}}
 function saveSnaps(a){for(let n=a.length;n>0;n=Math.floor(n/2)){try{localStorage.setItem(SNAP,JSON.stringify(a.slice(0,n)));return true;}catch(e){}}return false;}
-function snapData(){return {seances:S.seances,rep:S.rep,stats:S.stats,questions:S.questions,mine:S.mine,coach:S.coach,solf:S.solf};}
+function snapData(){return {seances:S.seances,rep:S.rep,stats:S.stats,questions:S.questions,mine:S.mine,coach:S.coach,solf:S.solf,prof:profP()};}
 function snapshot(why){try{syncJournal();const list=loadSnaps(),data=snapData(),json=JSON.stringify(data);
-    if(!S.seances.length&&!Object.keys(S.rep).length&&!Object.keys(S.stats.lecture).length&&!Object.keys(S.stats.oreille).length&&!Object.keys(S.questions.done).length&&!S.questions.items.length&&!S.mine.length)return false;
+    if(!S.seances.length&&!Object.keys(S.rep).length&&!Object.keys(S.stats.lecture).length&&!Object.keys(S.stats.oreille).length&&!Object.keys(S.questions.done).length&&!S.questions.items.length&&!S.mine.length&&!profP().cours.length&&!profP().obj.length)return false;
     if(why==='auto'&&list.some(s=>dkey(new Date(+s.ts))===dkey(new Date())))return false;
     if(list.length&&JSON.stringify(list[0].data)===json)return false;
     list.unshift({ts:Date.now(),why,n:S.seances.length,data:JSON.parse(json)});return saveSnaps(list.slice(0,SNAP_MAX));}catch(e){return false;}}
@@ -971,7 +1015,7 @@ async function restoreSnap(){const list=loadSnaps(),s=list[+$('#snap-sel').value
   if(!(await ask(`Revenir à la copie du ${fmtDate(dkey(d))} à ${pad(d.getHours())}:${pad(d.getMinutes())} (${s.n} séance(s)) ? L’état actuel est d’abord gardé en copie.`)))return;
   const c=cleanData(s.data);
   if(!(await updateJournal(()=>{snapshot('restauration');return c.seances;})))return;
-  S.rep=c.rep;S.stats=c.stats;S.questions=c.questions;if(Object.prototype.hasOwnProperty.call(s.data,'mine'))S.mine=c.mine;if(Object.prototype.hasOwnProperty.call(s.data,'coach'))S.coach=c.coach;if(Object.prototype.hasOwnProperty.call(s.data,'solf'))S.solf=c.solf;saveLocal();mineSync();renderAll();updateBackupChip();toast('Copie restaurée');}
+  S.rep=c.rep;S.stats=c.stats;S.questions=c.questions;if(Object.prototype.hasOwnProperty.call(s.data,'mine'))S.mine=c.mine;if(Object.prototype.hasOwnProperty.call(s.data,'coach'))S.coach=c.coach;if(Object.prototype.hasOwnProperty.call(s.data,'solf'))S.solf=c.solf;if(Object.prototype.hasOwnProperty.call(s.data,'prof'))S.prof=c.prof;saveLocal();mineSync();renderAll();updateBackupChip();toast('Copie restaurée');}
 /* Rappel d'export : après une séance notée, si le dernier export date de plus de 7 jours (ou n'a jamais eu lieu). */
 /* Sauvegarde hors du téléphone, selon le réglage du Journal :
    « Après chaque séance » (par défaut) : le bandeau revient après chaque séance notée qui n'est pas encore sauvegardée ;
@@ -2521,7 +2565,7 @@ function dcDone(){const clean=!DC.err,bars=workBars(WK.id),last=WK.bar>=bars.len
 /* ---------- Séance du jour (30 min) ---------- */
 // Morceau en cours : choix manuel dans Aujourd'hui, sinon dernier travaillé au Coach, sinon morceau ouvert.
 function coachAutoFocus(){let best=null,bt=0;Object.entries(S.coach||{}).forEach(([id,c])=>{if(WORK[id]&&!WORK[id].ex&&(c.t||0)>bt){bt=c.t;best=id;}});return best||WK.id;}
-function coachFocus(){if(S.meta&&S.meta.focus&&WORK[S.meta.focus]&&!WORK[S.meta.focus].ex)return S.meta.focus;return coachAutoFocus();}
+function coachFocus(){if(S.meta&&S.meta.focus&&WORK[S.meta.focus]&&!WORK[S.meta.focus].ex)return S.meta.focus;return profPiece()||coachAutoFocus();}
 function hardBars(id,skip){const c=S.coach&&S.coach[id];if(!c)return [];const n=workBars(id).length;
   return Object.entries(c.b).map(([b,r])=>({b:+b,sc:r[0]+r[3]-2*r[1]})).filter(x=>x.sc>0&&x.b<n&&!skip.has(x.b)).sort((p,q)=>q.sc-p.sc||p.b-q.b).slice(0,3).map(x=>x.b);}
 const listBars=bs=>bs.length>1?'mesures '+bs.slice(0,-1).map(b=>b+1).join(', ')+' et '+(bs[bs.length-1]+1):'mesure '+(bs[0]+1);
@@ -2532,10 +2576,11 @@ function dayPlan(){const id=coachFocus(),w=WORK[id],n=workBars(id).length,day=da
   const lv=GROUPS.findIndex(g=>g[1].includes(id)),pool=lv>=0&&lv<2?EX.slice(0,4):EX,ex=pool[((day%pool.length)+pool.length)%pool.length];
   const due=dueBars().slice(0,4),dueHere=new Set(due.filter(x=>x.id===id).map(x=>x.b)),hard=hardBars(id,dueHere);
   const d=(S.coach&&S.coach[id]&&S.coach[id].d)||{};let nx=null;for(let b=0;b<n;b++)if(!d[b]){nx=b;break;}
-  const out=[['Échauffement main gauche',4,`Exercice « ${ex.t} », lentement, la main souple.`,'#gauche','ex:'+ex.id,{k:'ex',id:ex.id,piece:id}]];let spare=0;
+  const tg=profTech(),pb=profBlock(id,6);
+  const out=[tg?['Technique (consigne du prof)',4,tg.t+(tg.bpm?` Noire = ${tg.bpm}.`:''),'#tempo','',{k:'tech'}]:['Échauffement main gauche',4,`Exercice « ${ex.t} », lentement, la main souple.`,'#gauche','ex:'+ex.id,{k:'ex',id:ex.id,piece:id}]];let spare=0;
   if(due.length){const by={};due.forEach(x=>{(by[x.id]=by[x.id]||[]).push(x.b);});
     out.push(['Révision espacée',5,Object.entries(by).map(([k,bs])=>`${WORK[k].t} : ${listBars(bs.sort((p,q)=>p-q))}`).join(' · ')+'. Une fois chacune, propre du premier coup.','#coach',`bar:${due[0].id}:${due[0].b}`,{k:'rev',piece:due[0].id,bars:due.filter(x=>x.id===due[0].id).map(x=>x.b)}]);}else spare+=5;
-  if(hard.length)out.push(['Mesures difficiles',6,`${w.t} : ${listBars(hard)}, au Coach jusqu’à ce qu’${hard.length>1?'elles soient propres':'elle soit propre'}.`,'#coach',`bar:${id}:${hard[0]}`,{k:'hard',piece:id,bars:hard}]);else spare+=6;
+  if(pb)out.push(pb);else if(hard.length)out.push(['Mesures difficiles',6,`${w.t} : ${listBars(hard)}, au Coach jusqu’à ce qu’${hard.length>1?'elles soient propres':'elle soit propre'}.`,'#coach',`bar:${id}:${hard[0]}`,{k:'hard',piece:id,bars:hard}]);else spare+=6;
   const dcBars=nx!==null?[nx,nx+1].filter(b=>b<n):[];
   if(nx!==null)out.push(['Déchiffrer 2 mesures',6,`${w.t} : ${listBars(dcBars)}. Nomme les notes, trouve les touches.`,'#coach',`dc:${id}:${nx}`,{k:'dc',piece:id,bars:dcBars}]);else spare+=6;
   out.push([nx!==null?'Jouer ce que tu as lu':'Enchaîner',5+spare,nx!==null?`${w.t} à partir de la mesure ${nx+1}, avec « Écoute-moi », jusqu’à propre.`:`${w.t} en entier, avec « Écoute-moi », sans t’arrêter.`,'#coach',`bar:${id}:${nx!==null?nx:0}`,{k:'play',piece:id,bars:dcBars}]);
@@ -2547,6 +2592,131 @@ function dayPlan(){const id=coachFocus(),w=WORK[id],n=workBars(id).length,day=da
     :['Accords & FR⇄EN',2,`Flash accords (${qfKey==='sol'?'Em C G D':qfKey==='do'?'C F G Am':'6 accords pop'}) : 10 accords bilingues sans hésiter.`,'#accords4','qf:'+qfKey,{k:'q4'}];
   out.push(bonus,pzPlaisir());
   return out;}
+
+/* ---------- Carnet du prof ----------
+   Seul ce que dit le prof est stocké (cours, consignes, validation) ; la progression se calcule à la volée
+   depuis le Coach (S.coach), le journal (S.seances) et les tempos notés (S.rep) : aucune donnée en double.
+   Les consignes ouvertes passent avant les choix automatiques de la séance du jour ; le choix manuel du morceau reste respecté. */
+const PROF_MAX_C=200,PROF_MAX_O=300;
+const PROF_ASP=[['notes','Notes'],['rythme','Rythme'],['tempo','Tempo'],['doigte','Doigté'],['nuances','Nuances'],['articulation','Articulation'],['phrase','Phrasé'],['pedale','Pédale'],['technique','Technique']];
+const PROF_ST=['À travailler','Prêt pour le cours','Acquis'];
+const profId=()=>'p'+Date.now().toString(36)+'-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+function cleanProf(o){const out={cours:[],obj:[]};if(!isObj(o))return out;
+  const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)?x:'',idOk=x=>typeof x==='string'&&/^[a-z0-9-]{1,40}$/.test(x),ts=x=>intIn(x,0,9e12)||0;
+  (Array.isArray(o.cours)?o.cours:[]).slice(0,PROF_MAX_C).forEach(c=>{if(!isObj(c)||!idOk(c.id)||!day(c.date)||out.cours.some(x=>x.id===c.id))return;
+    out.cours.push({id:c.id,date:c.date,next:day(c.next),notes:str(c.notes,1000),u:ts(c.u)});});
+  out.cours.sort((a,b)=>b.date.localeCompare(a.date)||b.u-a.u);
+  (Array.isArray(o.obj)?o.obj:[]).slice(0,PROF_MAX_O).forEach(g=>{if(!isObj(g)||!idOk(g.id)||out.obj.some(x=>x.id===g.id))return;
+    const piece=typeof g.piece==='string'&&/^[a-z0-9]{1,24}$/.test(g.piece)?g.piece:'',t=str(g.t,300).trim();if(!piece&&!t)return;
+    const a=intIn(g.a,1,999),b0=intIn(g.b,1,999),b=a&&b0&&b0>=a?b0:a,asp=[...new Set((Array.isArray(g.asp)?g.asp:[]).filter(x=>PROF_ASP.some(p=>p[0]===x)))];
+    const x={id:g.id,c:idOk(g.c)?g.c:'',piece,a:a||null,b:b||null,bpm:intIn(g.bpm,20,240),asp,t,st:intIn(g.st,0,2)||0,ord:intIn(g.ord,-1e9,1e9)||0,ts:ts(g.ts),vts:ts(g.vts),u:ts(g.u)};
+    if(Array.isArray(g.b0)&&g.b0.length===2){const p=intIn(g.b0[0],0,1e7),q=intIn(g.b0[1],0,1e7);if(p!=null&&q!=null)x.b0=[p,q];}
+    out.obj.push(x);});
+  return out;}
+// Fusion d'une sauvegarde : réunion par identifiant ; pour un même élément, la version modifiée le plus récemment l'emporte.
+function mergeProf(a,b){const pick=(list,y)=>{const i=list.findIndex(x=>x.id===y.id);if(i<0)list.push(y);else if(y.u>list[i].u)list[i]=y;};
+  b.cours.forEach(y=>pick(a.cours,y));b.obj.forEach(y=>pick(a.obj,y));a.cours.sort((p,q)=>q.date.localeCompare(p.date)||q.u-p.u);
+  if(a.cours.length>PROF_MAX_C)a.cours.length=PROF_MAX_C;if(a.obj.length>PROF_MAX_O)a.obj.splice(0,a.obj.length-PROF_MAX_O);}
+const profP=()=>{if(!isObj(S.prof)||!Array.isArray(S.prof.cours)||!Array.isArray(S.prof.obj))S.prof={cours:[],obj:[]};return S.prof;};
+const profPlayable=id=>!!(id&&WORK[id]&&!WORK[id].ex);
+// Consignes ouvertes, dans l'ordre de priorité : « à travailler » avant « prêt », puis l'ordre choisi.
+function profOpen(){return profP().obj.filter(g=>g.st<2).sort((p,q)=>(p.st-q.st)||(p.ord-q.ord)||(p.ts-q.ts));}
+function profPiece(){const g=profOpen().find(x=>profPlayable(x.piece));return g?g.piece:null;}
+const profLast=()=>profP().cours[0]||null;
+function profBars(g){if(!g.a||!profPlayable(g.piece))return [];const n=workBars(g.piece).length,out=[];for(let i=g.a-1;i<Math.min(n,g.b||g.a);i++)out.push(i);return out;}
+function profCounts(g){const c=S.coach&&S.coach[g.piece];let clean=0,plays=0;if(c)profBars(g).forEach(i=>{const r=c.b[i];if(r){clean+=r[1];plays+=r[2];}});return [clean,plays];}
+const profTitle=g=>g.piece?(WORK[g.piece]?WORK[g.piece].t:PIECES.some(p=>p.id===g.piece)?pieceT(g.piece):'Morceau supprimé'):'Technique';
+const profBarsTxt=g=>g.a?(g.b&&g.b>g.a?`mesures ${g.a} à ${g.b}`:`mesure ${g.a}`):'';
+function profLine(g){return [profTitle(g),profBarsTxt(g),g.bpm?`tempo cible noire = ${g.bpm}`:''].filter(Boolean).join(' · ');}
+// Progression calculée : passages propres depuis la consigne, tempo noté, mesures encore fragiles, minutes au journal.
+function profProgress(g){const out=[];const since=g.ts||0;
+  if(profPlayable(g.piece)){const [cl,pl]=profCounts(g),b0=g.b0||[0,0];const dc=Math.max(0,cl-b0[0]),dp=Math.max(0,pl-b0[1]);
+    if(g.a)out.push(dp?`${dc} passage${dc>1?'s':''} propre${dc>1?'s':''} sur ${dp} au Coach depuis la consigne`:'pas encore jouée au Coach depuis la consigne');
+    const rng=new Set(profBars(g)),hard=g.a?hardBars(g.piece,new Set()).filter(b=>rng.has(b)):[];if(hard.length)out.push('encore fragile : '+listBars(hard));}
+  const r=g.piece&&S.rep[g.piece];if(g.bpm&&g.piece)out.push(r&&r.bpm?`tempo noté noire = ${r.bpm} (cible ${g.bpm})`:`tempo cible ${g.bpm} pas encore noté`);
+  if(g.piece){const m=S.seances.filter(s=>s.piece===g.piece&&s.ts>=since).reduce((a,s)=>a+(+s.min||0),0);if(m)out.push(`${m} min au journal`);}
+  return out;}
+function profReady(g){if(!profPlayable(g.piece)||!g.a)return false;const [cl]=profCounts(g),b0=g.b0||[0,0],r=S.rep[g.piece];
+  return cl-b0[0]>=3&&!(g.bpm&&!(r&&r.bpm>=g.bpm))&&!profProgress(g).some(x=>x.startsWith('encore fragile'));}
+// Bloc de la séance du jour : la consigne du morceau du jour, sinon rien (le programme automatique reste inchangé).
+function profBlock(id,minutes){const g=profOpen().find(x=>x.piece===id);if(!g||!WORK[id])return null;const bars=profBars(g).slice(0,8);
+  const txt=`${WORK[id].t}${g.a?' : '+profBarsTxt(g):''}${g.bpm?`, vers noire = ${g.bpm}`:''}.${g.t?' '+g.t:''}`;
+  return ['Consigne du prof',minutes,txt,'#coach',`bar:${id}:${bars.length?bars[0]:0}`,{k:'prof',piece:id,bars}];}
+function profTech(){return profOpen().find(g=>!g.piece&&g.t)||null;}
+function profPassText(fallback){const g=profOpen()[0];if(!g)return fallback;return 'Consigne du prof : '+profLine(g)+(g.t?'. '+g.t:'');}
+function profBilan(){const last=profLast(),since=last?new Date(last.date+'T00:00:00').getTime():Date.now()-7*864e5;
+  const ss=S.seances.filter(s=>s.ts>=since),min=ss.reduce((a,s)=>a+(+s.min||0),0),open=profOpen();
+  const lines=[`Bilan ${last?'depuis le cours du '+fmtDate(last.date):'des 7 derniers jours'}`,`Pratique : ${ss.length} séance${ss.length>1?'s':''} notée${ss.length>1?'s':''}, ${min} min.`];
+  if(open.length){lines.push('Consignes :');open.forEach(g=>{const p=profProgress(g);lines.push(`- ${profLine(g)} — ${PROF_ST[g.st].toLowerCase()}${profReady(g)&&g.st===0?' (semble prête)':''}${p.length?'. '+p.join(', '):''}.`);});}
+  else lines.push('Aucune consigne ouverte.');
+  const acq=profP().obj.filter(g=>g.st===2&&g.vts>=since);if(acq.length)lines.push('Validé en cours depuis : '+acq.map(profLine).join(' ; ')+'.');
+  const qs=QBASE.filter(q=>!S.questions.done[q[0]]).map(q=>q[1]).concat(S.questions.items.filter(q=>!q.done).map(q=>q.t));
+  if(qs.length)lines.push('À demander :',...qs.slice(0,6).map(q=>'- '+q));
+  if(last&&last.next)lines.push('Prochain cours : '+fmtDate(last.next)+'.');
+  return lines;}
+const profSoon=()=>{const l=profLast();if(!l||!l.next)return false;const d=dayN(new Date(l.next+'T12:00:00'))-dayN();return d>=0&&d<=1;};
+function profPieceOptions(){const wids=Object.keys(WORK).filter(k=>!WORK[k].ex&&!WORK[k].mine),mine=S.mine.filter(x=>WORK[x.id]);
+  return '<option value="">Aucun morceau (technique, gammes…)</option>'+grouped(wids).map(([g,ks])=>`<optgroup label="${esc(g)}">${ks.map(k=>`<option value="${k}">${esc(WORK[k].t)}</option>`).join('')}</optgroup>`).join('')+
+    (mine.length?`<optgroup label="Mes partitions">${mine.map(x=>`<option value="${x.id}">${esc(x.t)}</option>`).join('')}</optgroup>`:'');}
+function profItem(g,full){const p=profProgress(g),asp=g.asp.map(a=>(PROF_ASP.find(x=>x[0]===a)||[0,a])[1]);
+  const btn=(attr,label,cls)=>`<button class="btn${cls?' '+cls:''} small" ${attr}="${esc(g.id)}" style="min-height:40px;padding:4px 10px">${label}</button>`;
+  return `<div class="entry pf-item" data-pfid="${esc(g.id)}"><div class="row between"><b>${esc(profTitle(g))}</b><span class="tag">${esc(PROF_ST[g.st])}</span></div>
+    <div class="meta">${esc([profBarsTxt(g),g.bpm?'noire = '+g.bpm:'',asp.join(', ')].filter(Boolean).join(' · '))}</div>${g.t?`<div class="small">${esc(g.t)}</div>`:''}
+    ${p.length?`<div class="small muted">${esc(p.join(' · '))}</div>`:''}${g.st===0&&profReady(g)?'<div class="small rb-ok">Semble prête : montre-la à ton prof.</div>':''}
+    <div class="row">${profPlayable(g.piece)?btn('data-pfw','Travailler','primary'):''}${full?(g.st<2?btn('data-pfr',g.st===1?'Encore à travailler':'Prête pour le cours','')+btn('data-pfv','Validée en cours',''):btn('data-pfr','Rouvrir',''))+btn('data-pfu','Prioritaire','ghost')+btn('data-pfe','Modifier','ghost')+btn('data-pfd','Supprimer','ghost'):''}</div></div>`;}
+function renderProf(){const P=profP(),open=profOpen();
+  const tl=$('#pf-today');if(tl){tl.hidden=!open.length&&!profSoon();$('#pf-today-list').innerHTML=open.slice(0,3).map(g=>profItem(g,false)).join('');
+    const l=profLast();$('#pf-today-next').innerHTML=l&&l.next?`Prochain cours : <b>${esc(fmtDate(l.next))}</b>${profSoon()?' · <a href="#carnet">voir le bilan</a>':''}.`:'';}
+  if(!$('#pf-list'))return;
+  $('#pf-tag').textContent=open.length+' ouverte'+(open.length>1?'s':'');
+  $('#pf-list').innerHTML=open.length?open.map(g=>profItem(g,true)).join(''):'<p class="small muted">Aucune consigne ouverte. Note ton cours, puis ajoute ce que ton prof t’a demandé.</p>';
+  $('#pf-bilan').innerHTML=profBilan().map(l=>l.startsWith('- ')?`<li>${esc(l.slice(2))}</li>`:`<p>${esc(l)}</p>`).join('').replace(/(<li>.*?<\/li>)+/g,m=>'<ul>'+m+'</ul>');
+  const ps=$('#pf-piece');if(ps){const v=ps.value;ps.innerHTML=profPieceOptions();ps.value=v;if(ps.value!==v)ps.value='';}
+  if(!$('#pf-asp').children.length)$('#pf-asp').innerHTML=PROF_ASP.map(([k,l])=>`<button type="button" data-asp="${k}" aria-pressed="false">${esc(l)}</button>`).join('');
+  if(!$('#pf-date').value)$('#pf-date').value=dkey(new Date());
+  $('#pf-hist').innerHTML=P.cours.length?P.cours.map(c=>{const gs=P.obj.filter(g=>g.c===c.id);
+    return `<div class="entry"><div class="row between"><b>Cours du ${esc(fmtDate(c.date))}</b><button class="btn ghost small" data-pfcd="${esc(c.id)}" style="min-height:40px;padding:4px 10px">Supprimer</button></div>
+      ${c.next?`<div class="meta">Prochain cours : ${esc(fmtDate(c.next))}</div>`:''}${c.notes?`<div class="small">${esc(c.notes)}</div>`:''}
+      ${gs.length?`<ul class="small">${gs.map(g=>`<li>${esc(profLine(g))}${g.t?' — '+esc(g.t):''} · <b>${esc(PROF_ST[g.st])}</b>${g.st===2&&g.vts?' le '+esc(fmtDate(dkey(new Date(g.vts)))):''}</li>`).join('')}</ul>`:''}</div>`;}).join(''):'<p class="small muted">Aucun cours noté pour l’instant.</p>';}
+function profSaved(focusReset){saveLocal();updateBackupChip();if(focusReset&&S.meta&&S.meta.focus){delete S.meta.focus;saveLocal();toast('Séance du jour : la consigne du prof passe en premier.');}
+  if(!runActive()){DAYPLAN=null;renderBlocks();}renderToday();renderProf();renderSnaps();}
+function profSaveCours(){const date=$('#pf-date').value,next=$('#pf-next').value,notes=$('#pf-notes').value.trim().slice(0,1000);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast('Choisis la date du cours');return;}
+  if(next&&next<date){toast('Le prochain cours doit suivre ce cours');return;}
+  const P=profP();P.cours.unshift({id:profId(),date,next:/^\d{4}-\d{2}-\d{2}$/.test(next)?next:'',notes,u:Date.now()});P.cours.sort((a,b)=>b.date.localeCompare(a.date)||b.u-a.u);
+  if(P.cours.length>PROF_MAX_C)P.cours.length=PROF_MAX_C;$('#pf-notes').value='';$('#pf-next').value='';profSaved(false);toast('Cours noté. Ajoute ses consignes.');}
+let PF_EDIT=null;
+function profFormReset(){PF_EDIT=null;['#pf-a','#pf-b','#pf-bpm','#pf-t'].forEach(s=>$(s).value='');$('#pf-piece').value='';$$('#pf-asp button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  $('#pf-form-h').textContent='Ajouter une consigne';$('#pf-add').textContent='Ajouter la consigne';$('#pf-cancel').classList.add('hidden');}
+function profAdd(){const P=profP(),piece=$('#pf-piece').value,t=$('#pf-t').value.trim().slice(0,300);
+  const a=intIn($('#pf-a').value,1,999),b=intIn($('#pf-b').value,1,999),bpm=$('#pf-bpm').value?intIn($('#pf-bpm').value,20,240):null;
+  if(!piece&&!t){toast('Écris la consigne ou choisis un morceau');return;}
+  if($('#pf-bpm').value&&!bpm){toast('Tempo entre 20 et 240');return;}
+  if(b&&!a){toast('Indique la première mesure');return;}
+  if(a&&b&&b<a){toast('La dernière mesure doit suivre la première');return;}
+  if(a&&profPlayable(piece)&&a>workBars(piece).length){toast(`Ce morceau a ${workBars(piece).length} mesures dans l’app`);return;}
+  const asp=$$('#pf-asp button[aria-pressed="true"]').map(x=>x.dataset.asp),now=Date.now();
+  const g={piece:/^[a-z0-9]{1,24}$/.test(piece)?piece:'',a:a||null,b:a?(b||a):null,bpm,asp,t,u:now};
+  if(PF_EDIT){const x=P.obj.find(y=>y.id===PF_EDIT);if(x){const moved=x.piece!==g.piece||x.a!==g.a||x.b!==g.b;Object.assign(x,g);if(moved){x.ts=now;x.b0=profCounts(x);}}profFormReset();profSaved(false);toast('Consigne modifiée');return;}
+  if(P.obj.length>=PROF_MAX_O){toast(`${PROF_MAX_O} consignes au plus : supprime les plus anciennes`);return;}
+  const l=profLast(),ord=P.obj.reduce((m,x)=>Math.max(m,x.ord),0)+1,x=Object.assign({id:profId(),c:l?l.id:'',st:0,ord,ts:now,vts:0},g);x.b0=profCounts(x);P.obj.push(x);
+  profFormReset();profSaved(profPlayable(x.piece));toast('Consigne ajoutée');}
+function profEdit(id){const g=profP().obj.find(x=>x.id===id);if(!g)return;PF_EDIT=id;$('#pf-piece').value=g.piece;if($('#pf-piece').value!==g.piece)$('#pf-piece').value='';
+  $('#pf-a').value=g.a||'';$('#pf-b').value=g.b||'';$('#pf-bpm').value=g.bpm||'';$('#pf-t').value=g.t;$$('#pf-asp button').forEach(b=>b.setAttribute('aria-pressed',String(g.asp.includes(b.dataset.asp))));
+  $('#pf-form-h').textContent='Modifier la consigne';$('#pf-add').textContent='Enregistrer la consigne';$('#pf-cancel').classList.remove('hidden');$('#pf-form').scrollIntoView({block:'start'});}
+async function profAct(e){const t=e.target.closest('button');if(!t)return;const P=profP();
+  if(t.dataset.pfcd){const c=P.cours.find(x=>x.id===t.dataset.pfcd);if(!c)return;const n=P.obj.filter(g=>g.c===c.id).length;
+    if(!(await ask(`Supprimer le cours du ${fmtDate(c.date)}${n===1?' et sa consigne':n?` et ses ${n} consignes`:''} ? Une copie de sécurité est gardée.`)))return;
+    snapshot('suppression');P.cours=P.cours.filter(x=>x.id!==c.id);P.obj=P.obj.filter(g=>g.c!==c.id);profSaved(false);return;}
+  const id=t.dataset.pfw||t.dataset.pfr||t.dataset.pfv||t.dataset.pfu||t.dataset.pfe||t.dataset.pfd,g=id&&P.obj.find(x=>x.id===id);if(!g)return;
+  if(t.dataset.pfw){if(!profPlayable(g.piece))return;location.hash='#coach';const bars=profBars(g);setTimeout(()=>handleExtra(`bar:${g.piece}:${bars.length?bars[0]:0}`),60);return;}
+  if(t.dataset.pfe){profEdit(id);return;}
+  if(t.dataset.pfd){if(!(await ask('Supprimer cette consigne ? Une copie de sécurité est gardée.')))return;snapshot('suppression');P.obj=P.obj.filter(x=>x.id!==id);if(PF_EDIT===id)profFormReset();profSaved(false);return;}
+  if(t.dataset.pfr){g.st=g.st===0?1:0;g.vts=0;}
+  if(t.dataset.pfv){g.st=2;g.vts=Date.now();}
+  if(t.dataset.pfu)g.ord=P.obj.reduce((m,x)=>Math.min(m,x.ord),0)-1;
+  g.u=Date.now();profSaved(false);}
+async function profCopy(){await copy(profBilan().join('\n'),'Bilan copié');}
 
 /* ---------- Visite guidée : 5 étapes, une fois ---------- */
 const TOUR=[['Bienvenue','La Vestale t’accompagne chaque jour au piano. Cinq onglets ; voici l’essentiel en 30 secondes.'],
@@ -2762,11 +2932,13 @@ function renderToday(){const d=new Date(),p=today();$('#today-date').textContent
   const tp=$('#today-piece');
   if(tp){const autoId=coachAutoFocus(),wids=Object.keys(WORK).filter(k=>!WORK[k].ex&&!WORK[k].mine);
     const mine=S.mine.filter(x=>WORK[x.id]).map(x=>`<option value="${x.id}">${esc(x.t)}</option>`).join('');
-    tp.innerHTML=`<option value="">Automatique (${esc(WORK[autoId]?WORK[autoId].t:autoId)})</option>`+
+    const pp=profPiece();
+    tp.innerHTML=(pp?`<option value="">Consigne du prof (${esc(WORK[pp].t)})</option>`:`<option value="">Automatique (${esc(WORK[autoId]?WORK[autoId].t:autoId)})</option>`)+
       grouped(wids).map(([g,ks])=>`<optgroup label="${esc(g)}">${ks.map(k=>`<option value="${k}">${esc(WORK[k].t)}</option>`).join('')}</optgroup>`).join('')+
       (mine?`<optgroup label="Mes partitions">${mine}</optgroup>`:'');
     tp.value=S.meta&&S.meta.focus&&WORK[S.meta.focus]?S.meta.focus:'';}
   $('#today-actions').innerHTML=`<a class="btn" style="text-decoration:none" href="#seance" data-extra="jour">Voir le programme</a>`+p.go.map(g=>`<a class="btn" style="text-decoration:none" href="${g[1]}" data-extra="${g[2]||''}">${esc(g[0])}</a>`).join('');
+  renderProf();
   const w=weekMinutes();$('#k-week').textContent=w;$('#k-week-bar').style.width=Math.min(100,w/180*100)+'%';$('#k-streak').textContent=streak();$('#k-total').textContent=S.seances.length;}
 
 /* ---------- Séance guidée ---------- */
@@ -2825,6 +2997,7 @@ function runGoalDone(b){const m=b&&b[5];if(!m)return '';
   if(m.k==='ex')return RUN.log.ex.includes(m.id)?'Exercice lancé ✓':'';
   if(m.k==='q4')return RUN.log.q4>=10?'10/10 accords ✓':RUN.log.q4?`${RUN.log.q4}/10 accords`:'';
   if(m.k==='dc'&&m.bars&&m.bars.length){const d=(S.coach&&S.coach[m.piece]&&S.coach[m.piece].d)||{};const ok=m.bars.filter(i=>d[i]).length;return ok>=m.bars.length?`${ok}/${m.bars.length} mesures déchiffrées ✓`:'';}
+  if(m.k==='prof'&&m.piece){const n=RUN.log.played.filter(x=>x.id===m.piece&&(!m.bars||!m.bars.length||m.bars.includes(x.b))).length;return n?`${n} mesure${n>1?'s':''} de la consigne propre${n>1?'s':''} ✓`:'';}
   if((m.k==='play'||m.k==='hard'||m.k==='rev')&&m.piece){const n=RUN.log.played.filter(x=>x.id===m.piece).length;return n?`${n} mesure${n>1?'s':''} jouée${n>1?'s':''} propre${n>1?'s':''} ✓`:'';}
   return '';}
 function runSummary(){const focus=DAYPLAN?.[0]?.[5]?.piece||coachFocus();
@@ -2847,8 +3020,8 @@ function renderRunBar(bs=blocks()){const bar=$('#run-bar');if(!bar)return;const 
   const sub=$('#rb-sub');if(sub)sub.innerHTML=(done?`<span class="rb-ok">${esc(done)}</span> · `:(left<=0?`<span class="rb-due">Temps écoulé — finis ta mesure puis touche « ${last?'Terminer':'Suivant ›'} ».</span> `:''))+esc(b[2]);}
 function runNext(){const bs=blocks();if(RUN.idx>=bs.length-1){runEnd(false);return;}runSkip();runOpen();}
 // La séance du jour est composée au démarrage, puis figée tant qu'elle tourne (les blocs ne bougent pas en cours de route).
-function blocks(){const format=sessionFormat();if(format==='jour'){if(!DAYPLAN||!runActive())DAYPLAN=dayPlan();return DAYPLAN;}const p=today();if(format==='court')return [['Repères',5,'Do central, Sol4, C et G7','#clavier'],['Un passage',5,p.pass,'#tempo'],['Pour le plaisir',5,'Ton morceau préféré, sans t’arrêter','#morceaux']];
-  return [['Repères',5,'Notes, C / G7, une écoute de la grille','#clavier'],['Passage difficile',10,p.pass,'#tempo'],['Deux morceaux',10,'Deux morceaux de ton choix, en entier','#morceaux'],['Jouer librement',10,'Improvise avec C, F, G, Am. Écoute','#clavier']];}
+function blocks(){const format=sessionFormat();if(format==='jour'){if(!DAYPLAN||!runActive())DAYPLAN=dayPlan();return DAYPLAN;}const p=today();if(format==='court')return [['Repères',5,'Do central, Sol4, C et G7','#clavier'],['Un passage',5,profPassText(p.pass),'#tempo'],['Pour le plaisir',5,'Ton morceau préféré, sans t’arrêter','#morceaux']];
+  return [['Repères',5,'Notes, C / G7, une écoute de la grille','#clavier'],['Passage difficile',10,profPassText(p.pass),'#tempo'],['Deux morceaux',10,'Deux morceaux de ton choix, en entier','#morceaux'],['Jouer librement',10,'Improvise avec C, F, G, Am. Écoute','#clavier']];}
 const RUN={on:false,started:false,done:false,idx:0,start:0,acc:0,blockStart:0,blockAcc:0,iv:null,total:0,chimed:-1,lastSave:0,log:emptyRunLog()};
 function renderBlocks(){const bs=blocks();$('#blocks').innerHTML=bs.map((b,i)=>`<li class="${i===RUN.idx&&(RUN.on||RUN.acc)?'cur':''}${i<RUN.idx?' done':''}"><span class="m">${b[1]}′</span><div><b>${esc(b[0])}</b><div class="small muted">${esc(b[2])}</div></div><a href="${b[3]}" data-extra="${esc(b[4]||'')}">Ouvrir</a></li>`).join('');
   const format=sessionFormat();
@@ -2930,7 +3103,8 @@ function coachText(){const since=Date.now()-14*864e5;
   const data={aujourdhui:dkey(new Date()),seances_14j:S.seances.filter(s=>s.ts>=since).map(s=>({date:s.date,morceau:entryTitle(s),min:s.min,tempo:s.bpm,ressenti:s.feel,passage:s.pass,note:s.note})),
     repertoire:PIECES.map(p=>({morceau:p.t,etape:STAGES[(S.rep[p.id]||{}).stage||0],tempo:(S.rep[p.id]||{}).bpm||null})),
     oreille:S.stats.oreille,rythme:S.stats.rythme||null,lecture_erreurs:Object.entries(S.stats.lecture).filter(([k,s])=>s.ko).map(([k,s])=>({note:nm(fromDiat(+k.split(':')[1])),cle:k.split(':')[0],ok:s.ok,ko:s.ko})),
-    questions_ouvertes:QBASE.filter(q=>!S.questions.done[q[0]]).map(q=>q[1]).concat(S.questions.items.filter(q=>!q.done).map(q=>q.t))};
+    questions_ouvertes:QBASE.filter(q=>!S.questions.done[q[0]]).map(q=>q[1]).concat(S.questions.items.filter(q=>!q.done).map(q=>q.t)),
+    consignes_prof:profOpen().map(g=>({morceau:profTitle(g),mesures:profBarsTxt(g),tempo_cible:g.bpm,aspects:g.asp,consigne:g.t,statut:PROF_ST[g.st],progression:profProgress(g)}))};
   return `Bilan piano. Sois mon coach : adulte débutant, un cours par semaine, piano droit ancien au toucher résistant. Règles : les consignes et doigtés de mon prof priment ; jamais de travail en force ; trois réussites calmes avant d’avancer ; une erreur répétée = isoler deux mesures et ralentir ; séances de 25 à 40 min, 5 à 6 jours par semaine ; horizon Alkan sans brûler les étapes.
 Format attendu, 180 mots maximum : Verdict (une phrase) ; Ce qui progresse (2 puces) ; À corriger (2 puces) ; Mes 3 prochaines séances (morceau, passage, tempo de départ) ; À demander à mon prof au prochain cours (1 ou 2 questions). N’invente rien d’absent des données.
 Données (JSON) : ${JSON.stringify(data)}`;}
@@ -3013,7 +3187,8 @@ function mergeInto(d,keys){const has=k=>keys.includes(k);
   if(has('solf')){const a=S.solf=S.solf&&S.solf.hist?S.solf:{les:{},best:{},hist:[],w:{},lv:{}},b=d.solf;a.lv=a.lv||{};
     for(const k in b.les)a.les[k]=mx(a.les[k],b.les[k]);for(const k in b.best)a.best[k]=mx(a.best[k],b.best[k]);for(const k in b.lv)a.lv[k]=Math.min(3,mx(a.lv[k],b.lv[k]));
     for(const k in b.w)a.w[k]=mx(a.w[k],b.w[k]);const seen=new Set(a.hist.map(h=>h[0]+'|'+h[1]));b.hist.forEach(h=>{if(!seen.has(h[0]+'|'+h[1]))a.hist.push(h);});
-    a.hist.sort((x,y)=>x[0]-y[0]);if(a.hist.length>400)a.hist.splice(0,a.hist.length-400);}}
+    a.hist.sort((x,y)=>x[0]-y[0]);if(a.hist.length>400)a.hist.splice(0,a.hist.length-400);}
+  if(has('prof'))mergeProf(profP(),d.prof);}
 // Réglages : appliqués seulement s'ils manquent sur ce téléphone (un nouvel appareil les retrouve, l'actuel garde les siens).
 function importSettings(s){if(!isObj(s))return;S.meta=S.meta||{};const a4=+s.a4;
   if(S.meta.a4==null&&a4>=370&&a4<=475)S.meta.a4=a4;if(!S.meta.bk&&['seance','semaine','jamais'].includes(s.bk))S.meta.bk=s.bk;
@@ -3021,10 +3196,10 @@ function importSettings(s){if(!isObj(s))return;S.meta=S.meta||{};const a4=+s.a4;
   try{ecCalMsg();}catch(e){}}
 function importSummary(){const so=S.solf||{les:{}},lec=Object.values(S.stats.lecture||{}).reduce((n,x)=>n+(x.ok||0)+(x.ko||0),0),les=Object.values(so.les||{}).filter(v=>v>=9).length,
     bars=Object.values(S.coach||{}).reduce((n,c)=>n+Object.keys(c.d||{}).length,0),ns=S.stats.noms;
-  return `Import réussi · progression reprise : ${S.seances.length} séance${S.seances.length>1?'s':''} · ${lec} notes lues · ${les} leçon${les>1?'s':''} de solfège acquise${les>1?'s':''} · ${bars} mesure${bars>1?'s':''} déchiffrée${bars>1?'s':''}`+(ns&&(ns.ok+ns.ko)?` · Do Ré Mi ⇄ C D E : ${ns.ok} justes`:'');}
+  return `Import réussi · progression reprise : ${S.seances.length} séance${S.seances.length>1?'s':''} · ${lec} notes lues · ${les} leçon${les>1?'s':''} de solfège acquise${les>1?'s':''} · ${bars} mesure${bars>1?'s':''} déchiffrée${bars>1?'s':''}`+(ns&&(ns.ok+ns.ko)?` · Do Ré Mi ⇄ C D E : ${ns.ok} justes`:'')+(profP().obj.length?` · ${profP().obj.length} consigne${profP().obj.length>1?'s':''} du prof`:'');}
 
 /* ---------- Navigation ---------- */
-const VIEWS=['seance','coach','clavier','oreille','lecture','solfege','accords4','alkan','tempo','morceaux','gauche','astuces','journal'];
+const VIEWS=['seance','coach','clavier','oreille','lecture','solfege','accords4','alkan','tempo','morceaux','gauche','astuces','journal','carnet'];
 /* ---------- Les 4 accords ---------- */
 const Q4_ORDER=[['q4do','do'],['q4sol','sol'],['q4re','re'],['q4fa','fa']];
 function q4Prog(id){const c=(S.coach&&S.coach[id])||{},b=c.b||{},n=workBars(id).length;let ok=0;for(let i=0;i<n;i++)if(b[i]&&b[i][1]>0)ok++;return [ok,n];}
@@ -3129,8 +3304,8 @@ function renderAlkan(){const box=$('#ak-levels');if(!box)return;let rec=-1,done=
 function akOpen(i){const L=AK_LV[i];if(!L)return;akStop();location.hash='#coach';WK.hands=L.h;if(WK.id!==L.id)wkSelect(L.id);
   const top=L.k&&L.k.length===1&&L.k[0]==='ecoute';setTimeout(()=>handleExtra((top?'pz:':'bar:')+L.id+':0'),60);}
 /* ---------- Navigation : 5 onglets ; Apprendre et Plus ont des sous-onglets ---------- */
-const NAV={seance:'aujourdhui',coach:'jouer',solfege:'apprendre',lecture:'apprendre',oreille:'apprendre',accords4:'apprendre',alkan:'apprendre',morceaux:'morceaux',clavier:'plus',tempo:'plus',gauche:'plus',astuces:'plus',journal:'plus'};
-const NAV_SUB={apprendre:[['solfege','Solfège'],['lecture','Lecture'],['oreille','Oreille'],['accords4','4 accords'],['alkan','Alkan']],plus:[['clavier','Clavier'],['tempo','Tempo'],['gauche','Main gauche'],['astuces','Astuces'],['journal','Journal']]};
+const NAV={seance:'aujourdhui',coach:'jouer',solfege:'apprendre',lecture:'apprendre',oreille:'apprendre',accords4:'apprendre',alkan:'apprendre',morceaux:'morceaux',clavier:'plus',tempo:'plus',gauche:'plus',astuces:'plus',journal:'plus',carnet:'plus'};
+const NAV_SUB={apprendre:[['solfege','Solfège'],['lecture','Lecture'],['oreille','Oreille'],['accords4','4 accords'],['alkan','Alkan']],plus:[['carnet','Carnet du prof'],['clavier','Clavier'],['tempo','Tempo'],['gauche','Main gauche'],['astuces','Astuces'],['journal','Journal']]};
 const NAV_LAST={apprendre:'solfege',plus:'clavier'};
 // L'onglet d'un groupe rouvre la dernière section visitée ; la barre de sous-onglets montre les autres.
 function navSync(v){const g=NAV[v]||'aujourdhui';if(NAV_SUB[g])NAV_LAST[g]=v;
@@ -3148,6 +3323,7 @@ function route(){let v=(location.hash||'').slice(1);if(!VIEWS.includes(v))v='sea
   if(v==='clavier')setTimeout(()=>{KB.scrollTo(60);mgScroll();},30);
   if(v==='seance'){setTimeout(wkScroll,30);if(!runActive()){renderToday();renderBlocks();}}   // séance du jour à jour (Coach, Solfège, date)
   if(v==='journal'){syncJournal();renderEntries();renderChart();updateBackupChip();}
+  if(v==='carnet'){syncJournal();renderProf();}
   if(v==='lecture'&&!lecCur)lecNew();
   if(v==='alkan')renderAlkan();
   if(v==='accords4'){renderQ4();qfInit();}
@@ -3345,7 +3521,10 @@ function init(){
   });
   $('#q-list').addEventListener('change',e=>{const c=e.target.closest('input[data-q]');if(!c)return;const id=c.dataset.q;if(c.dataset.base)S.questions.done[id]=c.checked;else{const it=S.questions.items.find(x=>x.id===id);if(it)it.done=c.checked;}renderQ();saveQ();});
   const addQ=()=>{const t=$('#q-new').value.trim();if(!t)return;S.questions.items.push({id:'u'+Date.now(),t:t.slice(0,240),done:false});$('#q-new').value='';renderQ();saveQ();};
-  $('#q-add').onclick=addQ;$('#q-new').addEventListener('keydown',e=>{if(e.key==='Enter')addQ();});
+  $('#q-add').onclick=addQ;
+  $('#pf-save-cours').onclick=profSaveCours;$('#pf-add').onclick=profAdd;$('#pf-cancel').onclick=profFormReset;$('#pf-copy').onclick=profCopy;
+  ['#pf-list','#pf-hist','#pf-today-list'].forEach(s=>$(s).addEventListener('click',profAct));
+  $('#pf-asp').addEventListener('click',e=>{const b=e.target.closest('button[data-asp]');if(b)b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));});$('#q-new').addEventListener('keydown',e=>{if(e.key==='Enter')addQ();});
   $('#j-copy').onclick=()=>copy(journalText());
   $('#bk-mode').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(!b)return;S.meta=Object.assign({},S.meta,{bk:b.dataset.b});delete S.meta.remindAfter;saveLocal();renderBackup();if(b.dataset.b==='jamais')hideRemind();});
   $('#sync').onclick=e=>{e.stopPropagation();bkPop();};
