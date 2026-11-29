@@ -45,7 +45,7 @@ Atkinson Hyperlegible, Cormorant Garamond et Noto Music sont distribuées sous S
 
 ## Navigation : 5 onglets
 
-Aujourd'hui (séance du jour), Jouer (Coach), Apprendre (Solfège, Lecture, Oreille, Alkan), Morceaux, Plus (Clavier, Tempo, Main gauche, Astuces, Journal). Apprendre et Plus ont des sous-onglets et rouvrent la dernière section visitée ; les adresses (#coach, #lecture…) restent les mêmes. « Commencer ma séance » démarre le programme sélectionné et ouvre chaque étape ; une barre sous les onglets suit la séance partout (Ouvrir, Suivant, pause). Une visite guidée de 5 étapes s'affiche au premier lancement (Plus › Astuces › Revoir la visite).
+Aujourd'hui (séance du jour), Jouer (Coach), Apprendre (Solfège, Lecture, Oreille, Alkan), Morceaux, Plus (Carnet du prof, Clavier, Tempo, Main gauche, Astuces, Journal). Apprendre et Plus ont des sous-onglets et rouvrent la dernière section visitée ; les adresses (#coach, #lecture…) restent les mêmes. « Commencer ma séance » démarre le programme sélectionné et ouvre chaque étape ; une barre sous les onglets suit la séance partout (Ouvrir, Suivant, pause). Une visite guidée de 5 étapes s'affiche au premier lancement (Plus › Astuces › Revoir la visite).
 
 ## Sauvegarde en un toucher
 
@@ -144,3 +144,16 @@ Les notes sont jouées avec des enregistrements d'un piano Steinway & Sons modè
 - Alkan, Préludes op. 31 n° 1 : édition du Mutopia Project (Karsten Hens), licence Creative Commons Attribution-ShareAlike 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Les données de cette pièce (`WORK.alkan311`) sont une adaptation partagée sous la même licence.
 - Liszt, Consolation S. 172 n° 3 : édition du Mutopia Project (Ryan Prince), licence Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/) ; données adaptées (`WORK.liszt3`).
 - Les œuvres protégées (méthodes, Let It Be, Imagine, Il y a ton sourire, Odysseus, Orientale) ne figurent que par leur titre, leurs consignes et leurs grilles d’accords. Pour Il y a ton sourire, l’accompagnement suit la grille en accords plaqués, dans les positions de la partie piano de la feuille (Si-Mi-Sol, Do-Mi-Sol, Si-Ré-Sol, La-Ré-Fa♯ ; basse au 1er temps, silence en mesure 2), sur les 69 mesures de la feuille, en croches à partir de la mesure 58 ; la portée s’écrit sans armure, comme la feuille, le Fa♯ devant la note ; ni mélodie ni paroles.
+
+## Carnet du prof
+
+Plus › Carnet du prof prolonge les cours réels : ton prof donne la direction, l'app organise le travail quotidien, ton prof valide les acquis.
+
+- **Noter un cours** : date, prochain cours, corrections et difficultés constatées.
+- **Consignes** : morceau (de l'app ou de Mes partitions) ou technique seule, mesures (numérotées comme au Coach), tempo cible, ce qui est travaillé (notes, rythme, doigté, nuances, articulation, phrasé, pédale, technique) et la consigne avec les mots du prof.
+- **Priorité** : les consignes ouvertes passent avant les choix automatiques. Séance du jour (30 min) : le morceau de la consigne devient celui de la séance, la consigne prend la place des « Mesures difficiles » (6 min) et une consigne de technique celle de l'échauffement (4 min) ; formats 15 et 35 min : le passage du jour devient la consigne. Un choix manuel du morceau reste respecté ; une nouvelle consigne sur un morceau remet le choix sur « Consigne du prof ».
+- **Suivi** : rien n'est recopié. La progression se calcule depuis le Coach (passages propres depuis la consigne, mesures encore fragiles), les tempos notés et le journal. Seul le point de départ des compteurs est gardé avec la consigne.
+- **Validation** : tu marques une consigne « Prête pour le cours » ; « Validée en cours » la range dans « Consignes acquises » et dans l'historique, avec sa date (« Rouvrir » si le toucher était trop rapide). L'app signale quand une consigne semble prête, sans jamais la valider seule.
+- **Bilan avant le cours** : pratique depuis le dernier cours, état de chaque consigne, validations, questions ouvertes ; « Copier le bilan » pour le montrer au cours. La veille et le jour du prochain cours, Aujourd'hui y mène.
+- **Données** : sur l'appareil seulement, dans l'état principal (aucune clé de stockage en plus), dans l'export JSON, les copies automatiques et la restauration. L'import réunit cours et consignes par identifiant ; pour un même élément, la version modifiée le plus récemment l'emporte ; comme pour le reste de l'app, réimporter une ancienne sauvegarde fait revenir ce qui a été supprimé depuis. Aucun nom n'est écrit dans l'app ni dans le dépôt.
+- **Retour arrière** : une version antérieure à la v71 ignore le carnet et ne le conserve pas. Exporter une sauvegarde avant tout retour arrière ; le réimport en v71 ou plus le restaure.
