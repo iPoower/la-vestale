@@ -201,7 +201,7 @@ test.describe('Carnet du prof', () => {
     const bilan = page.locator('#pf-bilan');
     await expect(bilan).toContainText('Bilan depuis le cours du jeudi 1 janvier');
     await expect(bilan).toContainText('Pratique : 1 séance notée, 25 min.');
-    await expect(bilan).toContainText('À la claire fontaine · mesures 3 à 6 · tempo cible noire = 72 — à travailler');
+    await expect(bilan).toContainText('À la claire fontaine · mesures 3 à 6 · tempo cible noire = 72 : « Legato, doigté 1-2-3, piano puis forte » — à travailler');
     await expect(bilan).toContainText('À demander');
     await expect(bilan).toContainText('Prochain cours : jeudi 8 janvier.');
     await page.goto('./#seance');
@@ -240,5 +240,67 @@ test.describe('Carnet du prof', () => {
     await page.locator('#pf-add').click();
     await expect(page.locator('#pf-list .pf-item')).toContainText('mesure 8');
     expect(await page.evaluate(() => [S.prof.obj.length, S.prof.obj[0].b0])).toEqual([1, [4, 4]]);
+  });
+});
+
+test.describe('Carnet du prof : relecture indépendante', () => {
+  test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(MERCREDI); });
+
+  test('CR1. un morceau dont l’identifiant a une majuscule (sourireFa) garde sa consigne après rechargement', async ({ page }) => {
+    await page.goto('./#seance');
+    await noterCours(page);
+    await ajouterConsigne(page, { piece: 'sourireFa', a: '2', b: '2', bpm: '', asp: [], t: '' });
+    await expect(page.locator('#pf-list .pf-item')).toContainText('Il y a ton sourire — contrôle du Fa♯');
+    await page.reload();
+    expect(await page.evaluate(() => S.prof.obj.map(g => [g.piece, g.a]))).toEqual([['sourireFa', 2]]);
+    expect(await page.evaluate(() => coachFocus())).toBe('sourireFa');
+    await page.goto('./#seance');
+    await expect(page.locator('#blocks li').first()).toContainText('Échauffement main gauche');   // pas devenue une consigne de technique
+    await expect(page.locator('#blocks li').filter({ hasText: 'Consigne du prof' })).toContainText('Il y a ton sourire — contrôle du Fa♯ : mesure 2');
+  });
+
+  test('CR2. une consigne validée trop vite se rouvre depuis « Consignes acquises », même sans cours noté', async ({ page }) => {
+    await page.goto('./#seance');
+    await aller(page, 'carnet');
+    await ajouterConsigne(page);                                                        // avant tout cours noté
+    await page.locator('#pf-list .pf-item button[data-pfv]').click();
+    await expect(page.locator('#pf-list .pf-item')).toHaveCount(0);
+    await expect(page.locator('#pf-done .pf-item')).toHaveCount(1);
+    await expect(page.locator('#pf-done-n')).toHaveText('1');
+    await page.locator('#pf-done button[data-pfr]').click();
+    await expect(page.locator('#pf-list .pf-item')).toHaveCount(1);
+    await expect(page.locator('#pf-list .pf-item')).toContainText('À travailler');
+    // Une consigne acquise peut aussi être supprimée (la limite de 300 reste atteignable).
+    await page.locator('#pf-list .pf-item button[data-pfv]').click();
+    await page.locator('#pf-done button[data-pfd]').click();
+    await page.locator('#dlg-ok').click();
+    expect(await page.evaluate(() => S.prof.obj.length)).toBe(0);
+  });
+
+  test('CR3. une adresse ou un mot très long ne fait jamais défiler la page de côté (390 px)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./#seance');
+    const long = 'https://www.youtube.com/watch?v=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    await noterCours(page, { notes: long });
+    await ajouterConsigne(page, { t: long });
+    await ajouterConsigne(page, { piece: '', a: '', b: '', bpm: '', asp: [], t: long });
+    for (const v of ['carnet', 'seance']) {
+      await page.goto('./#' + v);
+      await page.waitForTimeout(200);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    }
+  });
+
+  test('CR4. dates impossibles refusées à l’import ; modifier une consigne disparue ne prétend pas l’enregistrer', async ({ page }) => {
+    await page.goto('./#seance');
+    await page.evaluate(() => { S.prof = cleanProf({ cours: [{ id: 'pa', date: '2026-13-45' }, { id: 'pb', date: '2026-02-30' }, { id: 'pc', date: '2026-02-28', next: '2026-02-31' }], obj: [] }); saveLocal(); });
+    expect(await page.evaluate(() => S.prof.cours.map(c => [c.id, c.next]))).toEqual([['pc', '']]);
+    await aller(page, 'carnet');
+    await ajouterConsigne(page);
+    await page.locator('#pf-list button[data-pfe]').click();
+    await page.evaluate(() => { S.prof.obj = []; });                                  // supprimée ailleurs (import, restauration)
+    await page.locator('#pf-add').click();
+    await expect(page.locator('.toast', { hasText: 'Cette consigne n’existe plus' })).toBeVisible();
+    await expect(page.locator('#pf-form-h')).toHaveText('Ajouter une consigne');
   });
 });

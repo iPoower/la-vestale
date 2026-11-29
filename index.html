@@ -54,6 +54,7 @@ nav a{flex:0 0 auto;text-decoration:none;color:var(--muted);padding:7px 12px;bor
 #tabs a{flex:1 1 0;text-align:center;padding:9px 4px;white-space:nowrap;font-size:.9rem}
 #subtabs{padding-top:0;gap:6px;flex-wrap:wrap;overflow:visible}#subtabs[hidden],.runbar[hidden]{display:none}
 #pf-today-next a{color:var(--laiton);font-weight:700}
+ol.blocks li>div,.pf-item,#pf-hist,#pf-bilan,#pf-today,#pf-done,#rb-sub{min-width:0;overflow-wrap:anywhere}
 #pf-asp button[aria-pressed="true"]{border-color:var(--laiton);color:var(--laiton);box-shadow:inset 0 0 0 1px var(--laiton)}
 #subtabs a{font-size:.8rem;padding:7px 9px;border:1px solid var(--ligne)}#subtabs a.on{background:var(--bois2);color:var(--laiton);border-color:var(--laiton)}
 .runbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:760px;margin:0 auto;padding:6px 12px 8px;font-size:.84rem}
@@ -818,7 +819,7 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
   </div>
 </section>
 
-<!-- JOURNAL -->
+<!-- CARNET DU PROF -->
 <section class="view" id="v-carnet">
   <div class="card">
     <div class="row between"><h2>Consignes de ton prof</h2><span class="tag" id="pf-tag">0 ouverte</span></div>
@@ -852,10 +853,16 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     <div class="row"><button class="btn primary" id="pf-add">Ajouter la consigne</button><button class="btn ghost hidden" id="pf-cancel">Annuler</button></div>
   </div>
   <div class="card">
+    <div class="row between"><h2>Consignes acquises</h2><span class="tag" id="pf-done-n">0</span></div>
+    <p class="small muted">Validées par ton prof en cours. « Rouvrir » si tu as touché trop vite.</p>
+    <div id="pf-done"></div>
+  </div>
+  <div class="card">
     <h2>Historique des cours</h2>
     <div id="pf-hist"></div>
   </div>
 </section>
+<!-- JOURNAL -->
 <section class="view" id="v-journal">
   <div class="card">
     <h2>Sept derniers jours</h2>
@@ -2596,18 +2603,20 @@ function dayPlan(){const id=coachFocus(),w=WORK[id],n=workBars(id).length,day=da
 /* ---------- Carnet du prof ----------
    Seul ce que dit le prof est stocké (cours, consignes, validation) ; la progression se calcule à la volée
    depuis le Coach (S.coach), le journal (S.seances) et les tempos notés (S.rep) : aucune donnée en double.
-   Les consignes ouvertes passent avant les choix automatiques de la séance du jour ; le choix manuel du morceau reste respecté. */
+   Les consignes ouvertes passent avant les choix automatiques de la séance du jour. Un choix manuel du morceau l'emporte,
+   sauf juste après l'ajout d'une consigne sur un morceau : elle remet le choix sur « Consigne du prof ». */
 const PROF_MAX_C=200,PROF_MAX_O=300;
 const PROF_ASP=[['notes','Notes'],['rythme','Rythme'],['tempo','Tempo'],['doigte','Doigté'],['nuances','Nuances'],['articulation','Articulation'],['phrase','Phrasé'],['pedale','Pédale'],['technique','Technique']];
 const PROF_ST=['À travailler','Prêt pour le cours','Acquis'];
+const PROF_PID=/^[A-Za-z0-9]{1,24}$/;   // identifiants des morceaux de l'app (dont « sourireFa ») et de Mes partitions
 const profId=()=>'p'+Date.now().toString(36)+'-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
 function cleanProf(o){const out={cours:[],obj:[]};if(!isObj(o))return out;
-  const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)?x:'',idOk=x=>typeof x==='string'&&/^[a-z0-9-]{1,40}$/.test(x),ts=x=>intIn(x,0,9e12)||0;
+  const day=x=>{if(typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x))return '';const [y,m,d]=x.split('-').map(Number),dt=new Date(y,m-1,d);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d?x:'';},idOk=x=>typeof x==='string'&&/^[a-z0-9-]{1,40}$/.test(x),ts=x=>intIn(x,0,9e12)||0;
   (Array.isArray(o.cours)?o.cours:[]).slice(0,PROF_MAX_C).forEach(c=>{if(!isObj(c)||!idOk(c.id)||!day(c.date)||out.cours.some(x=>x.id===c.id))return;
     out.cours.push({id:c.id,date:c.date,next:day(c.next),notes:str(c.notes,1000),u:ts(c.u)});});
   out.cours.sort((a,b)=>b.date.localeCompare(a.date)||b.u-a.u);
   (Array.isArray(o.obj)?o.obj:[]).slice(0,PROF_MAX_O).forEach(g=>{if(!isObj(g)||!idOk(g.id)||out.obj.some(x=>x.id===g.id))return;
-    const piece=typeof g.piece==='string'&&/^[a-z0-9]{1,24}$/.test(g.piece)?g.piece:'',t=str(g.t,300).trim();if(!piece&&!t)return;
+    const piece=typeof g.piece==='string'&&PROF_PID.test(g.piece)?g.piece:'',t=str(g.t,300).trim();if(!piece&&!t)return;
     const a=intIn(g.a,1,999),b0=intIn(g.b,1,999),b=a&&b0&&b0>=a?b0:a,asp=[...new Set((Array.isArray(g.asp)?g.asp:[]).filter(x=>PROF_ASP.some(p=>p[0]===x)))];
     const x={id:g.id,c:idOk(g.c)?g.c:'',piece,a:a||null,b:b||null,bpm:intIn(g.bpm,20,240),asp,t,st:intIn(g.st,0,2)||0,ord:intIn(g.ord,-1e9,1e9)||0,ts:ts(g.ts),vts:ts(g.vts),u:ts(g.u)};
     if(Array.isArray(g.b0)&&g.b0.length===2){const p=intIn(g.b0[0],0,1e7),q=intIn(g.b0[1],0,1e7);if(p!=null&&q!=null)x.b0=[p,q];}
@@ -2616,7 +2625,10 @@ function cleanProf(o){const out={cours:[],obj:[]};if(!isObj(o))return out;
 // Fusion d'une sauvegarde : réunion par identifiant ; pour un même élément, la version modifiée le plus récemment l'emporte.
 function mergeProf(a,b){const pick=(list,y)=>{const i=list.findIndex(x=>x.id===y.id);if(i<0)list.push(y);else if(y.u>list[i].u)list[i]=y;};
   b.cours.forEach(y=>pick(a.cours,y));b.obj.forEach(y=>pick(a.obj,y));a.cours.sort((p,q)=>q.date.localeCompare(p.date)||q.u-p.u);
-  if(a.cours.length>PROF_MAX_C)a.cours.length=PROF_MAX_C;if(a.obj.length>PROF_MAX_O)a.obj.splice(0,a.obj.length-PROF_MAX_O);}
+  if(a.cours.length>PROF_MAX_C)a.cours.length=PROF_MAX_C;profTrim(a);}
+function profTrim(a){let over=a.obj.length-PROF_MAX_O;if(over<=0)return;
+  const drop=new Set(a.obj.filter(g=>g.st===2).sort((p,q)=>p.vts-q.vts).slice(0,over).map(g=>g.id));over-=drop.size;
+  a.obj=a.obj.filter(g=>!drop.has(g.id));if(over>0)a.obj.splice(0,over);}
 const profP=()=>{if(!isObj(S.prof)||!Array.isArray(S.prof.cours)||!Array.isArray(S.prof.obj))S.prof={cours:[],obj:[]};return S.prof;};
 const profPlayable=id=>!!(id&&WORK[id]&&!WORK[id].ex);
 // Consignes ouvertes, dans l'ordre de priorité : « à travailler » avant « prêt », puis l'ordre choisi.
@@ -2631,7 +2643,8 @@ function profLine(g){return [profTitle(g),profBarsTxt(g),g.bpm?`tempo cible noir
 // Progression calculée : passages propres depuis la consigne, tempo noté, mesures encore fragiles, minutes au journal.
 function profProgress(g){const out=[];const since=g.ts||0;
   if(profPlayable(g.piece)){const [cl,pl]=profCounts(g),b0=g.b0||[0,0];const dc=Math.max(0,cl-b0[0]),dp=Math.max(0,pl-b0[1]);
-    if(g.a)out.push(dp?`${dc} passage${dc>1?'s':''} propre${dc>1?'s':''} sur ${dp} au Coach depuis la consigne`:'pas encore jouée au Coach depuis la consigne');
+    if(g.a&&!profBars(g).length)out.push('mesures hors du morceau dans l’app');
+    else if(g.a)out.push(dp?`${dc} passage${dc>1?'s':''} propre${dc>1?'s':''} sur ${dp} au Coach depuis la consigne`:'pas encore jouée au Coach depuis la consigne');
     const rng=new Set(profBars(g)),hard=g.a?hardBars(g.piece,new Set()).filter(b=>rng.has(b)):[];if(hard.length)out.push('encore fragile : '+listBars(hard));}
   const r=g.piece&&S.rep[g.piece];if(g.bpm&&g.piece)out.push(r&&r.bpm?`tempo noté noire = ${r.bpm} (cible ${g.bpm})`:`tempo cible ${g.bpm} pas encore noté`);
   if(g.piece){const m=S.seances.filter(s=>s.piece===g.piece&&s.ts>=since).reduce((a,s)=>a+(+s.min||0),0);if(m)out.push(`${m} min au journal`);}
@@ -2640,14 +2653,14 @@ function profReady(g){if(!profPlayable(g.piece)||!g.a)return false;const [cl]=pr
   return cl-b0[0]>=3&&!(g.bpm&&!(r&&r.bpm>=g.bpm))&&!profProgress(g).some(x=>x.startsWith('encore fragile'));}
 // Bloc de la séance du jour : la consigne du morceau du jour, sinon rien (le programme automatique reste inchangé).
 function profBlock(id,minutes){const g=profOpen().find(x=>x.piece===id);if(!g||!WORK[id])return null;const bars=profBars(g).slice(0,8);
-  const txt=`${WORK[id].t}${g.a?' : '+profBarsTxt(g):''}${g.bpm?`, vers noire = ${g.bpm}`:''}.${g.t?' '+g.t:''}`;
+  const txt=`${WORK[id].t}${bars.length?' : '+profBarsTxt(g):''}${g.bpm?`, vers noire = ${g.bpm}`:''}.${g.t?' '+g.t:''}`;
   return ['Consigne du prof',minutes,txt,'#coach',`bar:${id}:${bars.length?bars[0]:0}`,{k:'prof',piece:id,bars}];}
 function profTech(){return profOpen().find(g=>!g.piece&&g.t)||null;}
-function profPassText(fallback){const g=profOpen()[0];if(!g)return fallback;return 'Consigne du prof : '+profLine(g)+(g.t?'. '+g.t:'');}
+function profPassText(fallback){const g=profOpen().find(x=>!x.piece||profPlayable(x.piece));if(!g)return fallback;return 'Consigne du prof : '+profLine(g)+(g.t?'. '+g.t:'');}
 function profBilan(){const last=profLast(),since=last?new Date(last.date+'T00:00:00').getTime():Date.now()-7*864e5;
   const ss=S.seances.filter(s=>s.ts>=since),min=ss.reduce((a,s)=>a+(+s.min||0),0),open=profOpen();
   const lines=[`Bilan ${last?'depuis le cours du '+fmtDate(last.date):'des 7 derniers jours'}`,`Pratique : ${ss.length} séance${ss.length>1?'s':''} notée${ss.length>1?'s':''}, ${min} min.`];
-  if(open.length){lines.push('Consignes :');open.forEach(g=>{const p=profProgress(g);lines.push(`- ${profLine(g)} — ${PROF_ST[g.st].toLowerCase()}${profReady(g)&&g.st===0?' (semble prête)':''}${p.length?'. '+p.join(', '):''}.`);});}
+  if(open.length){lines.push('Consignes :');open.forEach(g=>{const p=profProgress(g);lines.push(`- ${profLine(g)}${g.t?' : « '+g.t+' »':''} — ${PROF_ST[g.st].toLowerCase()}${profReady(g)&&g.st===0?' (semble prête)':''}${p.length?'. '+p.join(', '):''}.`);});}
   else lines.push('Aucune consigne ouverte.');
   const acq=profP().obj.filter(g=>g.st===2&&g.vts>=since);if(acq.length)lines.push('Validé en cours depuis : '+acq.map(profLine).join(' ; ')+'.');
   const qs=QBASE.filter(q=>!S.questions.done[q[0]]).map(q=>q[1]).concat(S.questions.items.filter(q=>!q.done).map(q=>q.t));
@@ -2659,45 +2672,49 @@ function profPieceOptions(){const wids=Object.keys(WORK).filter(k=>!WORK[k].ex&&
   return '<option value="">Aucun morceau (technique, gammes…)</option>'+grouped(wids).map(([g,ks])=>`<optgroup label="${esc(g)}">${ks.map(k=>`<option value="${k}">${esc(WORK[k].t)}</option>`).join('')}</optgroup>`).join('')+
     (mine.length?`<optgroup label="Mes partitions">${mine.map(x=>`<option value="${x.id}">${esc(x.t)}</option>`).join('')}</optgroup>`:'');}
 function profItem(g,full){const p=profProgress(g),asp=g.asp.map(a=>(PROF_ASP.find(x=>x[0]===a)||[0,a])[1]);
-  const btn=(attr,label,cls)=>`<button class="btn${cls?' '+cls:''} small" ${attr}="${esc(g.id)}" style="min-height:40px;padding:4px 10px">${label}</button>`;
+  const btn=(attr,label,cls)=>`<button class="btn${cls?' '+cls:''} small" ${attr}="${esc(g.id)}" style="min-height:44px;padding:4px 10px">${label}</button>`;
   return `<div class="entry pf-item" data-pfid="${esc(g.id)}"><div class="row between"><b>${esc(profTitle(g))}</b><span class="tag">${esc(PROF_ST[g.st])}</span></div>
     <div class="meta">${esc([profBarsTxt(g),g.bpm?'noire = '+g.bpm:'',asp.join(', ')].filter(Boolean).join(' · '))}</div>${g.t?`<div class="small">${esc(g.t)}</div>`:''}
     ${p.length?`<div class="small muted">${esc(p.join(' · '))}</div>`:''}${g.st===0&&profReady(g)?'<div class="small rb-ok">Semble prête : montre-la à ton prof.</div>':''}
-    <div class="row">${profPlayable(g.piece)?btn('data-pfw','Travailler','primary'):''}${full?(g.st<2?btn('data-pfr',g.st===1?'Encore à travailler':'Prête pour le cours','')+btn('data-pfv','Validée en cours',''):btn('data-pfr','Rouvrir',''))+btn('data-pfu','Prioritaire','ghost')+btn('data-pfe','Modifier','ghost')+btn('data-pfd','Supprimer','ghost'):''}</div></div>`;}
+    <div class="row">${full!=='done'&&profPlayable(g.piece)?btn('data-pfw','Travailler','primary'):''}${full==='done'?btn('data-pfr','Rouvrir','')+btn('data-pfd','Supprimer','ghost'):(full?(btn('data-pfr',g.st===1?'Encore à travailler':'Prête pour le cours','')+btn('data-pfv','Validée en cours',''))+btn('data-pfu','Prioritaire','ghost')+btn('data-pfe','Modifier','ghost')+btn('data-pfd','Supprimer','ghost'):'')}</div></div>`;}
 function renderProf(){const P=profP(),open=profOpen();
   const tl=$('#pf-today');if(tl){tl.hidden=!open.length&&!profSoon();$('#pf-today-list').innerHTML=open.slice(0,3).map(g=>profItem(g,false)).join('');
     const l=profLast();$('#pf-today-next').innerHTML=l&&l.next?`Prochain cours : <b>${esc(fmtDate(l.next))}</b>${profSoon()?' · <a href="#carnet">voir le bilan</a>':''}.`:'';}
   if(!$('#pf-list'))return;
+  if(PF_EDIT&&!P.obj.some(x=>x.id===PF_EDIT))profFormReset();   // consigne disparue (cours supprimé, restauration, import)
+  const done=P.obj.filter(g=>g.st===2).sort((p,q)=>q.vts-p.vts);
+  $('#pf-done-n').textContent=done.length;$('#pf-done').innerHTML=done.length?done.slice(0,60).map(g=>profItem(g,'done')).join(''):'<p class="small muted">Rien de validé pour l’instant.</p>';
   $('#pf-tag').textContent=open.length+' ouverte'+(open.length>1?'s':'');
   $('#pf-list').innerHTML=open.length?open.map(g=>profItem(g,true)).join(''):'<p class="small muted">Aucune consigne ouverte. Note ton cours, puis ajoute ce que ton prof t’a demandé.</p>';
   $('#pf-bilan').innerHTML=profBilan().map(l=>l.startsWith('- ')?`<li>${esc(l.slice(2))}</li>`:`<p>${esc(l)}</p>`).join('').replace(/(<li>.*?<\/li>)+/g,m=>'<ul>'+m+'</ul>');
   const ps=$('#pf-piece');if(ps){const v=ps.value;ps.innerHTML=profPieceOptions();ps.value=v;if(ps.value!==v)ps.value='';}
   if(!$('#pf-asp').children.length)$('#pf-asp').innerHTML=PROF_ASP.map(([k,l])=>`<button type="button" data-asp="${k}" aria-pressed="false">${esc(l)}</button>`).join('');
-  if(!$('#pf-date').value)$('#pf-date').value=dkey(new Date());
+  if(!$('#pf-date').value||!$('#pf-date').dataset.touched)$('#pf-date').value=dkey(new Date());   // la PWA peut rester ouverte plusieurs jours
   $('#pf-hist').innerHTML=P.cours.length?P.cours.map(c=>{const gs=P.obj.filter(g=>g.c===c.id);
-    return `<div class="entry"><div class="row between"><b>Cours du ${esc(fmtDate(c.date))}</b><button class="btn ghost small" data-pfcd="${esc(c.id)}" style="min-height:40px;padding:4px 10px">Supprimer</button></div>
+    return `<div class="entry"><div class="row between"><b>Cours du ${esc(fmtDate(c.date))}</b><button class="btn ghost small" data-pfcd="${esc(c.id)}" style="min-height:44px;padding:4px 10px">Supprimer</button></div>
       ${c.next?`<div class="meta">Prochain cours : ${esc(fmtDate(c.next))}</div>`:''}${c.notes?`<div class="small">${esc(c.notes)}</div>`:''}
       ${gs.length?`<ul class="small">${gs.map(g=>`<li>${esc(profLine(g))}${g.t?' — '+esc(g.t):''} · <b>${esc(PROF_ST[g.st])}</b>${g.st===2&&g.vts?' le '+esc(fmtDate(dkey(new Date(g.vts)))):''}</li>`).join('')}</ul>`:''}</div>`;}).join(''):'<p class="small muted">Aucun cours noté pour l’instant.</p>';}
-function profSaved(focusReset){saveLocal();updateBackupChip();if(focusReset&&S.meta&&S.meta.focus){delete S.meta.focus;saveLocal();toast('Séance du jour : la consigne du prof passe en premier.');}
+function profSaved(focusReset){saveLocal();updateBackupChip();if(focusReset&&S.meta&&S.meta.focus){delete S.meta.focus;saveLocal();toast(`Séance du jour : la consigne du prof passe en premier (${profPiece()&&WORK[profPiece()]?WORK[profPiece()].t:'morceau du prof'}).`);}
   if(!runActive()){DAYPLAN=null;renderBlocks();}renderToday();renderProf();renderSnaps();}
 function profSaveCours(){const date=$('#pf-date').value,next=$('#pf-next').value,notes=$('#pf-notes').value.trim().slice(0,1000);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast('Choisis la date du cours');return;}
   if(next&&next<date){toast('Le prochain cours doit suivre ce cours');return;}
   const P=profP();P.cours.unshift({id:profId(),date,next:/^\d{4}-\d{2}-\d{2}$/.test(next)?next:'',notes,u:Date.now()});P.cours.sort((a,b)=>b.date.localeCompare(a.date)||b.u-a.u);
-  if(P.cours.length>PROF_MAX_C)P.cours.length=PROF_MAX_C;$('#pf-notes').value='';$('#pf-next').value='';profSaved(false);toast('Cours noté. Ajoute ses consignes.');}
+  if(P.cours.length>PROF_MAX_C)P.cours.length=PROF_MAX_C;$('#pf-notes').value='';$('#pf-next').value='';delete $('#pf-date').dataset.touched;profSaved(false);toast('Cours noté. Ajoute ses consignes.');}
 let PF_EDIT=null;
 function profFormReset(){PF_EDIT=null;['#pf-a','#pf-b','#pf-bpm','#pf-t'].forEach(s=>$(s).value='');$('#pf-piece').value='';$$('#pf-asp button').forEach(b=>b.setAttribute('aria-pressed','false'));
   $('#pf-form-h').textContent='Ajouter une consigne';$('#pf-add').textContent='Ajouter la consigne';$('#pf-cancel').classList.add('hidden');}
 function profAdd(){const P=profP(),piece=$('#pf-piece').value,t=$('#pf-t').value.trim().slice(0,300);
   const a=intIn($('#pf-a').value,1,999),b=intIn($('#pf-b').value,1,999),bpm=$('#pf-bpm').value?intIn($('#pf-bpm').value,20,240):null;
+  if(piece&&!profPlayable(piece)){toast('Ce morceau n’est plus dans l’app');return;}
   if(!piece&&!t){toast('Écris la consigne ou choisis un morceau');return;}
   if($('#pf-bpm').value&&!bpm){toast('Tempo entre 20 et 240');return;}
   if(b&&!a){toast('Indique la première mesure');return;}
   if(a&&b&&b<a){toast('La dernière mesure doit suivre la première');return;}
   if(a&&profPlayable(piece)&&a>workBars(piece).length){toast(`Ce morceau a ${workBars(piece).length} mesures dans l’app`);return;}
   const asp=$$('#pf-asp button[aria-pressed="true"]').map(x=>x.dataset.asp),now=Date.now();
-  const g={piece:/^[a-z0-9]{1,24}$/.test(piece)?piece:'',a:a||null,b:a?(b||a):null,bpm,asp,t,u:now};
-  if(PF_EDIT){const x=P.obj.find(y=>y.id===PF_EDIT);if(x){const moved=x.piece!==g.piece||x.a!==g.a||x.b!==g.b;Object.assign(x,g);if(moved){x.ts=now;x.b0=profCounts(x);}}profFormReset();profSaved(false);toast('Consigne modifiée');return;}
+  const g={piece,a:a||null,b:a?(b||a):null,bpm,asp,t,u:now};
+  if(PF_EDIT){const x=P.obj.find(y=>y.id===PF_EDIT);if(!x){profFormReset();toast('Cette consigne n’existe plus');return;}if(x){const moved=x.piece!==g.piece||x.a!==g.a||x.b!==g.b;Object.assign(x,g);if(moved){x.ts=now;x.b0=profCounts(x);}}profFormReset();profSaved(false);toast('Consigne modifiée');return;}
   if(P.obj.length>=PROF_MAX_O){toast(`${PROF_MAX_O} consignes au plus : supprime les plus anciennes`);return;}
   const l=profLast(),ord=P.obj.reduce((m,x)=>Math.max(m,x.ord),0)+1,x=Object.assign({id:profId(),c:l?l.id:'',st:0,ord,ts:now,vts:0},g);x.b0=profCounts(x);P.obj.push(x);
   profFormReset();profSaved(profPlayable(x.piece));toast('Consigne ajoutée');}
@@ -3000,7 +3017,7 @@ function runGoalDone(b){const m=b&&b[5];if(!m)return '';
   if(m.k==='prof'&&m.piece){const n=RUN.log.played.filter(x=>x.id===m.piece&&(!m.bars||!m.bars.length||m.bars.includes(x.b))).length;return n?`${n} mesure${n>1?'s':''} de la consigne propre${n>1?'s':''} ✓`:'';}
   if((m.k==='play'||m.k==='hard'||m.k==='rev')&&m.piece){const n=RUN.log.played.filter(x=>x.id===m.piece).length;return n?`${n} mesure${n>1?'s':''} jouée${n>1?'s':''} propre${n>1?'s':''} ✓`:'';}
   return '';}
-function runSummary(){const focus=DAYPLAN?.[0]?.[5]?.piece||coachFocus();
+function runSummary(){const focus=DAYPLAN?.find(b=>b&&b[5]&&b[5].piece)?.[5].piece||coachFocus();
   const pid=journalPiece(RUN.log.piece)?RUN.log.piece:(sessionFormat()==='jour'&&journalPiece(focus)?focus:today().piece);
   const rd=RUN.log.read.filter(x=>x.id===pid).map(x=>x.b),pl=RUN.log.played.filter(x=>x.id===pid).map(x=>x.b);
   const all=[...new Set([...rd,...pl])].sort((a,b)=>a-b);
@@ -3523,7 +3540,7 @@ function init(){
   const addQ=()=>{const t=$('#q-new').value.trim();if(!t)return;S.questions.items.push({id:'u'+Date.now(),t:t.slice(0,240),done:false});$('#q-new').value='';renderQ();saveQ();};
   $('#q-add').onclick=addQ;
   $('#pf-save-cours').onclick=profSaveCours;$('#pf-add').onclick=profAdd;$('#pf-cancel').onclick=profFormReset;$('#pf-copy').onclick=profCopy;
-  ['#pf-list','#pf-hist','#pf-today-list'].forEach(s=>$(s).addEventListener('click',profAct));
+  ['#pf-list','#pf-hist','#pf-today-list','#pf-done'].forEach(s=>$(s).addEventListener('click',profAct));$('#pf-date').addEventListener('input',e=>{e.target.dataset.touched='1';});
   $('#pf-asp').addEventListener('click',e=>{const b=e.target.closest('button[data-asp]');if(b)b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));});$('#q-new').addEventListener('keydown',e=>{if(e.key==='Enter')addQ();});
   $('#j-copy').onclick=()=>copy(journalText());
   $('#bk-mode').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(!b)return;S.meta=Object.assign({},S.meta,{bk:b.dataset.b});delete S.meta.remindAfter;saveLocal();renderBackup();if(b.dataset.b==='jamais')hideRemind();});
