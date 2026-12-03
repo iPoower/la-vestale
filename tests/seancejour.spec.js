@@ -28,6 +28,15 @@ const PIANO = () => {
 test.beforeEach(async ({ page }) => { await page.addInitScript(PIANO); });
 
 const DAY = d => new Date(`2026-11-${String(d).padStart(2, '0')}T10:00:00`);
+// Les liens « Ouvrir » et « Voir le programme » font défiler la page jusqu'à leur carte un peu plus tard (50 à 170 ms).
+// Attendre que la carte soit en place (sous la barre d'onglets, ou page tout en bas) avant de viser un autre bouton ou de
+// changer d'onglet : sinon ce défilement tardif déplace la page entre la visée de Playwright et le clic.
+const enPlace = (page, sel) => expect.poll(() => page.evaluate(sel => {
+  const c = document.querySelector(sel), n = document.querySelector('nav');
+  if (!c || !n || !c.getClientRects().length) return 'absente';
+  const ecart = Math.abs(c.getBoundingClientRect().top - n.offsetHeight - 8), bas = scrollY >= document.documentElement.scrollHeight - innerHeight - 1;
+  return ecart < 3 || bas ? 'en place' : 'en route';
+}, sel)).toBe('en place');
 const blocs = page => page.locator('#blocks li').evaluateAll(ls => ls.map(l => [l.querySelector('b').textContent, +l.querySelector('.m').textContent.replace('′', '')]));
 /** Joue la mesure 1 de l'Hymne (main droite) au Coach ; `faute` ajoute une fausse note. */
 const mesure1 = async (page, faute) => {
@@ -48,9 +57,7 @@ test('J1. premier jour : 30 minutes, déchiffrer et jouer le début, chaque bloc
   await expect(page.locator('#fmt button.on')).toHaveText('Du jour · 30 min');
   await page.locator('#fmt button[data-f="court"]').click();
   await page.locator('#today-actions a', { hasText: 'Voir le programme' }).click();   // en haut de Séance
-  // Le programme défile en place 50 ms plus tard : attendre qu'il y soit avant de viser un bouton.
-  await expect.poll(() => page.evaluate(() => { const c = document.querySelector('#blocks')?.closest('.card'), n = document.querySelector('nav');
-    return c && n ? Math.round(Math.abs(c.getBoundingClientRect().top - n.offsetHeight - 8)) : 999; })).toBeLessThan(3);
+  await enPlace(page, '.card:has(#blocks)');
   await expect(page.locator('#fmt button.on')).toHaveText('15 min');
   await page.locator('#fmt button[data-f="jour"]').click();
   await expect(page.locator('#fmt button.on')).toHaveText('Du jour · 30 min');
@@ -62,12 +69,14 @@ test('J1. premier jour : 30 minutes, déchiffrer et jouer le début, chaque bloc
   await expect(page.locator('#v-coach')).toBeVisible();
   await expect(page.locator('#dc-live')).toBeVisible();
   await expect(page.locator('#dc-pos')).toHaveText('Mesure 1/16');
+  await enPlace(page, '#dc-card');
   await page.goto('./#seance');
   // le changement d'onglet (remise en haut de page, carte de travail replacée) se fait juste après : on l'attend avant de cliquer
   await expect(page.locator('#v-seance')).toHaveClass(/\bon\b/);
   await expect.poll(() => page.evaluate(() => document.querySelector('#wk-home').nextElementSibling.id)).toBe('wk-card');
   await page.locator('#blocks li').first().locator('a').click();
   await expect(page.locator('#v-gauche')).toBeVisible();
+  await enPlace(page, '#ex-list article.ex-pick');
   await page.goto('./#seance');
   await expect(page.locator('#v-seance')).toHaveClass(/\bon\b/);                 // même attente qu'au-dessus avant de cliquer
   await expect.poll(() => page.evaluate(() => document.querySelector('#wk-home').nextElementSibling.id)).toBe('wk-card');
