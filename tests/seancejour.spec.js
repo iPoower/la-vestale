@@ -48,6 +48,9 @@ test('J1. premier jour : 30 minutes, déchiffrer et jouer le début, chaque bloc
   await expect(page.locator('#fmt button.on')).toHaveText('Du jour · 30 min');
   await page.locator('#fmt button[data-f="court"]').click();
   await page.locator('#today-actions a', { hasText: 'Voir le programme' }).click();   // en haut de Séance
+  // Le programme défile en place 50 ms plus tard : attendre qu'il y soit avant de viser un bouton.
+  await expect.poll(() => page.evaluate(() => { const c = document.querySelector('#blocks')?.closest('.card'), n = document.querySelector('nav');
+    return c && n ? Math.round(Math.abs(c.getBoundingClientRect().top - n.offsetHeight - 8)) : 999; })).toBeLessThan(3);
   await expect(page.locator('#fmt button.on')).toHaveText('15 min');
   await page.locator('#fmt button[data-f="jour"]').click();
   await expect(page.locator('#fmt button.on')).toHaveText('Du jour · 30 min');
@@ -66,6 +69,8 @@ test('J1. premier jour : 30 minutes, déchiffrer et jouer le début, chaque bloc
   await page.locator('#blocks li').first().locator('a').click();
   await expect(page.locator('#v-gauche')).toBeVisible();
   await page.goto('./#seance');
+  await expect(page.locator('#v-seance')).toHaveClass(/\bon\b/);                 // même attente qu'au-dessus avant de cliquer
+  await expect.poll(() => page.evaluate(() => document.querySelector('#wk-home').nextElementSibling.id)).toBe('wk-card');
   await page.locator('#fmt button[data-f="std"]').click();
   await expect(page.locator('#blocks li')).toHaveCount(4);                     // les formats d'avant restent là
 });

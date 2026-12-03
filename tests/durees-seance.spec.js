@@ -15,6 +15,7 @@ for (const bouton of ['Commencer ma séance', 'Démarrer']) {
       await page.goto('./#seance');
       await page.locator(`#fmt button[data-f="${format.id}"]`).click();
       await page.getByRole('link', { name: 'Voir le programme' }).click();
+      await page.clock.runFor(200);                                              // laisse partir le défilement vers le programme (50 ms) avant de viser un bouton
       const accueil = page.locator('#go-seance');
       await expect(accueil).toHaveText(`▶ Commencer ma séance · ${format.minutes} min`);
       await expect(page.locator('#blocks .m')).toHaveText(format.blocs.map(min => `${min}′`));

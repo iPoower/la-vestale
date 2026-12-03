@@ -97,6 +97,7 @@ test('SG5. bilan de fin pré-rempli avec le vrai morceau, les mesures travaillé
   await page.clock.runFor(200);
   await page.locator('#rb-next').click();                                        // bloc 2 : déchiffrer Gurlitt m. 1
   await page.clock.fastForward(60 * 1000);
+  await page.clock.runFor(200);                                                  // vide le défilement différé du déchiffrage (30 ms) avant de viser les boutons
   // Déchiffre m. 1 de Gurlitt
   // @ts-ignore
   const items = await page.evaluate(() => DC.items.map(x => x.m));
