@@ -158,7 +158,8 @@ test('RC5. leçons « Les mesures » et « Le 6/8 » : chaque réponse est juste
     expect(new Set(q.choices).size).toBe(q.choices.length);
     const right = q.choices[q.ans], r = q.draw && q.draw.rhythm;
     const tot = r ? r.ev.reduce((a, e) => a + TK(e.d), 0) : 0;
-    if (/^temps/.test(q.k)) { const m = q.q.match(/(\d)\/4/)[1]; expect(right).toBe(m); expect(tot).toBe(BAR[`${m}/4`]); }
+    if (/^temps/.test(q.k)) { const m = q.q.match(/(\d)\/4/)[1]; expect(right).toBe(m); expect(tot).toBe(BAR[`${m}/4`]); expect(r.count).toBe(false); }
+    if (q.k === 'cro' || q.k === 'tps') expect(r.count).toBe(false);                 // le comptage donnerait la réponse
     if (/^quelle/.test(q.k)) { expect(r.sig).toBe(false); expect(tot).toBe(BAR[right]); }
     if (/^comp\d/.test(q.k)) { const m = q.q.match(/(\d\/\d)/)[1], miss = { 'une noire': 12, 'une blanche': 24, 'une blanche pointée': 36, 'une ronde': 48 }[right]; expect(tot + miss).toBe(BAR[m]); }
     if (q.k === 'comp') { expect(right).toBe('une noire pointée'); expect(tot + 18).toBe(36); }
@@ -221,6 +222,9 @@ test('RC6. aucun recul pour un élève d’avant la v75 ; un nouvel élève pass
   // @ts-ignore
   await page.evaluate(() => { S.solf.les.mesures = 9; renderSolf(); });
   await expect(page.locator('#sf-tag')).toHaveText('Intermédiaire');
+  // Le niveau enregistré est le plus haut atteint : une leçon perdue (ou ajoutée plus tard) ne le fait pas reculer
+  // @ts-ignore
+  expect(await page.evaluate(() => { const ov = S.solf.ov; delete S.solf.les.sol; return [ov, sfOverall().lv]; })).toEqual([2, 2]);
   // Import d'une sauvegarde d'avant la v75 : son niveau est repris
   // @ts-ignore
   expect(await page.evaluate(old => { S.solf.ov = 1; mergeInto({ solf: { les: Object.fromEntries(old.map(id => [id, 10])), best: {}, hist: [], w: {}, lv: {} } }, ['solf']); return S.solf.ov; }, OLD)).toBe(4);
@@ -241,4 +245,13 @@ test('RC7. format iPhone : 8 niveaux lisibles, option 2 mesures, aucun débordem
   await expect(page.locator('#ry-unit')).toHaveText(/^noire( pointée)?$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   for (const h of await page.locator('#ry-lvl button').evaluateAll(bs => bs.map(b => b.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44);
+});
+
+test('RC8. le comptage est vraiment masqué quand il donnerait la réponse', async ({ page }) => {
+  await page.goto('./#solfege');
+  // @ts-ignore
+  const n = await page.evaluate(() => { sfDraw({ rhythm: { m: '6/8', ev: ryGen(8, '6/8'), count: false } }); const a = document.querySelectorAll('#sf-staff text:not(.ry-sig)').length;
+    sfDraw({ rhythm: { m: '6/8', ev: ryGen(8, '6/8') } }); return [a, document.querySelectorAll('#sf-staff text:not(.ry-sig)').length]; });
+  expect(n[0]).toBe(0);
+  expect(n[1]).toBeGreaterThan(0);
 });

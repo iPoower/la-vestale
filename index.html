@@ -2373,7 +2373,7 @@ function ryFits(ev,m){const P=ryTk(RY_M[m].pulse),pool=ryPool(5,m).map(c=>ryCell
   const go=i=>{if(i===seq.length)return true;return pool.some(c=>{const cs=c.split(',');return cs.every((x,k)=>seq[i+k]===x)&&go(i+cs.length);});};return ryTotal(ev)%RY_M[m].bar===0&&go(0);}
 function sfMesQ(){const ms=['2/4','3/4','4/4'],m=ms[sfRand(3)],M=RY_M[m],kind=['temps','unite','fort','quelle','complete'][sfRand(5)];
   if(kind==='temps'){const ch=sfChoices(String(M.n),['2','3','4','6']);
-    return {k:'temps'+M.n,q:`Combien de temps dans une mesure à ${m} ?`,draw:sfRy(m,ryGen(5,m)),choices:ch,ans:ch.indexOf(String(M.n)),ex:`${m} : le chiffre du haut, ${M.n}, donne le nombre de temps.`};}
+    return {k:'temps'+M.n,q:`Combien de temps dans une mesure à ${m} ?`,draw:sfRy(m,ryGen(5,m),{count:false}),choices:ch,ans:ch.indexOf(String(M.n)),ex:`${m} : le chiffre du haut, ${M.n}, donne le nombre de temps.`};}
   if(kind==='unite'){const top=Math.random()<.5,right=top?`${M.n} temps par mesure`:'La noire vaut un temps',ch=sfChoices(right,top?[`${M.n} noires par temps`,'La noire vaut un temps',`${M.n} mesures`]:[`${M.n} temps par mesure`,'La croche vaut un temps','La blanche vaut un temps']);
     return {k:top?'haut':'bas',q:`Dans le chiffrage ${m}, que veut dire le chiffre du ${top?'haut':'bas'} ?`,choices:ch,ans:ch.indexOf(right),ex:top?`Le chiffre du haut donne le nombre de temps : ${M.n}.`:'Le chiffre du bas donne l’unité de temps : 4 = la noire.',txt:true};}
   if(kind==='fort'){if(m==='4/4'&&Math.random()<.5){const ch=sfChoices('Le 3e',['Le 2e','Le 4e','Aucun']);return {k:'appui4',q:'En 4/4, quel temps est mi-fort ?',choices:ch,ans:ch.indexOf('Le 3e'),ex:'En 4/4 : fort, faible, mi-fort, faible.',txt:true};}
@@ -2427,7 +2427,7 @@ function sfNoteQ(type,bot,[lo,hi]){const c=sfPick(type,Array.from({length:hi-lo+
   return {k:c.k,q:'Quelle est cette note ?',draw:{clef:type,notes:[{d:c.d}]},choices:ch,ans:l,play:[m],ex:`${letterName(l)}${Math.floor(m/12)-1} : ${pos}.`};}
 // Portée de l'exercice : clé, armure, notes (successives ou ensemble), figure de durée.
 function sfDraw(o,state){if(o.rhythm){const r=o.rhythm,svg=$('#sf-staff'),col=state==='ok'?'#3f7a2e':state==='ko'?'#b4432c':null;
-    svg.innerHTML=`<g transform="translate(0,30)">${ryDrawSvg(r.ev,r.m,{sig:r.sig,bars:1,marks:col?r.ev.map(()=>col):null})}</g>`;return;}
+    svg.innerHTML=`<g transform="translate(0,30)">${ryDrawSvg(r.ev,r.m,{sig:r.sig,count:r.count,bars:1,marks:col?r.ev.map(()=>col):null})}</g>`;return;}
   const svg=$('#sf-staff'),ink='#2a221b',bot=o.clef==='fa'?18:30,yOf=d=>110-(d-bot)*7,MF=esc("Noto Music, Bravura, Apple Symbols, serif");let h='';
   for(let i=0;i<5;i++){const y=110-i*14;h+=`<line x1="8" x2="312" y1="${y}" y2="${y}" stroke="${ink}" stroke-width="1.3"/>`;}
   h+=o.clef==='fa'?`<text x="14" y="102" font-size="52" font-family="${MF}" fill="${ink}">\u{1D122}</text>`:`<text x="12" y="120" font-size="70" font-family="${MF}" fill="${ink}">\u{1D11E}</text>`;
@@ -2463,7 +2463,7 @@ const sfLegacyLv=les=>{const so={les:les||{}},ok=id=>(so.les[id]||0)>=sfThr(10),
 function sfOverallOf(list){const so=S.solf,ok=id=>(so.les[id]||0)>=sfThr(10);
   for(const lv of [1,2,3]){const ls=list.filter(x=>x[4]===lv),done=ls.filter(x=>ok(x[0])).length;if(done<ls.length)return {lv,done,n:ls.length};}return {lv:4,done:5,n:5};}
 function sfOverall(){const so=S.solf;if(so.ov==null)so.ov=sfLegacyLv(so.les);   // une seule fois : le niveau d'avant la v75
-  const a=sfOverallOf(SF_LES);if(so.ov<=a.lv)return a;
+  const a=sfOverallOf(SF_LES);if(a.lv>so.ov)so.ov=a.lv;if(so.ov<=a.lv)return a;   // ov : le plus haut niveau atteint, une leçon ajoutée plus tard ne le fait pas reculer
   const ls=SF_LES.filter(x=>x[4]===so.ov),done=ls.filter(x=>(so.les[x[0]]||0)>=sfThr(10)).length;return {lv:so.ov,done,n:ls.length};}
 const SF={on:false,mode:'',type:'',les:'',lv:1,n:0,N:10,ok:0,ko:0,cur:null,end:0,left:0,paused:false,t0:0,iv:0,next:0,errs:[],times:[],qT:0,queue:null,types:[]};
 const sfType=()=>{const b=$('#sf-type button.on');return b?b.dataset.t:'mix';};
