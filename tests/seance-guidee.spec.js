@@ -2,6 +2,7 @@
 // Accompagnement de la séance guidée : choix du morceau du jour, lien Coach sur la carte, échauffement main gauche
 // cohérent avec #gauche, consigne et suivi en direct dans #run-bar, reprise après rechargement et bilan pré-rempli.
 const { test, expect } = require('@playwright/test');
+const { attendreStable } = require('./stable');
 
 test('SG1. mercredi (Cancan) : accès direct au Coach ; choix du morceau du jour gardé et appliqué à toute la séance', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-25T10:00:00')); // un mercredi
@@ -27,6 +28,7 @@ test('SG2. bloc 1 « Échauffement main gauche » : vrai exercice #gauche mis en
   await page.goto('./#seance');
   await page.locator('#today-piece').selectOption('cancan');
   await page.locator('#go-seance').click();
+  await attendreStable(page);
   await expect(page.locator('#v-gauche')).toBeVisible();
   await expect(page.locator('#run-bar')).toBeVisible();
   await expect(page.locator('#rb-sub')).toContainText('Exercice «');
@@ -41,6 +43,7 @@ test('SG3. suivi en direct dans #run-bar et minuteur non brutal à 00:00', async
   await page.goto('./#seance');
   await page.locator('#today-piece').selectOption('cancan');
   await page.locator('#go-seance').click();
+  await attendreStable(page);
   await page.clock.runFor(200);
 
   // Fin du minuteur du bloc 1 (4 min) : prévient sans basculer brutalement de bloc
@@ -52,6 +55,7 @@ test('SG3. suivi en direct dans #run-bar et minuteur non brutal à 00:00', async
 
   // Passage au bloc 2 (Déchiffrer 2 mesures du Cancan) : déchiffrer m. 1 et m. 2 allume « ✓ » dans #rb-sub
   await page.locator('#rb-next').click();
+  await attendreStable(page);
   await page.clock.runFor(200);
   await expect(page.locator('#rb-t')).toHaveText(/^2\/\d · Déchiffrer 2 mesures$/);
   await expect(page.locator('#rb-sub')).toContainText('Cancan (travail préparatoire) : mesures 1 et 2');
@@ -75,8 +79,10 @@ test('SG4. reprise fiable après rechargement : étape, temps cumulé et barre c
   await page.goto('./#seance');
   await page.locator('#today-piece').selectOption('hymne');
   await page.locator('#go-seance').click();
+  await attendreStable(page);
   await page.clock.fastForward(90 * 1000);                                       // 1 min 30 sur le bloc 1
   await page.locator('#rb-next').click();                                        // passe au bloc 2
+  await attendreStable(page);
   await page.clock.fastForward(60 * 1000);                                       // 1 min sur le bloc 2
   await page.locator('#rb-pause').click();                                       // sauvegarde l'instant exact
 
@@ -94,8 +100,10 @@ test('SG5. bilan de fin pré-rempli avec le vrai morceau, les mesures travaillé
   await page.goto('./#seance');
   await page.locator('#today-piece').selectOption('gurlitt');
   await page.locator('#go-seance').click();
+  await attendreStable(page);
   await page.clock.runFor(200);
   await page.locator('#rb-next').click();                                        // bloc 2 : déchiffrer Gurlitt m. 1
+  await attendreStable(page);
   await page.clock.fastForward(60 * 1000);
   await page.clock.runFor(200);                                                  // vide le défilement différé du déchiffrage (30 ms) avant de viser les boutons
   // Déchiffre m. 1 de Gurlitt
@@ -108,6 +116,7 @@ test('SG5. bilan de fin pré-rempli avec le vrai morceau, les mesures travaillé
     await page.locator(`#kb-dc .key[data-m="${m}"]`).dispatchEvent('pointerdown');
   }
   await page.locator('#rb-next').click();                                        // bloc 3 : jouer Gurlitt
+  await attendreStable(page);
   await page.clock.runFor(200);
   await page.locator('#wk-bpm').fill('68');
   await page.locator('#wk-ok').click();                                          // 1 mesure validée propre
@@ -117,9 +126,11 @@ test('SG5. bilan de fin pré-rempli avec le vrai morceau, les mesures travaillé
   for (let i = 0; i < 6; i++) {
     if ((await page.locator('#rb-next').textContent()) === 'Terminer') break;
     await page.locator('#rb-next').click();
+    await attendreStable(page);
     await page.clock.runFor(200);
   }
   await page.locator('#rb-next').click();
+  await attendreStable(page);
   await page.clock.runFor(300);
   await expect(page.locator('#logform')).toBeVisible();
   await expect(page.locator('#f-piece')).toHaveValue('gurlitt');

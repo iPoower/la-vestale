@@ -1,6 +1,7 @@
 // @ts-check
 // Tests de non-régression : un test par bug corrigé (rapport de test du 11 novembre 2026).
 const { test, expect } = require('@playwright/test');
+const { attendreStable } = require('./stable');
 const { aller, GROUP, niveaux } = require('./aller');
 const { spawn } = require('child_process');
 
@@ -202,6 +203,7 @@ test('R8 bis. plan du lundi « Mélodie pas à pas » lance le pas à pas', asyn
   await page.clock.install({ time: new Date('2026-11-09T10:00:00') }); // un lundi
   await page.goto('./#seance');
   await page.locator('#today-actions a', { hasText: 'Mélodie pas à pas' }).click();
+  await attendreStable(page);
   await page.clock.runFor(1000);
   await expect(page.locator('#v-clavier')).toBeVisible();
   await expect(page.locator('#mel-sel button.on')).toHaveText('À la claire fontaine');

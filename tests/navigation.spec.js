@@ -1,6 +1,7 @@
 // @ts-check
 // 5 onglets (Aujourd'hui, Jouer, Apprendre, Morceaux, Plus), sous-onglets, « Commencer ma séance » et sa barre, visite guidée.
 const { test, expect } = require('@playwright/test');
+const { attendreStable } = require('./stable');
 
 test('N1. 5 onglets ; Apprendre et Plus ont leurs sous-onglets et rouvrent la dernière section ; les adresses directes marchent', async ({ page }) => {
   await page.goto('./');
@@ -33,11 +34,13 @@ test('N2. « Commencer ma séance » : la séance démarre, ouvre chaque étape,
   await expect(page.locator('#run-bar')).toBeHidden();
   await page.locator('#fmt button[data-f="jour"]').click();
   await page.locator('#go-seance').click();
+  await attendreStable(page);
   await expect(page.locator('#v-gauche')).toBeVisible();                           // 1re étape : échauffement main gauche
   await expect(page.locator('#run-bar')).toBeVisible();
   await expect(page.locator('#rb-t')).toHaveText(/^1\/\d · Échauffement main gauche$/);
   await expect(page.locator('#rb-c')).toHaveText(/^0[34]:\d\d$/);
   await page.locator('#rb-next').click();
+  await attendreStable(page);
   await expect(page.locator('#rb-t')).toHaveText(/^2\/\d · Déchiffrer 2 mesures$/);
   await expect(page.locator('#v-coach')).toBeVisible();
   await expect(page.locator('#dc-live')).toBeVisible();                            // le déchiffrage est ouvert
@@ -46,12 +49,14 @@ test('N2. « Commencer ma séance » : la séance démarre, ouvre chaque étape,
   await page.locator('#tabs a[data-g="aujourdhui"]').click();
   await expect(page.locator('#go-seance')).toHaveText('▶ Reprendre ma séance');
   await page.locator('#go-seance').click();
+  await attendreStable(page);
   await expect(page.locator('#v-coach')).toBeVisible();
   await expect(page.locator('#rb-pause')).toHaveText('❚❚');
   // jusqu'à la dernière étape, puis « Terminer » : retour à Aujourd'hui pour noter la séance
-  for (let i = 0; i < 6; i++) { if ((await page.locator('#rb-next').textContent()) === 'Terminer') break; await page.locator('#rb-next').click(); }
+  for (let i = 0; i < 6; i++) { if ((await page.locator('#rb-next').textContent()) === 'Terminer') break; await page.locator('#rb-next').click(); await attendreStable(page); }
   await expect(page.locator('#rb-next')).toHaveText('Terminer');
   await page.locator('#rb-next').click();
+  await attendreStable(page);
   await expect(page.locator('#v-seance')).toBeVisible();
   await expect(page.locator('#logform')).toBeVisible();
 });

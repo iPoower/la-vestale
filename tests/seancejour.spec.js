@@ -1,6 +1,7 @@
 // @ts-check
 // Séance du jour (30 min) et révision espacée des mesures (J+1, J+3, J+7…).
 const { test, expect } = require('@playwright/test');
+const { attendreStable } = require('./stable');
 
 // Son de piano de synthèse (côté test seulement) : partiels un peu inharmoniques, deux cordes à 3 cents, bruit de fond.
 const PIANO = () => {
@@ -66,6 +67,7 @@ test('J1. premier jour : 30 minutes, déchiffrer et jouer le début, chaque bloc
   expect(b.reduce((s, x) => s + x[1], 0)).toBe(30);
   await expect(page.locator('#blocks li').nth(1)).toContainText('Hymne à la joie : mesures 1 et 2');
   await page.locator('#blocks li').nth(1).locator('a').click();
+  await attendreStable(page);
   await expect(page.locator('#v-coach')).toBeVisible();
   await expect(page.locator('#dc-live')).toBeVisible();
   await expect(page.locator('#dc-pos')).toHaveText('Mesure 1/16');
@@ -75,6 +77,7 @@ test('J1. premier jour : 30 minutes, déchiffrer et jouer le début, chaque bloc
   await expect(page.locator('#v-seance')).toHaveClass(/\bon\b/);
   await expect.poll(() => page.evaluate(() => document.querySelector('#wk-home').nextElementSibling.id)).toBe('wk-card');
   await page.locator('#blocks li').first().locator('a').click();
+  await attendreStable(page);
   await expect(page.locator('#v-gauche')).toBeVisible();
   await enPlace(page, '#ex-list article.ex-pick');
   await page.goto('./#seance');
@@ -132,6 +135,7 @@ test('J3. mesures difficiles dans la séance ; séance figée pendant qu’elle 
   await page.evaluate(() => { S.coach.hymne.b = {}; renderBlocks(); });
   expect((await blocs(page)).map(x => x[0])).toContain('Mesures difficiles');     // pas de bloc qui disparaît en cours de séance
   await page.locator('#blocks li', { hasText: 'Mesures difficiles' }).locator('a').click();
+  await attendreStable(page);
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 4/16');
   // @ts-ignore
   const c = await page.evaluate(() => cleanCoach({ hymne: { b: {}, c: {}, r: { 0: [2, 20000, 19999], 1: [9, 1, 1], x: [1, 1, 1], 2: 'z' }, t: 'hier' } }));

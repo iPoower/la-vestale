@@ -7,6 +7,7 @@
 // 5. Flash accords : anti double-clic rapide sur « ✓ Plaqué au piano » + changement de langue après 10/10
 // 6. Bilan de fin de séance guidée inclut les accords travaillés en Flash accords + boutons Stop sur Main gauche & Mes partitions.
 const { test, expect } = require('@playwright/test');
+const { attendreStable } = require('./stable');
 
 test('AU1. interruption audio et changement d’onglet : Coach déverrouillé, pas de faux « ■ Stop » ni de fuite audio', async ({ page }) => {
   await page.goto('./#coach');
@@ -92,9 +93,11 @@ test('AU4. séance guidée : le bilan de fin mentionne les accords travaillés e
   await page.clock.setFixedTime(new Date('2026-11-18T10:00:00')); // dayN() % 3 === 0 → Accords & FR⇄EN
   await page.goto('./#seance');
   await page.locator('#go-seance').click();
+  await attendreStable(page);
   for (let i = 0; i < 6; i++) {
     if ((await page.locator('#rb-t').textContent() || '').includes('Accords & FR⇄EN')) break;
     await page.locator('#rb-next').click();
+    await attendreStable(page);
   }
   await expect(page.locator('#v-accords4')).toBeVisible();
   await page.waitForTimeout(100);
@@ -105,9 +108,11 @@ test('AU4. séance guidée : le bilan de fin mentionne les accords travaillés e
   for (let i = 0; i < 4; i++) {
     if ((await page.locator('#rb-next').textContent()) === 'Terminer') break;
     await page.locator('#rb-next').click();
+    await attendreStable(page);
     await page.waitForTimeout(100);
   }
   await page.locator('#rb-next').click();
+  await attendreStable(page);
   await expect(page.locator('#logform')).toBeVisible();
   await expect(page.locator('#f-note')).toHaveValue(/1 accord en Flash accords/);
 });

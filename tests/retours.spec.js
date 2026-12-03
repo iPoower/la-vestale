@@ -2,20 +2,24 @@
 // Retours du test sur PC (Claude, Chrome 157, Windows) : durée de séance, déchiffrage sans saut de page,
 // main qui suit l'étape du parcours, Morceaux plus court et plus sûr, Stop pendant l'écoute, « Pour le plaisir ».
 const { test, expect } = require('@playwright/test');
+const { attendreStable } = require('./stable');
 
 test('RT1. séance de moins d’une minute : 1 min proposée (pas 30) ; la barre disparaît ; « Commencer » repart de zéro', async ({ page }) => {
   await page.clock.install();
   await page.goto('./#seance');
   await page.locator('#fmt button[data-f="jour"]').click();
   await page.locator('#go-seance').click();
-  for (let i = 0; i < 4; i++) { await page.clock.runFor(6000); await page.locator('#rb-next').click(); }
+  await attendreStable(page);
+  for (let i = 0; i < 4; i++) { await page.clock.runFor(6000); await page.locator('#rb-next').click(); await attendreStable(page); }
   await page.clock.runFor(6000);
   await page.locator('#rb-next').click();                                          // « Terminer » après ~30 s
+  await attendreStable(page);
   await page.clock.runFor(300);
   await expect(page.locator('#logform')).toBeVisible();
   await expect(page.locator('#f-min')).toHaveValue('1');
   await expect(page.locator('#run-bar')).toBeHidden();
   await page.locator('#go-seance').click();
+  await attendreStable(page);
   await expect(page.locator('#rb-t')).toHaveText(/^1\/\d · /);
 });
 
