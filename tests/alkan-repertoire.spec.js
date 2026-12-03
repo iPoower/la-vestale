@@ -85,10 +85,12 @@ test('AR2. recherche, filtres et tri : genre, instrument, difficulté, de A à Z
   await page.locator('#ak-fd').selectOption('0');                                   // non estimée
   const sans = await ids(page);
   for (const id of ['op27b', 'op63', 'op31', 'op39']) expect(sans).not.toContain(id);
+  for (const id of ['op54', 'wo-melodies', 'lost-journee']) expect(sans).not.toContain(id);   // pédalier, voix, perdue : pas concernés
+  expect(sans).toContain('op1');
   await page.locator('#ak-fd').selectOption('');
   await page.locator('#ak-sort').selectOption('az');
   const az = await items(page).locator('.ak-h b').allTextContents();
-  const cle = s => s.replace(/^[«»"\s\d]+/, '');
+  const cle = s => s.replace(/^[«»"\s]+/, '').replace(/^\d+\s+/, '');
   expect(az.map(cle)).toEqual([...az.map(cle)].sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' })));
   await page.locator('#ak-sort').selectOption('y');
   await expect(items(page).first()).toHaveAttribute('data-akw', 'op1');              // 1828 : son opus 1
@@ -109,28 +111,37 @@ test('AR3. mon statut : gardé sur l’appareil, filtrable, exporté, fusionné 
   await expect(items(page)).toHaveCount(107);                                       // 109 œuvres moins les 2 avec un statut
   await page.locator('#ak-fs').selectOption('');
   await page.locator('select[data-akst="op27b"]').selectOption('');                  // « Mon statut… » efface le statut
+  await expect(page.locator('li[data-akw="op27b"]')).not.toHaveClass(/\bst\b/);
+  await expect(page.locator('#ak-rep-c')).toContainText('1 avec ton statut');
   // @ts-ignore
-  expect(await page.evaluate(() => Object.keys(S.ak))).toEqual(['op63']);
+  const avec = () => page.evaluate(() => Object.keys(S.ak).filter(k => S.ak[k].s).sort());
+  expect(await avec()).toEqual(['op63']);
+  // @ts-ignore
+  expect(await page.evaluate(() => S.ak.op27b.s)).toBe('');                         // effacement daté, gardé pour l'import
 
-  // Export : le statut est dans la sauvegarde
+  // Export : le statut et l'effacement sont dans la sauvegarde
   const data = await exporter(page);
   expect(data.data.ak.op63.s).toBe('travail');
-  const u = data.data.ak.op63.u;
+  expect(data.data.ak.op27b.s).toBe('');
+  const u = data.data.ak.op63.u, ue = data.data.ak.op27b.u;
 
-  // Import : statut plus récent pris, plus ancien ignoré, inconnu ou corrompu rejeté
+  // Import : le plus récent gagne (effacement compris) ; statut inconnu, œuvre inconnue ou forme corrompue rejetés
   data.data.ak = {
     op63: { s: 'ecoutee', u: u - 1000 },                                            // plus ancien : ignoré
+    op27b: { s: 'objectif', u: ue - 1000 },                                         // plus ancien que l'effacement : ignoré
     op39: { s: 'objectif', u: u + 1000 },                                           // nouveau : pris
     op31: { s: 'pirate', u: u + 1000 },                                             // statut inconnu : rejeté
     'inconnue': { s: 'travail', u: u + 1000 },                                      // œuvre inconnue : rejetée
-    op27b: 'objectif',                                                              // forme corrompue : rejetée
+    op1: 'objectif',                                                                // forme corrompue : rejetée
   };
   await importer(page, data);
+  expect(await avec()).toEqual(['op39', 'op63']);
   // @ts-ignore
   const ak = await page.evaluate(() => S.ak);
-  expect(Object.keys(ak).sort()).toEqual(['op39', 'op63']);
   expect(ak.op63.s).toBe('travail');
   expect(ak.op39.s).toBe('objectif');
+  expect(ak.op27b.s).toBe('');
+  for (const k of ['op31', 'inconnue', 'op1']) expect(ak[k]).toBeUndefined();
   // Rechargement depuis le stockage : même nettoyage
   // @ts-ignore
   await page.evaluate(() => { const j = JSON.parse(localStorage.getItem(LS) || '{}'); j.ak = { op1: { s: 'travail', u: 1 }, op2: { s: 1 }, x: null }; localStorage.setItem(LS, JSON.stringify(j)); });
@@ -190,4 +201,37 @@ test('AR6. format iPhone : cartes lisibles, filtres sur deux colonnes, aucun dé
   const [a, b] = await page.locator('#ak-fg, #ak-fi').evaluateAll(s => s.map(x => Math.round(x.getBoundingClientRect().top)));
   expect(a).toBe(b);                                                                 // deux filtres par ligne
   for (const h of await page.locator('#ak-rep select, #ak-q, .ak-f select').evaluateAll(s => s.map(x => x.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44);
+});
+
+test('AR7. copie de sécurité et restauration : les statuts reviennent ; sans statut, la signature de sauvegarde reste celle de la v73', async ({ page }) => {
+  await page.goto('./#alkan');
+  // Sans statut Alkan : même signature qu'une sauvegarde de la v73 (pas de fausse alerte « à sauvegarder » après la mise à jour)
+  // Signature calculée comme en v73 : même normalisation, sans la clé « ak » qui n'existait pas.
+  const memeQueV73 = () => page.evaluate(() => {
+    // @ts-ignore
+    const d = backupContent(), n = { ...cleanData(d), settings: d.settings }; delete n.ak;
+    // @ts-ignore
+    const json = JSON.stringify(n, (_, v) => isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
+    let h = 2166136261; for (let i = 0; i < json.length; i++) h = Math.imul(h ^ json.charCodeAt(i), 16777619);
+    // @ts-ignore
+    return backupSignature(d) === json.length + ':' + (h >>> 0).toString(16);
+  });
+  expect(await memeQueV73()).toBe(true);
+  await page.locator('select[data-akst="op63"]').selectOption('travail');
+  expect(await memeQueV73()).toBe(false);                                           // avec un statut : la sauvegarde change bien
+  // Des statuts seuls suffisent à faire une copie de sécurité
+  // @ts-ignore
+  expect(await page.evaluate(() => { const ok = snapshot('suppression'); renderSnaps(); return ok; })).toBeTruthy();
+  await page.locator('select[data-akst="op63"]').selectOption('ecoutee');
+  await page.goto('./#journal');
+  await page.locator('#snap-sel').selectOption({ index: 0 });
+  await expect(page.locator('#snap-sel option').first()).toContainText('avant suppression');
+  await page.locator('#snap-restore').click();
+  await expect(page.locator('#dlg')).toBeVisible();
+  await page.locator('#dlg-ok').click();
+  await expect(page.locator('.toast', { hasText: 'Copie restaurée' }).last()).toBeVisible();
+  // @ts-ignore
+  expect(await page.evaluate(() => S.ak.op63.s)).toBe('travail');
+  await page.goto('./#alkan');
+  await expect(page.locator('select[data-akst="op63"]')).toHaveValue('travail');
 });
