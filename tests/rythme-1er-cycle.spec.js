@@ -12,6 +12,7 @@ const VAL = { 1: [1, 2], 2: [1, 2, 4], 3: [1, 2, 4, .5], 4: [1, 2, 4, .5, 1.5], 
 const BAR = { '4/4': 48, '3/4': 36, '2/4': 24, '6/8': 36 }, PULSE = { '4/4': 12, '3/4': 12, '2/4': 12, '6/8': 18 };
 
 test('RC1. chaque mesure générée fait exactement sa durée, avec les valeurs du niveau et sa nouveauté ; niveau 8 en 3/4 et en 6/8', async ({ page }) => {
+  test.setTimeout(120000);                                                           // milliers de rythmes générés et vérifiés
   await page.goto('./#lecture');
   // @ts-ignore
   const gen = await page.evaluate(() => { const out = {}; for (let lvl = 1; lvl <= 8; lvl++) { out[lvl] = []; for (let k = 0; k < 400; k++) { RY.lvl = lvl; RY.nb = 1 + (k % 2); ryNew(); out[lvl].push({ m: RY.m, nb: RY.nb, ev: RY.ev }); } } return out; });
@@ -34,6 +35,9 @@ test('RC1. chaque mesure générée fait exactement sa durée, avec les valeurs 
     }
     if (lvl === 8) expect([...meters].sort()).toEqual(['3/4', '6/8']);
   }
+  // @ts-ignore
+  expect(await page.evaluate(() => JSON.stringify([1, 2, 3, 4].map(l => RY_CELLS[l])))).toBe(JSON.stringify([[[1], [2]], [[1], [2], [4], ['r1'], ['r2']], [[1], [2], [4], ['r1'], ['r2'], [.5, .5]], [[1], [2], [4], ['r1'], ['r2'], [.5, .5], [1.5, .5]]]));
+  for (const { m, ev } of gen[8]) if (m === '3/4') for (const e of ev) { expect([3, 6, 12, 18, 24, 36]).toContain(TK(e.d)); if (e.r) expect(TK(e.d)).toBe(12); }   // pas de demi-pause en 3/4
   const has = (lvl, f) => gen[lvl].every(({ ev }) => ev.some(f));
   expect(has(5, e => TK(e.d) === 3)).toBe(true);                                    // doubles croches
   expect(has(6, e => e.t)).toBe(true);                                              // triolet
@@ -41,6 +45,7 @@ test('RC1. chaque mesure générée fait exactement sa durée, avec les valeurs 
 });
 
 test('RC2. le dessin correspond aux valeurs : position, tête, point, liaison, triolet, crochets et ligatures', async ({ page }) => {
+  test.setTimeout(120000);                                                           // milliers de rythmes générés et vérifiés
   await page.goto('./#lecture');
   for (let run = 0; run < 120; run++) {
     const lvl = 5 + (run % 4), nb = 1 + (run % 2);
@@ -76,6 +81,9 @@ test('RC2. le dessin correspond aux valeurs : position, tête, point, liaison, t
     const flagged = short.filter(h => !under(h));
     expect(r.flags.length).toBe(flagged.reduce((a, h) => a + (Math.round(h.d * 12) === 3 ? 2 : 1), 0));
     if (notes.some((f, i) => f.d === 3 && notes[i + 1] && notes[i + 1].d === 3 && notes[i + 1].t === f.t + 3)) expect(r.beams2).toBeGreaterThan(0);
+    // chaque ligature couvre des notes d'un seul temps
+    for (const [a, z, y] of r.beams) { const hs = r.heads.filter(h => h.x + 7 >= a - 1e-6 && h.x + 7 <= z + 1e-6 && Math.abs(y - (58 + h.b * 110 - 41)) < 1e-6);
+      expect(hs.length).toBeGreaterThanOrEqual(2); expect(new Set(hs.map(h => h.b + ':' + Math.floor(Math.round(h.o * 12) / PULSE[r.m]))).size).toBe(1); }
   }
 });
 
@@ -123,13 +131,27 @@ test('RC4. frappe juste sur deux mesures de doubles croches et de triolet : « R
   await expect(page.locator('#ry-fb')).toContainText('Réussi', { timeout: 15000 });
 });
 
+test('RC4b. un mauvais rythme ne passe pas : croche et deux doubles au lieu d’un triolet ; en 6/8, croche – noire au lieu de noire – croche', async ({ page }) => {
+  await page.goto('./#lecture');
+  // @ts-ignore
+  const r = await page.evaluate(() => { const out = [];
+    for (const bpm of [60, 80, 100]) { const spb = 60 / bpm;
+      out.push(ryJudge([0, 1 / 3, 2 / 3, 1], [0, .5, .75, 1].map(x => x * spb), spb).success);          // triolet joué « croche + 2 doubles »
+      out.push(ryJudge([0, 1 / 3, 2 / 3, 1], [0, .25, .5, 1].map(x => x * spb), spb).success);          // « 2 doubles + croche »
+      out.push(ryJudge([0, 1 / 3, 2 / 3, 1], [0, 1 / 3, 2 / 3, 1].map(x => x * spb), spb).success); }   // triolet juste
+    const spq = 60 / 100 / 1.5;                                                                   // 6/8, noire pointée = 100
+    out.push(ryJudge([0, 1, 1.5], [0, .5, 1.5].map(x => x * spq), spq).success, ryJudge([0, 1, 1.5], [0, 1, 1.5].map(x => x * spq), spq).success);
+    return out; });
+  expect(r).toEqual([false, false, true, false, false, true, false, false, true, false, true]);
+});
+
 test('RC5. leçons « Les mesures » et « Le 6/8 » : chaque réponse est juste, recalculée sur la mesure dessinée', async ({ page }) => {
   await page.goto('./#solfege');
   await expect(page.locator('#sf-lessons details[data-id="mesures"]')).toContainText('Les mesures');
   await expect(page.locator('#sf-lessons details[data-id="composees"]')).toContainText('Mesures composées : le 6/8');
   // @ts-ignore
   const qs = await page.evaluate(() => { const out = []; for (let i = 0; i < 600; i++) out.push(sfMesQ()); for (let i = 0; i < 600; i++) out.push(sfComQ()); return out; });
-  const kinds = new Set();
+  const kinds = new Set(), sixHuit = [];
   for (const q of qs) {
     kinds.add(q.k.replace(/\d.*$/, ''));
     expect(q.ans >= 0 && q.ans < q.choices.length, q.q).toBe(true);
@@ -145,15 +167,22 @@ test('RC5. leçons « Les mesures » et « Le 6/8 » : chaque réponse est juste
       expect(r.m).toBe(right); expect(tot).toBe(36); expect(r.sig).toBe(false);
       let t = 0; const groups = {}; for (const e of r.ev) { if (!e.r && TK(e.d) < 12) { const g = Math.floor(t / PULSE[right]); groups[g] = (groups[g] || 0) + 1; } t += TK(e.d); }
       expect(Object.values(groups).some(n => n >= 2)).toBe(true);                    // au moins une ligature visible
+      // l'explication dit vrai : groupes de croches (pas de doubles) par trois en 6/8, par deux en 3/4
+      let u = 0; const cro = {}; for (const e of r.ev) { if (!e.r && TK(e.d) === 6) { const g = Math.floor(u / PULSE[right]); cro[g] = (cro[g] || 0) + 1; } u += TK(e.d); }
+      expect(Math.max(0, ...Object.values(cro))).toBe(right === '6/8' ? 3 : 2);
+      expect(q.ex).toContain(right === '6/8' ? 'par trois' : 'par deux');
+      sixHuit.push(right);
     }
     if (q.k === 'cro') expect(right).toBe('6');
     if (q.k === 'tps') expect(right).toBe('2');
     if (q.k === 'div') expect(right).toBe('3');
     if (q.k === 'unit') expect(right).toBe('La noire pointée');
     if (/^fort/.test(q.k)) expect(right).toBe('Le 1er');
-    if (q.k === 'appui4') expect(right).toBe('Le 3e');
+    if (q.k === 'appui4') { expect(right).toBe('Le 3e'); expect(q.q).toContain('mi-fort'); }
   }
   for (const k of ['temps', 'haut', 'bas', 'fort', 'quelle', 'comp', 'cro', 'tps', 'unit', 'div', 'q']) expect(kinds.has(k), k).toBe(true);
+  const p68 = sixHuit.filter(x => x === '6/8').length / sixHuit.length;
+  expect(p68).toBeGreaterThan(.3); expect(p68).toBeLessThan(.7);                    // réponse équilibrée
   // Une leçon complète se joue (10 questions)
   await page.locator('#sf-lessons details[data-id="composees"] summary').click();
   await page.locator('#sf-lessons button[data-les="composees"]').click();
@@ -168,27 +197,38 @@ test('RC5. leçons « Les mesures » et « Le 6/8 » : chaque réponse est juste
   await expect(page.locator('#sf-sum')).toContainText('10 justes');
 });
 
-test('RC6. aucun recul : un élève qui avait tout acquis garde son niveau ; un niveau de rythme enregistré est gardé', async ({ page }) => {
+test('RC6. aucun recul pour un élève d’avant la v75 ; un nouvel élève passe bien par les nouvelles leçons ; le niveau de rythme est gardé', async ({ page }) => {
   await page.goto('./#solfege');
-  // Données fictives : les 15 leçons d'avant la v75 acquises
-  await page.evaluate(() => { const old = ['sol', 'fa', 'durees', 'tons', 'termes', 'alt', 'armure', 'interv', 'accords', 'mix', 'lecture', 'intq', 'acc', 'mineur', 'final'];
-    // @ts-ignore
-    old.forEach(id => S.solf.les[id] = 10); S.stats.rythme = { lvl: 4, ok: 9, ko: 1 }; saveLocal(); });
+  const OLD = ['sol', 'fa', 'durees', 'tons', 'termes', 'alt', 'armure', 'interv', 'accords', 'mix', 'lecture', 'intq', 'acc', 'mineur', 'final'];
+  // Ancien élève : sauvegarde d'avant la v75 (pas de « ov »), les 15 leçons acquises ; rythme au niveau 4 (données fictives)
+  await page.evaluate(([k, old]) => { const j = JSON.parse(localStorage.getItem(k) || '{}'); j.solf = { les: Object.fromEntries(old.map(id => [id, 10])), best: {}, hist: [], w: {}, lv: {} };
+    j.stats = Object.assign({}, j.stats, { rythme: { lvl: 4, ok: 9, ko: 1 } }); localStorage.setItem(k, JSON.stringify(j)); }, [LS, OLD]);
   await page.reload();
   // @ts-ignore
-  expect(await page.evaluate(() => [sfOverall().lv, sfOpen('mix', 3)])).toEqual([4, true]);
+  expect(await page.evaluate(() => [sfOverall().lv, sfOpen('mix', 3), S.solf.ov])).toEqual([4, true, 4]);
   await expect(page.locator('#sf-tag')).toHaveText('Avancé ✓');
-  // Débutant seulement (5 leçons d'avant) : niveau Intermédiaire, pas de retour à Débutant
-  // @ts-ignore
-  await page.evaluate(() => { S.solf.les = { sol: 10, fa: 9, durees: 10, tons: 9, termes: 10 }; renderSolf(); });
+  await expect(page.locator('#sf-level')).toContainText('À découvrir : « Les mesures », « Mesures composées : le 6/8 »');
+  // Ancien élève au niveau Débutant terminé : il reste Intermédiaire
+  await page.evaluate(([k]) => { const j = JSON.parse(localStorage.getItem(k)); j.solf.les = { sol: 10, fa: 9, durees: 10, tons: 9, termes: 10 }; delete j.solf.ov; localStorage.setItem(k, JSON.stringify(j)); }, [LS]);
+  await page.reload();
   // @ts-ignore
   expect(await page.evaluate(() => sfOverall().lv)).toBe(2);
+  // Nouvel élève (v75) : les 5 anciennes leçons Débutant ne suffisent pas, « Les mesures » est demandée
+  // @ts-ignore
+  await page.evaluate(() => { S.solf.les = { sol: 10, fa: 9, durees: 10, tons: 9, termes: 10 }; S.solf.ov = 1; renderSolf(); });
+  await expect(page.locator('#sf-tag')).toHaveText('Débutant');
+  await expect(page.locator('#sf-level')).toContainText('5/6 leçons de ce niveau acquises');
+  // @ts-ignore
+  await page.evaluate(() => { S.solf.les.mesures = 9; renderSolf(); });
   await expect(page.locator('#sf-tag')).toHaveText('Intermédiaire');
+  // Import d'une sauvegarde d'avant la v75 : son niveau est repris
+  // @ts-ignore
+  expect(await page.evaluate(old => { S.solf.ov = 1; mergeInto({ solf: { les: Object.fromEntries(old.map(id => [id, 10])), best: {}, hist: [], w: {}, lv: {} } }, ['solf']); return S.solf.ov; }, OLD)).toBe(4);
   // Rythme : le niveau 4 enregistré reste le niveau 4 ; 7 est accepté ; 9 est rejeté
   await aller(page, 'lecture');
   await expect(page.locator('#ry-tag')).toHaveText('Niveau 4');
   // @ts-ignore
-  expect(await page.evaluate(() => [cleanData({ seances: [], stats: { rythme: { lvl: 7 } } }).stats.rythme.lvl, cleanData({ seances: [], stats: { rythme: { lvl: 9 } } }).stats.rythme.lvl])).toEqual([7, 1]);
+  expect(await page.evaluate(() => [cleanData({ seances: [], stats: { rythme: { lvl: 7 } } }).stats.rythme.lvl, cleanData({ seances: [], stats: { rythme: { lvl: 9 } } }).stats.rythme.lvl, cleanSolf({ ov: 3 }).ov, cleanSolf({ ov: 9 }).ov])).toEqual([7, 1, 3, undefined]);
 });
 
 test('RC7. format iPhone : 8 niveaux lisibles, option 2 mesures, aucun débordement', async ({ page }) => {
