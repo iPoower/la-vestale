@@ -1375,7 +1375,7 @@ function ryDrawSvg(ev,m,o={}){const ink='#2a221b',M=RY_M[m],sc=256/M.bar,X=x=>48
   const comp=M.pulse!==1;let h='';
   for(let b=0;b<nb;b++){const Y=58+b*110;
     if(o.sig!==false&&b===0)h+=`<text class="ry-sig" x="10" y="${Y-8}" font-size="17" font-weight="700" fill="${ink}">${M.n}</text><text class="ry-sig" x="10" y="${Y+12}" font-size="17" font-weight="700" fill="${ink}">${M.u}</text>`;
-    h+=`<line x1="30" x2="312" y1="${Y}" y2="${Y}" stroke="${ink}" stroke-width="1.4"/><line x1="312" x2="312" y1="${Y-22}" y2="${Y+22}" stroke="${ink}" stroke-width="2"/>`;
+    h+=`<line x1="30" x2="312" y1="${Y}" y2="${Y}" stroke="${ink}" stroke-width="1.4"/><line x1="312" x2="312" y1="${Y-22}" y2="${Y+22}" stroke="${ink}" stroke-width="${o.dbl?1.4:2}"/>`;   // double barre : deux traits fins
     if(o.sig===false||o.count===false){}   // « Quelle mesure ? », « combien de croches ? » : pas de comptage, qui donnerait la réponse
     else if(comp)for(let k=0;k<M.bar*2;k++)h+=`<text x="${X(k/2)-3}" y="${Y+46}" font-size="11" fill="#8f7238"${k%3?'':' font-weight="700"'}>${k+1}</text>`;
     else for(let p=0;p<M.bar;p++)h+=`<text x="${X(p)-3}" y="${Y+46}" font-size="11" fill="#8f7238">${p+1}</text>`;}
@@ -2297,7 +2297,7 @@ const SF_LES=[
   ['tons','Tons et demi-tons','Le <b>demi-ton</b> est le plus petit écart du piano : deux touches voisines, sans touche entre elles.|Le <b>ton</b> = deux demi-tons : une touche entre les deux.|Entre les notes blanches, deux demi-tons seulement : <b>Mi–Fa</b> et <b>Si–Do</b>. La gamme majeure : ton, ton, demi-ton, ton, ton, ton, demi-ton.',['tons'],1],
   ['termes','Tempo et nuances','Tempo : <b>Largo</b> très lent, <b>Adagio</b> lent, <b>Andante</b> allant, <b>Moderato</b>, <b>Allegro</b> rapide, <b>Presto</b> très rapide.|Nuances : <b>pp</b> très doux, <b>p</b> doux, <b>mf</b> moyennement fort, <b>f</b> fort, <b>ff</b> très fort ; <b>crescendo</b> de plus en plus fort.',['termes'],1],
   ['composees','Mesures composées : le 6/8','Dans une mesure <b>composée</b>, chaque temps se divise en <b>trois</b>. En 6/8, le chiffre du bas, 8, désigne la <b>croche</b>, qui vaut un tiers de temps.|<b>6/8</b> : six croches, donc <b>deux temps</b>, chacun d’une <b>noire pointée</b> (trois croches). La blanche pointée remplit toute la mesure.|Les croches se groupent par <b>trois</b> (un temps) ; en 3/4, par deux. Même durée totale, autre pulsation : deux temps en 6/8, trois en 3/4.',['compos'],2],
-  ['chroma','La gamme chromatique','La <b>gamme chromatique</b> avance par <b>demi-tons</b> : douze demi-tons d’un Do au Do suivant, les sept touches blanches et les cinq noires.|On l’écrit en général avec des <b>dièses</b> en montant (Do, Do♯, Ré, Ré♯, Mi, Fa…) et avec des <b>bémols</b> en descendant (Do, Si, Si♭, La, La♭…).|Alkan a écrit un <b>Rondeau chromatique</b> (op. 12).',['chroma'],2],
+  ['chroma','La gamme chromatique','La <b>gamme chromatique</b> avance par <b>demi-tons</b> : douze demi-tons d’un Do au Do suivant, les sept touches blanches et les cinq noires.|Par exemple, on l’écrit avec des <b>dièses</b> en montant (Do, Do♯, Ré, Ré♯, Mi, Fa…) et avec des <b>bémols</b> en descendant (Do, Si, Si♭, La, La♭…) : c’est ainsi que l’écrivent les questions de cette leçon.|Alkan a écrit un <b>Rondeau chromatique</b> (op. 12).',['chroma'],2],
   ['chmes','Changer de mesure','La mesure peut <b>changer</b> en cours de morceau : le nouveau chiffrage s’écrit après une <b>double barre</b> de mesure.|Certaines mesures sont <b>irrégulières</b> : 5 ou 7 temps (5/4, 7/4).|Alkan a écrit des airs à <b>cinq</b> et à <b>sept temps</b> (2e recueil d’impromptus, op. 32 n° 2) et un <b>zorcico</b>, danse basque à cinq temps (op. 42).',['chmes'],2],
   ['alt','Altérations','Le <b>dièse ♯</b> hausse d’un demi-ton, le <b>bémol ♭</b> baisse d’un demi-ton, le <b>bécarre ♮</b> annule.|L’<b>armure</b> (les ♯ ou ♭ après la clé) vaut pour toute la partition, à toutes les octaves.|Une altération écrite devant une note vaut jusqu’à la barre de mesure, pour cette note-là.',['alt'],2],
   ['armure','Tonalités et armures','Ordre des dièses : <b>Fa Do Sol Ré La Mi Si</b>. Ordre des bémols : l’inverse, <b>Si Mi La Ré Sol Do Fa</b>.|Avec des dièses : le dernier dièse + un demi-ton = la tonalité majeure (Fa♯ → Sol majeur).|Avec des bémols : l’avant-dernier bémol est la tonalité (Si♭ Mi♭ → Si♭ majeur) ; un seul bémol : Fa majeur.|La <b>relative mineure</b> a la même armure, une tierce mineure plus bas (Do majeur → La mineur).',['armure'],2],
@@ -2308,7 +2308,7 @@ const SF_LES=[
   ['intq','Intervalles : la qualité','Le nombre (tierce, quinte…) compte les notes ; la <b>qualité</b> compte les demi-tons.|Seconde : mineure 1, majeure 2. Tierce : mineure 3, majeure 4. Quarte juste 5 (augmentée 6 : le triton Fa–Si). Quinte juste 7 (diminuée 6 : Si–Fa).|Sixte : mineure 8, majeure 9. Septième : mineure 10, majeure 11. Octave juste 12.',['interv'],3],
   ['acc','Accords : diminué, augmenté, septième','<b>Diminué</b> : deux tierces mineures (Si–Ré–Fa), tendu. <b>Augmenté</b> : deux tierces majeures (Do–Mi–Sol♯), en suspens.|<b>Septième de dominante</b> : accord majeur + une tierce mineure (Sol–Si–Ré–Fa = G7). Il appelle la tonique : G7 → C, comme sur ta feuille.',['accords'],3],
   ['mineur','Toutes les tonalités','Jusqu’à 7 dièses (Do♯ majeur) ou 7 bémols (Do♭ majeur), avec leurs relatives mineures.|En mineur, la 7e note est souvent haussée d’un demi-ton (la <b>sensible</b>) : Sol♯ en La mineur, Ré♮ en Mi♭ mineur dans l’Alkan. C’est l’altération accidentelle typique des morceaux en mineur.',['armure','alt'],3],
-  ['modul','Modulations et tons voisins','<b>Moduler</b>, c’est passer d’une tonalité à une autre sans interrompre la musique.|Les <b>tons voisins</b> d’une tonalité sont les cinq plus proches : son <b>relatif</b>, et les quatre tons dont l’armure a <b>une altération de plus ou de moins</b>. Pour Do majeur : la mineur ; Sol majeur et mi mineur ; Fa majeur et ré mineur.|La Grande sonate d’Alkan (op. 33) commence en ré majeur et finit en sol♯ mineur.',['modul'],3],
+  ['modul','Modulations et tons voisins','<b>Moduler</b>, c’est passer d’une tonalité à une autre sans interrompre la musique.|Les <b>tons voisins</b> d’une tonalité sont les cinq plus proches : son <b>relatif</b>, et les quatre tons dont l’armure a <b>une altération de plus ou de moins</b>. Pour Do majeur : la mineur ; Sol majeur et mi mineur ; Fa majeur et ré mineur.|La Grande sonate d’Alkan (op. 33) finit en sol♯ mineur, loin de son ton de départ.',['modul'],3],
   ['final','Examen final','Toutes les notions, au niveau avancé : lecture étendue, altérations, toutes les tonalités, intervalles qualifiés, accords de septième, termes d’interprétation. 9/10 : le solfège ne te freine plus pour lire tes morceaux.',SF_BASE,3]];
 // Culture musicale : [id, titre, faits (|), questions [question, bonne réponse, leurres…]]
 const SF_CULT=[
@@ -2438,7 +2438,7 @@ function sfChromaQ(){const kind=['n12','semi','up','dn','up','dn'][sfRand(6)];
   const pc=x=>([0,2,4,5,7,9,11][x[0]]+(x[1]==='♯'?1:x[1]==='♭'?-1:0)+12)%12,snd=pc(G[i+1]);
   const pool=G.slice(0,12).filter(x=>pc(x)!==snd).map(nm);
   return sfQ(kind+i,`Gamme chromatique ${up?'montante':'descendante'} : quelle note vient après ${nm(G[i])} ?`,right,pool,
-    `${up?'En montant, on écrit avec des dièses':'En descendant, on écrit avec des bémols'} : ${nm(G[i])}, puis ${right}.`,{play:up?[60+i,61+i]:[72-i,71-i]});}
+    `${up?'En montant, la leçon écrit avec des dièses':'En descendant, la leçon écrit avec des bémols'} : ${nm(G[i])}, puis ${right}.`,{play:up?[60+i,61+i]:[72-i,71-i]});}
 // Tons voisins (Wikipédia, « Ton voisin ») : le relatif, et les quatre tons dont l'armure a une altération de plus ou de moins.
 // s = armure (dièses > 0, bémols < 0).
 const sfKey=(s,minor)=>{const T=(minor?SF_MIN:SF_MAJ)[s>=0?'♯':'♭'][Math.abs(s)];return sfL(T[0],T[1])+(minor?' mineur':' majeur');};
@@ -2454,7 +2454,7 @@ function sfModQ(){const kind=['def','n5','voisin','voisin','voisin','rel'][sfRan
 // Changements de mesure (Wikipédia, « Mesure (musique) ») : un nouveau chiffrage, écrit après une double barre ; mesures à 5 et 7 temps.
 function sfChmQ(){const kind=['dbl','two','two','cinq','op32'][sfRand(5)];
   if(kind==='dbl')return sfQ('dbl','Quand la mesure change en cours de morceau, où écrit-on le nouveau chiffrage ?','Après une double barre de mesure',['À la fin du morceau','Au-dessus de la portée, en petit','Nulle part : on le devine'],'Un nouveau chiffrage, après une double barre de mesure.');
-  if(kind==='cinq'){const n=Math.random()<.5?5:7,m=n+'/4';return {...sfQ('n'+n,`Combien de temps dans une mesure à ${m} ?`,String(n),['3','4','5','6','7'],`${m} : le chiffre du haut donne le nombre de temps, ${n}. Une mesure à ${n} temps est dite irrégulière.`),txt:false,draw:sfRy(m,ryGen(5,m))};}
+  if(kind==='cinq'){const n=Math.random()<.5?5:7,m=n+'/4';return {...sfQ('n'+n,`Combien de temps dans une mesure à ${m} ?`,String(n),['3','4','5','6','7'],`${m} : le chiffre du haut donne le nombre de temps, ${n}. Une mesure à ${n} temps est dite irrégulière.`),txt:false,draw:sfRy(m,ryGen(5,m),{count:false})};}
   if(kind==='op32')return sfQ('op32','Le 2e recueil d’impromptus d’Alkan (op. 32 n° 2) contient des airs à…','cinq et sept temps',['deux et trois temps','six et huit temps','quatre temps'],'Trois airs à cinq temps et un air à sept temps.');
   const ms=['2/4','3/4','4/4'],a=ms[sfRand(3)],b=ms.filter(x=>x!==a)[sfRand(2)],B=RY_M[b];
   return {...sfQ('two'+B.n,'La mesure change : combien de temps dans la 2e mesure ?',String(B.n),['2','3','4','6']),txt:false,
@@ -2485,7 +2485,7 @@ function sfNoteQ(type,bot,[lo,hi]){const c=sfPick(type,Array.from({length:hi-lo+
   return {k:c.k,q:'Quelle est cette note ?',draw:{clef:type,notes:[{d:c.d}]},choices:ch,ans:l,play:[m],ex:`${letterName(l)}${Math.floor(m/12)-1} : ${pos}.`};}
 // Portée de l'exercice : clé, armure, notes (successives ou ensemble), figure de durée.
 function sfDraw(o,state){if(o.rhythm){const r=o.rhythm,svg=$('#sf-staff'),col=state==='ok'?'#3f7a2e':state==='ko'?'#b4432c':null,mk=ev=>col?ev.map(()=>col):null;
-    if(r.m2){svg.setAttribute('viewBox','0 0 320 230');svg.innerHTML=`<g>${ryDrawSvg(r.ev,r.m,{bars:1,count:false,marks:mk(r.ev)})}</g><line class="ry-dbl" x1="306" x2="306" y1="36" y2="80" stroke="#2a221b" stroke-width="1.4"/><g transform="translate(0,115)">${ryDrawSvg(r.ev2,r.m2,{bars:1,count:false,marks:mk(r.ev2)})}</g>`;return;}
+    if(r.m2){svg.setAttribute('viewBox','0 0 320 230');svg.innerHTML=`<g>${ryDrawSvg(r.ev,r.m,{bars:1,count:false,dbl:true,marks:mk(r.ev)})}</g><line class="ry-dbl" x1="307" x2="307" y1="36" y2="80" stroke="#2a221b" stroke-width="1.4"/><g transform="translate(0,115)">${ryDrawSvg(r.ev2,r.m2,{bars:1,count:false,marks:mk(r.ev2)})}</g>`;return;}
     svg.setAttribute('viewBox','0 6 320 150');svg.innerHTML=`<g transform="translate(0,30)">${ryDrawSvg(r.ev,r.m,{sig:r.sig,count:r.count,bars:1,marks:mk(r.ev)})}</g>`;return;}
   const svg=$('#sf-staff');svg.setAttribute('viewBox','0 6 320 150');const ink='#2a221b',bot=o.clef==='fa'?18:30,yOf=d=>110-(d-bot)*7,MF=esc("Noto Music, Bravura, Apple Symbols, serif");let h='';
   for(let i=0;i<5;i++){const y=110-i*14;h+=`<line x1="8" x2="312" y1="${y}" y2="${y}" stroke="${ink}" stroke-width="1.3"/>`;}
@@ -3727,14 +3727,14 @@ const AK_CUR=[
  {d:'Solfège et lecture',s:[
   {t:'Clé de fa grave',go:[['Lecture éclair','#lecture',''],['Chrono « Clé de fa »','#solfege','sf:fa']],w:['op31'],n:'La chanson de la folle au bord de la mer (op. 31 n° 8) : la main gauche descend jusqu’au Mi♭1, tout en bas du clavier.',lv:'1er cycle',du:'quelques semaines'},
   {t:'Lignes supplémentaires',go:[['Leçon « Lecture étendue »','#solfege','les:lecture']],w:['op31'],n:'Op. 31 n° 8 : la main droite monte jusqu’au Si♭6, la gauche descend jusqu’au Mi♭1, loin des deux portées.',lv:'fin du 1er cycle',du:'quelques semaines'},
-  {t:'Armures jusqu’à 7 altérations',go:[['Chrono « Tonalités »','#solfege','sf:armure']],w:['op31','op35','op39','op63'],n:'Préludes, études et Esquisses parcourent tous les tons majeurs et mineurs ; l’op. 35 n° 9 est en do♯ majeur (7 dièses).',lv:'2e cycle',du:'plusieurs mois'},
-  {t:'Rythmes complexes',go:[['Rythme, niveaux 5 à 8','#lecture','ry:5']],w:['op39','op32-2'],n:'Op. 39 n° 2 « En rythme molossique » ; op. 32 n° 2 : airs à cinq et à sept temps.',lv:'2e cycle',du:'plusieurs mois'},
-  {t:'Changements de mesure, mesures à 5 et 7 temps',go:[['Leçon « Changer de mesure »','#solfege','les:chmes']],w:['op32-2','op42','wo-zorcico'],n:'Airs à cinq temps et à sept temps (op. 32 n° 2) ; zorcico, danse basque à cinq temps (op. 42).',lv:'2e cycle',du:'quelques semaines'}]},
+  {t:'Armures jusqu’à 7 altérations',go:[['Chrono « Tonalités »','#solfege','sf:armure']],w:['op35','op31'],n:'Op. 35 n° 9 en do♯ majeur (7 dièses) ; op. 31 n° 8 en la♭ mineur (7 bémols), d’après la liste des œuvres.',lv:'2e cycle',du:'plusieurs mois'},
+  {t:'Rythmes complexes',go:[['Rythme, niveaux 5 à 8','#lecture','ry:5']],w:['op32-2'],n:'Op. 32 n° 2 : airs à cinq et à sept temps.',lv:'2e cycle',du:'plusieurs mois'},
+  {t:'Mesures à 5 et 7 temps, changements de mesure',go:[['Leçon « Changer de mesure »','#solfege','les:chmes']],w:['op32-2','op42'],n:'Airs à cinq et à sept temps (op. 32 n° 2) ; Réconciliation, en forme de zorcico, danse basque à cinq temps (op. 42).',lv:'2e cycle',du:'quelques semaines'}]},
  {d:'Harmonie',s:[
   {t:'Accords et renversements',go:[['4 accords','#accords4',''],['Oreille : renversements','#oreille','']],w:['op31'],n:'Prélude op. 31 n° 1 : deux accords par mesure à la main gauche (carte « Les accords d’Alkan »).',lv:'1er cycle',du:'quelques semaines'},
   {t:'Accords de septième',go:[['Leçon « Accords : diminué, augmenté, septième »','#solfege','les:acc']],w:[],n:'',lv:'fin du 1er cycle',du:'quelques semaines'},
   {t:'Chromatisme',go:[['Leçon « La gamme chromatique »','#solfege','les:chroma']],w:['op12a'],n:'Rondeau chromatique (op. 12).',lv:'2e cycle',du:'quelques semaines'},
-  {t:'Modulations',go:[['Leçon « Modulations et tons voisins »','#solfege','les:modul']],w:['op33'],n:'La Grande sonate (op. 33) commence en ré majeur et finit en sol♯ mineur : elle annonce la « tonalité progressive ».',lv:'2e cycle',du:'plusieurs mois'},
+  {t:'Modulations',go:[['Leçon « Modulations et tons voisins »','#solfege','les:modul']],w:['op33'],n:'La Grande sonate (op. 33) finit en sol♯ mineur, loin de son ton de départ : elle annonce la « tonalité progressive ».',lv:'2e cycle',du:'plusieurs mois'},
   {t:'Lire une grille d’accords',go:[['4 accords','#accords4','']],w:[],n:'',lv:'1er cycle',du:'quelques semaines'}]},
  {d:'Technique',s:[
   {t:'Notes répétées',go:[['Main gauche : exercice 9','#gauche','ex:ex9']],w:['op27b'],n:'Le Chemin de fer : notes répétées rapides à la basse, à un tempo extrême.',lv:'2e cycle',du:'plusieurs mois'},
@@ -3796,7 +3796,7 @@ function route(){let v=(location.hash||'').slice(1);if(!VIEWS.includes(v))v='sea
   window.scrollTo(0,0);}
 function handleExtra(x){if(!x)return;const [k,v,w]=x.split(':');const goTo=el=>setTimeout(()=>{const nav=$('nav');if(el)window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);},120);
   if(k==='les'||k==='cul'){const d=$(`${k==='les'?'#sf-lessons':'#sf-cult'} details[data-id="${v}"]`);if(d){d.open=true;goTo(d);}}
-  if(k==='ry'){const l=intIn(v,1,8);if(l&&RY.lvl<l)rySetLvl(l);goTo($('#ry-card'));}
+  if(k==='ry'){const l=intIn(v,1,8);if(l&&RY.lvl<l){RY.lvl=l;RY.run=0;ryRender();ryNew();}goTo($('#ry-card'));}   // affiche le niveau sans l'enregistrer
   if(k==='akf'&&AK_I[v]){$('#ak-q').value='';akFillFilters();['#ak-fg','#ak-fd','#ak-fs'].forEach(s=>$(s).value='');$('#ak-fi').value=v;renderAkRep();goTo($('#ak-rep-card'));}if(k==='preset')applyPreset(v);
   if(k==='sf'&&SF_GEN[v]||k==='sf'&&v==='mix'){$$('#sf-dur button').forEach(b=>b.classList.toggle('on',b.dataset.d==='1'));sfSelType(v);
     setTimeout(()=>{const c=$('#sf-chrono'),nav=$('nav');window.scrollTo(0,c.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);},120);}

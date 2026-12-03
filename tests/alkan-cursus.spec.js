@@ -34,7 +34,7 @@ test('AC1. carte « Ce qu’il faut pour jouer Alkan » : 4 domaines, chaque com
     for (const id of k.w) expect(C.ids, k.t).toContain(id);
     if (k.w.length) expect(k.n, k.t).toBeTruthy();                                // une œuvre citée a toujours sa raison
   }
-  for (const t of ['Clé de fa grave', 'Lignes supplémentaires', 'Armures jusqu’à 7 altérations', 'Rythmes complexes', 'Changements de mesure, mesures à 5 et 7 temps',
+  for (const t of ['Clé de fa grave', 'Lignes supplémentaires', 'Armures jusqu’à 7 altérations', 'Rythmes complexes', 'Mesures à 5 et 7 temps, changements de mesure',
     'Accords et renversements', 'Accords de septième', 'Chromatisme', 'Modulations', 'Lire une grille d’accords',
     'Notes répétées', 'Octaves', 'Sauts de main gauche', 'Indépendance des mains', 'Endurance', 'Pédale',
     'L’époque romantique', 'Le Paris des années 1840', 'Chopin et Liszt', 'Le piano-pédalier']) expect(skills.map(k => k.t)).toContain(t);
@@ -57,6 +57,18 @@ test('AC2. les liens mènent au bon endroit : leçon ouverte, exercice choisi, �
   await page.locator('#ak-cur button[data-akgo="op27b"]').first().click();
   await expect(page.locator('#ak-rep li[data-akw="op27b"]')).toHaveClass(/flash/);
   await expect(page.locator('#ak-rep li[data-akw="op27b"]')).toBeInViewport();
+  await page.goto('./#alkan');
+  await page.locator('#ak-cur li', { hasText: 'L’époque romantique' }).locator('a').click();
+  await attendreStable(page);
+  await expect(page.locator('#sf-cult details[data-id="cromant"]')).toHaveJSProperty('open', true);
+  // « Rythme, niveaux 5 à 8 » affiche le niveau 5 sans changer le niveau enregistré
+  await page.goto('./#alkan');
+  await page.locator('#ak-cur li', { hasText: 'Rythmes complexes' }).locator('a').click();
+  await attendreStable(page);
+  await expect(page.locator('#ry-tag')).toHaveText('Niveau 5');
+  // @ts-ignore
+  expect(await page.evaluate(() => (S.stats.rythme && S.stats.rythme.lvl) || 1)).toBe(1);
+  await page.goto('./#alkan');
   await page.locator('#ak-cur li', { hasText: 'Le piano-pédalier' }).locator('a').click();
   await attendreStable(page);
   await expect(page.locator('#ak-fi')).toHaveValue('pedalier');
@@ -114,7 +126,7 @@ test('AC5. leçon « Changer de mesure » : double barre, mesures à 5 et 7 temp
     const right = q.choices[q.ans];
     expect(new Set(q.choices).size).toBe(q.choices.length);
     if (q.k === 'dbl') expect(right).toBe('Après une double barre de mesure');
-    if (/^n[57]$/.test(q.k)) { const r = q.draw.rhythm; expect(right).toBe(q.k[1]); expect(r.ev.reduce((a, e) => a + TK(e.d), 0)).toBe(BAR[r.m]); }
+    if (/^n[57]$/.test(q.k)) { const r = q.draw.rhythm; expect(right).toBe(q.k[1]); expect(r.count).toBe(false); expect(r.ev.reduce((a, e) => a + TK(e.d), 0)).toBe(BAR[r.m]); }
     if (/^two/.test(q.k)) { two++; const r = q.draw.rhythm; expect(r.m).not.toBe(r.m2); expect(right).toBe(r.m2[0]);
       expect(r.ev.reduce((a, e) => a + TK(e.d), 0)).toBe(BAR[r.m]); expect(r.ev2.reduce((a, e) => a + TK(e.d), 0)).toBe(BAR[r.m2]); }
     if (q.k === 'op32') expect(right).toBe('cinq et sept temps');
