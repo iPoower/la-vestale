@@ -3028,13 +3028,17 @@ function runSummary(){const focus=DAYPLAN?.find(b=>b&&b[5]&&b[5].piece)?.[5].pie
   return {piece:pid,pass:all.length?listBars(all):'',bpm,note:parts.length?`Séance guidée : ${parts.join(', ')}.`:''};}
 function goSeance(){if(!RUN.on)runToggle();runOpen();}
 function runOpen(){const b=blocks()[RUN.idx];if(!b)return;if(location.hash!==b[3])location.hash=b[3];setTimeout(()=>handleExtra(b[4]||''),60);}
+// La barre est redessinée toutes les 500 ms : on n'écrit que ce qui change. Réécrire le texte d'un bouton entre l'appui
+// et le relâchement fait perdre le toucher sur Safari (WebKit annule le clic) : « Suivant », « Pause » ou « Terminer » sans effet.
+function setTxt(el,v){if(el&&el.textContent!==v)el.textContent=v;}
+function setHtml(el,h){if(el&&el._h!==h){el.innerHTML=h;el._h=h;}}
 function renderRunBar(bs=blocks()){const bar=$('#run-bar');if(!bar)return;const on=runActive();bar.hidden=!on;
-  if(!on){$('#go-seance').textContent=`▶ Commencer ma séance · ${plannedMinutes(bs)} min`;return;}
-  $('#go-seance').textContent=RUN.on?'▶ Continuer ma séance':'▶ Reprendre ma séance';
+  if(!on){setTxt($('#go-seance'),`▶ Commencer ma séance · ${plannedMinutes(bs)} min`);return;}
+  setTxt($('#go-seance'),RUN.on?'▶ Continuer ma séance':'▶ Reprendre ma séance');
   const b=bs[RUN.idx],el=RUN.blockAcc+(RUN.on?(Date.now()-RUN.blockStart)/1000:0),left=Math.max(0,b[1]*60-el),last=RUN.idx>=bs.length-1,done=runGoalDone(b);
-  $('#rb-t').textContent=`${RUN.idx+1}/${bs.length} · ${b[0]}`;$('#rb-c').textContent=fmt(left);$('#rb-pause').textContent=RUN.on?'❚❚':'▶';$('#rb-pause').setAttribute('aria-label',RUN.on?'Pause':'Reprendre');
-  $('#rb-next').textContent=last?'Terminer':'Suivant ›';$('#rb-next').classList.toggle('due',left<=0||!!done);
-  const sub=$('#rb-sub');if(sub)sub.innerHTML=(done?`<span class="rb-ok">${esc(done)}</span> · `:(left<=0?`<span class="rb-due">Temps écoulé — finis ta mesure puis touche « ${last?'Terminer':'Suivant ›'} ».</span> `:''))+esc(b[2]);}
+  setTxt($('#rb-t'),`${RUN.idx+1}/${bs.length} · ${b[0]}`);setTxt($('#rb-c'),fmt(left));setTxt($('#rb-pause'),RUN.on?'❚❚':'▶');{const pa=$('#rb-pause'),al=RUN.on?'Pause':'Reprendre';if(pa.getAttribute('aria-label')!==al)pa.setAttribute('aria-label',al);}
+  setTxt($('#rb-next'),last?'Terminer':'Suivant ›');$('#rb-next').classList.toggle('due',left<=0||!!done);
+  setHtml($('#rb-sub'),(done?`<span class="rb-ok">${esc(done)}</span> · `:(left<=0?`<span class="rb-due">Temps écoulé — finis ta mesure puis touche « ${last?'Terminer':'Suivant ›'} ».</span> `:''))+esc(b[2]));}
 function runNext(){const bs=blocks();if(RUN.idx>=bs.length-1){runEnd(false);return;}runSkip();runOpen();}
 // La séance du jour est composée au démarrage, puis figée tant qu'elle tourne (les blocs ne bougent pas en cours de route).
 function blocks(){const format=sessionFormat();if(format==='jour'){if(!DAYPLAN||!runActive())DAYPLAN=dayPlan();return DAYPLAN;}const p=today();if(format==='court')return [['Repères',5,'Do central, Sol4, C et G7','#clavier'],['Un passage',5,profPassText(p.pass),'#tempo'],['Pour le plaisir',5,'Ton morceau préféré, sans t’arrêter','#morceaux']];
@@ -3051,7 +3055,7 @@ function renderBlocks(){const bs=blocks();$('#blocks').innerHTML=bs.map((b,i)=>`
   renderRunBar(bs);}
 const fmt=s=>`${pad(Math.floor(s/60))}:${pad(Math.floor(s%60))}`;
 function tick(){const bs=blocks();renderRunBar(bs);const now=Date.now();const bEl=RUN.blockAcc+(RUN.on?(now-RUN.blockStart)/1000:0);const lim=bs[RUN.idx][1]*60;const left=Math.max(0,lim-bEl);
-  $('#t-clock').textContent=fmt(left);$('#t-label').textContent=`${RUN.idx+1}/${bs.length} · ${bs[RUN.idx][0]}`+(RUN.on?(left<=0?' · temps écoulé':''):' · en pause');
+  setTxt($('#t-clock'),fmt(left));setTxt($('#t-label'),`${RUN.idx+1}/${bs.length} · ${bs[RUN.idx][0]}`+(RUN.on?(left<=0?' · temps écoulé':''):' · en pause'));
   if(RUN.on&&now-RUN.lastSave>10000){RUN.lastSave=now;runSave();}
   if(RUN.on&&left<=0&&RUN.chimed!==RUN.idx){RUN.chimed=RUN.idx;chime();}}
 function runToggle(){if(RUN.done)runReset();ac();if(RUN.on){RUN.on=false;awake('seance',false);RUN.acc+=(Date.now()-RUN.start)/1000;RUN.blockAcc+=(Date.now()-RUN.blockStart)/1000;$('#t-start').textContent='Reprendre';}
