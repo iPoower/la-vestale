@@ -2,13 +2,13 @@
 // Onglet « Main gauche » : 8 exercices écrits pour l'app, ouverts en main gauche seule dans « Travailler un morceau ».
 const { test, expect } = require('@playwright/test');
 
-test('G1. huit exercices, mesures justes, main droite au silence', async ({ page }) => {
+test('G1. dix exercices (9 et 10 depuis la v76), mesures justes, main droite au silence', async ({ page }) => {
   await page.goto('./#gauche');
-  await expect(page.locator('#ex-list article')).toHaveCount(8);
+  await expect(page.locator('#ex-list article')).toHaveCount(10);
   // @ts-ignore
   const r = await page.evaluate(() => EX.map(x => { const b = workBars(x.id); return { id: x.id, ok: b.every(m => Math.abs(m.lh.reduce((a, e) => a + e[1], 0) - x.bpb) < 1e-9 && m.rh.length === 1 && m.rh[0][0] === null), n: b.length }; }));
   expect(r.every(x => x.ok)).toBe(true);
-  expect(r.map(x => x.n)).toEqual([4, 4, 4, 4, 4, 4, 4, 4]);
+  expect(r.map(x => x.n)).toEqual([4, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
   const scroll = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(scroll).toBeLessThanOrEqual(0);
 });

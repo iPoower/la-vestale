@@ -14,7 +14,7 @@ const repondre = async (page, faux = false) => {
 test('F1. onglet : 10 leçons, chrono par thème, rien d’ouvert au départ ; chaque générateur donne des questions cohérentes', async ({ page }) => {
   await page.goto('./#solfege');
   await expect(page.locator('#sf-run')).toBeHidden();
-  await expect(page.locator('#sf-lessons details')).toHaveCount(17);                // 6, 6 et 5 par niveau (les mesures, le 6/8 en v75)
+  await expect(page.locator('#sf-lessons details')).toHaveCount(20);                // 6, 8 et 6 par niveau (mesures et 6/8 en v75 ; chromatique, changer de mesure, modulations en v76)
   await expect(page.locator('#sf-lessons h3')).toHaveText(['Débutant', /^Intermédiaire/, /^Avancé/]);
   await expect(page.locator('#sf-type button')).toHaveCount(12);                 // + Mesures (v75)
   await expect(page.locator('#sf-tag')).toHaveText('Débutant');
@@ -59,7 +59,7 @@ test('F2. leçon : 10 questions, une erreur expliquée, 9/10 = acquise ; gardée
   await expect(page.locator('#sf-sum')).toContainText('Leçon acquise ✓');
   await expect(page.locator('#sf-sum')).toContainText('À retenir');
   await expect(page.locator('#sf-sum')).toContainText('Niveau Intermédiaire débloqué : Clé de sol !');
-  await expect(page.locator('#sf-level')).toContainText('1/6 leçons de ce niveau acquises (1/17 au total)');
+  await expect(page.locator('#sf-level')).toContainText('1/6 leçons de ce niveau acquises (1/20 au total)');
   // @ts-ignore
   expect(await page.evaluate(() => S.solf.lv)).toEqual({ sol: 2 });
   await page.reload();
