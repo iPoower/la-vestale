@@ -198,7 +198,21 @@ a.btn{color:inherit;text-decoration:none;display:inline-flex;align-items:center;
 .grp-h{font-size:1.15rem;color:var(--laiton);margin:12px 4px 0}
 .ak-levels{padding-left:0;list-style:none;margin:8px 0}.ak-levels li{border:1px solid var(--ligne);border-radius:12px;padding:10px 12px;margin:8px 0}
 .ak-levels li.rec{border-color:var(--laiton)}.ak-levels .ak-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.ak-levels .ak-s{font-size:.85rem;color:var(--muted);white-space:nowrap}
-.ak-levels li.done .ak-s{color:var(--vert,#7fb07f)}.ak-chords{padding-left:1.4em;margin:8px 0}.ak-chords li{margin:4px 0;padding:4px 8px;border-radius:8px;cursor:pointer;transition:background .15s}.ak-chords li:hover{background:var(--bois2)}.ak-chords li.now{background:#2a2219;outline:1px solid var(--laiton);color:var(--ivoire)}
+.ak-levels li.done .ak-s{color:var(--vert,#7fb07f)}
+.ak-in{width:100%;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--ligne);background:var(--bois2);color:inherit;margin-top:6px}
+.ak-f{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.ak-f select{width:100%;min-width:0}
+.ak-rep{padding-left:0;list-style:none;margin:8px 0}
+.ak-rep li{border:1px solid var(--ligne);border-radius:12px;padding:10px 12px;margin:8px 0;overflow-wrap:anywhere}
+.ak-rep li.lost{border-style:dashed}
+.ak-rep li.st{border-color:var(--laiton)}
+.ak-rep .ak-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ak-rep .ak-s{font-size:.85rem;color:var(--muted);white-space:nowrap}
+.ak-rep p{margin:4px 0}
+.ak-rep .row{align-items:center}
+.ak-rep select{margin:4px 0;flex:1 1 150px;min-width:0}
+#ak-child p{margin:0 0 10px}
+.ak-d{color:var(--laiton);letter-spacing:1px}.ak-chords{padding-left:1.4em;margin:8px 0}.ak-chords li{margin:4px 0;padding:4px 8px;border-radius:8px;cursor:pointer;transition:background .15s}.ak-chords li:hover{background:var(--bois2)}.ak-chords li.now{background:#2a2219;outline:1px solid var(--laiton);color:var(--ivoire)}
 .key.accd{box-shadow:inset 0 0 0 4px #ff5a1f,0 0 0 2px #ff5a1f!important;z-index:2}.wk-accd{color:#e9a36b}
 .q4-t{border-collapse:collapse;margin:8px 0;font-size:.95rem}.q4-t th,.q4-t td{border:1px solid var(--ligne);padding:6px 10px;text-align:center}.q4-t tbody th{text-align:left;font-weight:600}
 .qf-q{font-family:var(--display);font-size:2.1rem;text-align:center;color:var(--ivoire);margin:6px 0 2px;line-height:1.15}
@@ -560,7 +574,56 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
   <div class="card">
     <h2>Qui était Alkan ?</h2>
     <div class="small" id="ak-cult"></div>
-    <div class="row"><button class="btn" id="ak-quiz">Quiz Alkan</button></div>
+    <div class="row"><button class="btn" id="ak-quiz">Quiz Alkan</button><button class="btn" id="ak-quiz2">Quiz : vie et œuvres</button></div>
+  </div>
+  <div class="card" id="ak-child">
+    <h2>Son enfance</h2>
+    <div class="small">
+      <p>Né <b>Charles-Valentin Morhange</b> le <b>30 novembre 1813</b>, au 1, rue de Braque, à Paris, dans le <b>Marais</b>. Sa famille, juive, vient de la région de <b>Metz</b>.</p>
+      <p>Son père, <b>Alkan Morhange</b>, est musicien, puis dirige une école de musique privée rue des Blancs-Manteaux, dans le Marais. Les <b>six enfants</b> prennent le prénom du père comme nom de famille : Alkan. Tous font carrière dans la musique, comme sa sœur aînée <b>Céleste</b>, chanteuse, ou son frère <b>Napoléon</b>, professeur de solfège au Conservatoire.</p>
+      <p>Il entre au <b>Conservatoire de Paris</b> à moins de six ans : son audition de solfège date du <b>3 juillet 1819</b>. Il devient l’élève préféré de <b>Joseph Zimmerman</b>, qui forme aussi Bizet, Franck, Gounod et Ambroise Thomas.</p>
+      <p>Il obtient un premier prix de <b>solfège à 7 ans</b>, puis des prix de piano en <b>1824</b>, d’harmonie en <b>1827</b> et d’orgue en <b>1834</b>. Son opus 1, des variations sur un thème de Steibelt, paraît en <b>1828</b> : il a 14 ans. <b>Le Chemin de fer</b> (op. 27) est publié en <b>1844</b>.</p>
+    </div>
+  </div>
+  <div class="card" id="ak-rep-card">
+    <div class="row between"><h2>Le répertoire de A à Z</h2><span class="tag" id="ak-rep-n"></span></div>
+    <p class="small muted">Ses compositions d’après la liste de référence (Wikipédia), qui laisse de côté les transcriptions : opus 1 à 76, œuvres sans numéro et œuvres perdues. L’année est celle de la publication (de la composition pour les inédits) ; quand les sources ne s’accordent pas, les deux sont données. Ton statut reste sur cet appareil, dans ta sauvegarde.</p>
+    <input type="search" id="ak-q" class="ak-in" placeholder="Chercher (titre, opus, année)…" aria-label="Chercher une œuvre d’Alkan">
+    <div class="ak-f">
+      <select id="ak-fg" aria-label="Genre"></select>
+      <select id="ak-fi" aria-label="Instrument"></select>
+      <select id="ak-fd" aria-label="Difficulté"></select>
+      <select id="ak-fs" aria-label="Mon statut"></select>
+      <select id="ak-sort" aria-label="Trier"><option value="op">Par opus</option><option value="az">De A à Z</option><option value="y">Par année</option></select>
+    </div>
+    <p class="small muted" id="ak-rep-c" aria-live="polite"></p>
+    <ol class="ak-rep" id="ak-rep"></ol>
+    <details class="small ak-howto"><summary>Difficulté : comment l’app l’estime</summary>
+      <p><b>Indicatif, à valider avec ton prof.</b> Aucune source ne classe toutes les œuvres d’Alkan : c’est une estimation de l’app, donnée seulement pour le piano et quand l’œuvre est assez connue. La raison est écrite sous chaque note.</p>
+      <p>★ très accessible : court et lent · ★★ accessible : recueil de pièces courtes, à choisir · ★★★ moyen : longueur, rythme ou chant à soigner · ★★★★ difficile : virtuosité (vitesse, notes répétées, octaves) · ★★★★★ très difficile : grandes études et sonates de concert.</p>
+    </details>
+  </div>
+  <div class="card" id="ak-esq">
+    <h2>Les Esquisses op. 63, ta porte d’entrée</h2>
+    <p class="small">49 pièces courtes publiées en <b>1861</b>, dans tous les tons majeurs et mineurs. Contrairement à la Grande sonate op. 33 ou aux études op. 39, elles ne visent pas d’abord la virtuosité : une porte d’entrée dans le monde d’Alkan.</p>
+    <ul class="small">
+      <li><b>N° 4, Les Cloches</b> (sol mineur)</li>
+      <li><b>N° 18, Liedchen</b> (la majeur)</li>
+      <li><b>N° 23, L’Homme aux sabots</b> (si♭ mineur)</li>
+      <li><b>N° 24, Contredanse</b> (mi♭ majeur)</li>
+    </ul>
+    <p class="small muted">Niveau à valider avec ton prof.</p>
+    <div class="row"><a class="btn" href="https://imslp.org/wiki/Esquisses,_Op.63_(Alkan,_Charles-Valentin)" target="_blank" rel="noopener">Le recueil sur IMSLP</a></div>
+  </div>
+  <div class="card" id="ak-rec">
+    <h2>Enregistrements de référence</h2>
+    <p class="small">Le pianiste <b>Mark Viner</b> enregistre l’intégrale de la musique pour piano seul d’Alkan chez <b>Piano Classics</b>.</p>
+    <ul class="small">
+      <li><b>Vol. 6, « Character Pieces &amp; Grotesqueries »</b> (PCL10275, décembre 2023) : des miniatures, dont <b>Le Chemin de fer</b> et la <b>Toccatina op. 75</b>, avec Jean qui pleure et Jean qui rit, le Capriccio alla soldatesca, Le tambour bat aux champs, Quasi-caccia et les Trois petites fantaisies.</li>
+      <li><b>Vol. 8, « Nocturnes, Impromptus &amp; Zorcicos »</b> (PCL10358, avril 2026).</li>
+      <li><b>Coffret de 8 CD</b> (PCL10185, novembre 2026) : Études op. 35, Grande sonate, impromptus, marches, nocturnes, Symphonie et autres œuvres.</li>
+    </ul>
+    <p class="small muted">Texte seulement : aucun enregistrement n’est inclus dans l’app.</p>
   </div>
   <div class="card">
     <h3>À écouter</h3>
@@ -920,7 +983,7 @@ const keyName=(m,oct)=>NOMS==='both'?nm1(FR,m,oct)+'\n'+nm1(EN,m,oct):nm(m,oct);
 const isBlack=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
 
 /* ---------- Données ---------- */
-const S={seances:[],rep:{},stats:{lecture:{},oreille:{}},questions:{done:{},items:[]},mine:[],coach:{},solf:{},prof:{cours:[],obj:[]},meta:{}};
+const S={seances:[],rep:{},stats:{lecture:{},oreille:{}},questions:{done:{},items:[]},mine:[],coach:{},solf:{},prof:{cours:[],obj:[]},ak:{},meta:{}};
 const LS='vestale-studio-v1';
 const JOURNAL_LS='vestale-journal-v1';
 /* Nettoyage des données (chargement et import) : seules des valeurs attendues entrent dans l'app. */
@@ -943,7 +1006,7 @@ function cleanData(d){d=isObj(d)?d:{};const rep={},st=isObj(d.stats)?d.stats:{},
   return {seances:ss,rep,
     stats:{lecture:cleanCounts(st.lecture,k=>/^(sol|fa):\d{1,2}$/.test(k)),oreille:cleanCounts(st.oreille,k=>Object.prototype.hasOwnProperty.call(EAR,k)),...(isObj(st.rythme)?{rythme:{lvl:intIn(st.rythme.lvl,1,4)||1,ok:intIn(st.rythme.ok,0,1e7)||0,ko:intIn(st.rythme.ko,0,1e7)||0}}:{}),
       ...(isObj(st.noms)?{noms:{ok:intIn(st.noms.ok,0,1e7)||0,ko:intIn(st.noms.ko,0,1e7)||0,best:intIn(st.noms.best,0,1e6)||0}}:{}),
-      ...(isObj(st.sprint)?{sprint:{n:intIn(st.sprint.n,0,1e6)||0,best:intIn(st.sprint.best,0,20)||0,sec:intIn(st.sprint.sec,0,36000)||0}}:{})},questions:{done,items},mine,coach:cleanCoach(d.coach),solf:cleanSolf(d.solf),prof:cleanProf(d.prof)};}
+      ...(isObj(st.sprint)?{sprint:{n:intIn(st.sprint.n,0,1e6)||0,best:intIn(st.sprint.best,0,20)||0,sec:intIn(st.sprint.sec,0,36000)||0}}:{})},questions:{done,items},mine,coach:cleanCoach(d.coach),solf:cleanSolf(d.solf),prof:cleanProf(d.prof),ak:cleanAk(d.ak)};}
 // Solfège : les = meilleur score par leçon (sur 10), best = record par chrono (« type:minutes »), hist = [date, type, secondes, justes, erreurs],
 // w = points faibles (« type:clé » → poids).
 function cleanSolf(o){const out={les:{},best:{},hist:[],w:{},lv:{}};if(!isObj(o))return out;
@@ -1010,9 +1073,9 @@ const SNAP='vestale-copies-v1',SNAP_MAX=10;
 const SNAP_WHY={auto:'copie du jour',suppression:'avant suppression',import:'avant import',restauration:'avant restauration'};
 function loadSnaps(){try{const a=JSON.parse(localStorage.getItem(SNAP)||'[]');return Array.isArray(a)?a.filter(s=>isObj(s)&&Number.isFinite(+s.ts)&&isObj(s.data)&&Object.prototype.hasOwnProperty.call(SNAP_WHY,s.why)):[];}catch(e){return [];}}
 function saveSnaps(a){for(let n=a.length;n>0;n=Math.floor(n/2)){try{localStorage.setItem(SNAP,JSON.stringify(a.slice(0,n)));return true;}catch(e){}}return false;}
-function snapData(){return {seances:S.seances,rep:S.rep,stats:S.stats,questions:S.questions,mine:S.mine,coach:S.coach,solf:S.solf,prof:profP()};}
+function snapData(){return {seances:S.seances,rep:S.rep,stats:S.stats,questions:S.questions,mine:S.mine,coach:S.coach,solf:S.solf,prof:profP(),ak:S.ak};}
 function snapshot(why){try{syncJournal();const list=loadSnaps(),data=snapData(),json=JSON.stringify(data);
-    if(!S.seances.length&&!Object.keys(S.rep).length&&!Object.keys(S.stats.lecture).length&&!Object.keys(S.stats.oreille).length&&!Object.keys(S.questions.done).length&&!S.questions.items.length&&!S.mine.length&&!profP().cours.length&&!profP().obj.length)return false;
+    if(!S.seances.length&&!Object.keys(S.rep).length&&!Object.keys(S.stats.lecture).length&&!Object.keys(S.stats.oreille).length&&!Object.keys(S.questions.done).length&&!S.questions.items.length&&!S.mine.length&&!profP().cours.length&&!profP().obj.length&&!Object.keys(S.ak).length)return false;
     if(why==='auto'&&list.some(s=>dkey(new Date(+s.ts))===dkey(new Date())))return false;
     if(list.length&&JSON.stringify(list[0].data)===json)return false;
     list.unshift({ts:Date.now(),why,n:S.seances.length,data:JSON.parse(json)});return saveSnaps(list.slice(0,SNAP_MAX));}catch(e){return false;}}
@@ -1023,7 +1086,7 @@ async function restoreSnap(){const list=loadSnaps(),s=list[+$('#snap-sel').value
   if(!(await ask(`Revenir à la copie du ${fmtDate(dkey(d))} à ${pad(d.getHours())}:${pad(d.getMinutes())} (${s.n} séance(s)) ? L’état actuel est d’abord gardé en copie.`)))return;
   const c=cleanData(s.data);
   if(!(await updateJournal(()=>{snapshot('restauration');return c.seances;})))return;
-  S.rep=c.rep;S.stats=c.stats;S.questions=c.questions;if(Object.prototype.hasOwnProperty.call(s.data,'mine'))S.mine=c.mine;if(Object.prototype.hasOwnProperty.call(s.data,'coach'))S.coach=c.coach;if(Object.prototype.hasOwnProperty.call(s.data,'solf'))S.solf=c.solf;if(Object.prototype.hasOwnProperty.call(s.data,'prof'))S.prof=c.prof;saveLocal();mineSync();renderAll();updateBackupChip();toast('Copie restaurée');}
+  S.rep=c.rep;S.stats=c.stats;S.questions=c.questions;if(Object.prototype.hasOwnProperty.call(s.data,'mine'))S.mine=c.mine;if(Object.prototype.hasOwnProperty.call(s.data,'coach'))S.coach=c.coach;if(Object.prototype.hasOwnProperty.call(s.data,'solf'))S.solf=c.solf;if(Object.prototype.hasOwnProperty.call(s.data,'prof'))S.prof=c.prof;if(Object.prototype.hasOwnProperty.call(s.data,'ak'))S.ak=c.ak;saveLocal();mineSync();renderAll();updateBackupChip();toast('Copie restaurée');}
 /* Rappel d'export : après une séance notée, si le dernier export date de plus de 7 jours (ou n'a jamais eu lieu). */
 /* Sauvegarde hors du téléphone, selon le réglage du Journal :
    « Après chaque séance » (par défaut) : le bandeau revient après chaque séance notée qui n'est pas encore sauvegardée ;
@@ -2182,8 +2245,10 @@ const SF_CULT=[
     [['Quelles sont les dates de Jean-Sébastien Bach ?','1685–1750','1756–1791','1810–1849','1600–1650'],['Que contient Le Clavier bien tempéré ?','Des préludes et fugues dans toutes les tonalités','Quatre concertos pour violon','Des valses viennoises','Des nocturnes'],['Qui a composé Les Quatre Saisons ?','Vivaldi','Bach','Haendel','Mozart'],['Qui a composé Le Messie ?','Haendel','Vivaldi','Beethoven','Chopin'],['Quels claviers dominent à l’époque baroque ?','Le clavecin et l’orgue','Le piano à queue','Le synthétiseur','L’accordéon'],['Le Menuet en La mineur de l’app vient…','du Petit livre d’Anna Magdalena Bach','des Scènes d’enfants','de la Suite bergamasque','des 25 Études de Burgmüller']]],
   ['cclass','La période classique (environ 1750–1820)','<b>Joseph Haydn</b> (1732–1809), « père de la symphonie » : 104 symphonies et l’essor du quatuor à cordes.|<b>Wolfgang Amadeus Mozart</b> (1756–1791), né à Salzbourg, enfant prodige : symphonies, concertos, opéras (<i>La Flûte enchantée</i>, <i>Don Giovanni</i>).|<b>Ludwig van Beethoven</b> (1770–1827), né à Bonn, devenu sourd : 32 sonates pour piano (la « Pathétique », la sonate « Clair de lune »), 9 symphonies. La 9e finit sur l’<b>Ode à la joie</b> : l’Hymne à la joie de l’app, devenu l’hymne européen.|La <b>forme sonate</b> : exposition, développement, réexposition.',
     [['Qui est surnommé « le père de la symphonie » ?','Haydn','Mozart','Bach','Liszt'],['Où est né Mozart ?','Salzbourg','Vienne','Bonn','Paris'],['De quelle œuvre vient l’Hymne à la joie ?','La 9e symphonie de Beethoven','La Flûte enchantée de Mozart','Le Messie de Haendel','Les Quatre Saisons'],['Combien de sonates pour piano Beethoven a-t-il écrites ?','32','9','104','24'],['Quelles sont les trois parties de la forme sonate ?','Exposition, développement, réexposition','Prélude, fugue, gigue','Thème, refrain, coda','Lent, vif, lent'],['Quel compositeur classique est devenu sourd ?','Beethoven','Haydn','Mozart','Vivaldi']]],
-  ['calkan','Charles-Valentin Alkan','<b>Charles-Valentin Alkan</b> (1813–1888), né <b>Morhange</b> à Paris, entre au Conservatoire de Paris vers <b>6 ans</b> : un enfant prodige du piano.|Ami et voisin de <b>Chopin</b> au square d’Orléans, admiré de <b>Liszt</b>, il quitte souvent la scène et vit en solitaire. Il défend le <b>piano-pédalier</b>, un piano muni d’un pédalier comme l’orgue.|Ses grands recueils : les <b>25 Préludes op. 31</b> (1847, pour piano ou orgue), les <b>Douze études dans tous les tons mineurs op. 39</b> (1857), qui contiennent une Symphonie et un Concerto pour piano seul et se terminent par <b>Le Festin d’Ésope</b>, et les <b>Esquisses op. 63</b> (1861), 49 courtes pièces.|Une légende tenace raconte qu’il est mort écrasé par sa bibliothèque ; les recherches récentes la mettent en doute.',
+  ['calkan','Charles-Valentin Alkan','<b>Charles-Valentin Alkan</b> (1813–1888), né <b>Morhange</b> à Paris, entre au Conservatoire de Paris avant <b>6 ans</b> : un enfant prodige du piano.|Ami et voisin de <b>Chopin</b> au square d’Orléans, admiré de <b>Liszt</b>, il quitte souvent la scène et vit en solitaire. Il défend le <b>piano-pédalier</b>, un piano muni d’un pédalier comme l’orgue.|Ses grands recueils : les <b>25 Préludes op. 31</b> (1847, pour piano ou orgue), les <b>Douze études dans tous les tons mineurs op. 39</b> (1857), qui contiennent une Symphonie et un Concerto pour piano seul et se terminent par <b>Le Festin d’Ésope</b>, et les <b>Esquisses op. 63</b> (1861), 49 courtes pièces.|Une légende tenace raconte qu’il est mort écrasé par sa bibliothèque ; les recherches récentes la mettent en doute.',
     [['En quelle année Alkan est-il né ?','1813','1756','1850','1900'],['De quel compositeur était-il l’ami et le voisin à Paris ?','Chopin','Bach','Mozart','Debussy'],['Comment s’appelle la dernière des Douze études op. 39 ?','Le Festin d’Ésope','La Truite','Clair de lune','La Lettre à Élise'],['Combien de préludes compte l’opus 31 ?','25','12','48','6'],['Quel instrument Alkan défendait-il ?','Le piano-pédalier','Le clavecin','La harpe','L’accordéon'],['Dans quelle ville a-t-il passé presque toute sa vie ?','Paris','Vienne','Londres','Rome']]],
+  ['calkan2','Alkan : vie et œuvres','Né <b>Morhange</b> le 30 novembre 1813, rue de Braque, dans le <b>Marais</b> ; sa famille, juive, vient de la région de <b>Metz</b>. Les six enfants prennent le prénom du père, Alkan, comme nom de famille.|Au <b>Conservatoire de Paris</b> dès 1819, à moins de six ans, il est l’élève préféré de <b>Joseph Zimmerman</b>. Un premier prix de solfège à 7 ans, puis des prix de piano (1824), d’harmonie (1827) et d’orgue (1834). Son opus 1 paraît en 1828 : il a 14 ans.|<b>Le Chemin de fer</b> op. 27 (1844) passe pour la première représentation en musique d’une machine à vapeur. Les <b>Esquisses op. 63</b> (1861) comptent 49 pièces, malgré leur titre « 48 motifs ».|Il écrit aussi pour l’<b>orgue</b> et le <b>piano-pédalier</b> (Douze études pour les pieds seulement), cinq <b>recueils de chants</b> qui finissent chacun par une barcarolle, et les <b>Trois grandes études op. 76</b> : main gauche seule, main droite seule, puis les deux mains.|Le pianiste <b>Mark Viner</b> enregistre l’intégrale de sa musique pour piano seul chez Piano Classics.',
+    [['Sous quel nom Alkan est-il né ?','Morhange','Zimmerman','Marmontel','Benoist'],['Dans quel quartier de Paris est-il né ?','Le Marais','Montmartre','Belleville','Saint-Germain-des-Prés'],['De quelle région venait sa famille ?','La région de Metz','La Provence','La Bretagne','La Normandie'],['D’où vient le nom « Alkan » des six enfants ?','Du prénom de leur père','De leur ville natale','De leur professeur','D’un nom de scène'],['À quel âge entre-t-il au Conservatoire de Paris ?','À moins de six ans','À dix ans','À quatorze ans','À dix-huit ans'],['De quel professeur du Conservatoire est-il l’élève préféré ?','Joseph Zimmerman','Antoine Marmontel','Daniel Auber','Frédéric Chopin'],['En quelle année obtient-il son prix d’orgue ?','1834','1819','1844','1861'],['Quelle œuvre de 1844 met en musique une machine à vapeur ?','Le Chemin de fer','Le Festin d’Ésope','Le Grillon','Les Mois'],['Combien de pièces comptent les Esquisses op. 63 ?','49','48','25','12'],['Par quoi finit chacun de ses cinq recueils de chants ?','Une barcarolle','Une fugue','Une marche','Un choral'],['Pour quoi sont écrites ses Douze études d’orgue ou de piano à pédalier ?','Pour les pieds seulement','Pour la main gauche seule','Pour quatre mains','Pour deux pianos'],['Qu’ont de particulier les Trois grandes études op. 76 ?','Main gauche seule, main droite seule, puis les deux mains','Elles sont pour orgue','Elles sont à quatre mains','Elles n’ont pas de mesure'],['Quel pianiste enregistre l’intégrale de sa musique pour piano seul chez Piano Classics ?','Mark Viner','Alfred Cortot','Glenn Gould','Martha Argerich']]],
   ['cromant','La période romantique (environ 1820–1900)','<b>Frédéric Chopin</b> (1810–1849), Polonais installé à Paris, écrit presque tout pour le piano : nocturnes, études, valses, mazurkas, polonaises, ballades.|<b>Robert Schumann</b> (1810–1856) : <i>Scènes d’enfants</i> (1838), ouvertes par « Des pays lointains », dans l’app. Sa femme <b>Clara Schumann</b> est une grande pianiste.|<b>Franz Liszt</b> (1811–1886), Hongrois, virtuose, invente le récital de piano seul : <i>Rhapsodies hongroises</i>, <i>Consolations</i> (1850, la n° 3 est dans l’app).|<b>Charles-Valentin Alkan</b> (1813–1888), virtuose parisien, voisin et ami de Chopin : 25 Préludes op. 31 (1847), dont « La chanson de la folle ». <b>Friedrich Burgmüller</b> : les 25 Études faciles op. 100 (La candeur, L’arabesque).',
     [['Pour quel instrument Chopin a-t-il presque tout écrit ?','Le piano','Le violon','L’orchestre','L’orgue'],['Quel recueil de Schumann s’ouvre sur « Des pays lointains » ?','Scènes d’enfants','Le Clavier bien tempéré','Les Consolations','La Suite bergamasque'],['Quel compositeur a inventé le récital de piano seul ?','Liszt','Mozart','Bach','Debussy'],['De quel pays venait Liszt ?','La Hongrie','La Pologne','L’Italie','La Russie'],['Quel virtuose parisien était voisin et ami de Chopin ?','Charles-Valentin Alkan','Erik Satie','Joseph Haydn','Antonio Vivaldi'],['Qui a écrit les 25 Études faciles op. 100 (La candeur) ?','Burgmüller','Chopin','Liszt','Clara Schumann']]],
   ['cmod','De Debussy à aujourd’hui','<b>Claude Debussy</b> (1862–1918) invente des couleurs nouvelles (gammes par tons, accords libres) : <i>Suite bergamasque</i> (publiée en 1905, avec « Clair de lune », dans l’app), <i>La Mer</i>, les Préludes. On parle d’<b>impressionnisme</b>.|<b>Maurice Ravel</b> (1875–1937) : le <i>Boléro</i> (1928). <b>Erik Satie</b> (1866–1925) : les <i>Gymnopédies</i> (1888).|1913 : <i>Le Sacre du printemps</i> de <b>Stravinsky</b> fait scandale à Paris. Le <b>jazz</b> naît à La Nouvelle-Orléans au début du XXe siècle : grilles d’accords, improvisation — tes C, Am, G7 en viennent. <b>Gershwin</b> mêle jazz et orchestre dans <i>Rhapsody in Blue</i> (1924).',
@@ -3153,6 +3218,7 @@ function backupContent(){
 function backupSignature(data){
   // Compare le contenu après la même normalisation qu’au chargement du journal et des exercices.
   const normalized={...cleanData(data),settings:data.settings};
+  if(!Object.keys(normalized.ak).length)delete normalized.ak;   // v74 : sans statut Alkan, même signature qu'avant
   const json=JSON.stringify(normalized,(_,value)=>isObj(value)
     ? Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]]))
     : value);
@@ -3226,7 +3292,8 @@ function mergeInto(d,keys){const has=k=>keys.includes(k);
     for(const k in b.les)a.les[k]=mx(a.les[k],b.les[k]);for(const k in b.best)a.best[k]=mx(a.best[k],b.best[k]);for(const k in b.lv)a.lv[k]=Math.min(3,mx(a.lv[k],b.lv[k]));
     for(const k in b.w)a.w[k]=mx(a.w[k],b.w[k]);const seen=new Set(a.hist.map(h=>h[0]+'|'+h[1]));b.hist.forEach(h=>{if(!seen.has(h[0]+'|'+h[1]))a.hist.push(h);});
     a.hist.sort((x,y)=>x[0]-y[0]);if(a.hist.length>400)a.hist.splice(0,a.hist.length-400);}
-  if(has('prof'))mergeProf(profP(),d.prof);}
+  if(has('prof'))mergeProf(profP(),d.prof);
+  if(has('ak'))for(const k in d.ak){const a=S.ak[k],b=d.ak[k];if(!a||b.u>a.u)S.ak[k]=b;}}   // statut Alkan : le plus récent gagne
 // Réglages : appliqués seulement s'ils manquent sur ce téléphone (un nouvel appareil les retrouve, l'actuel garde les siens).
 function importSettings(s){if(!isObj(s))return;S.meta=S.meta||{};const a4=+s.a4;
   if(S.meta.a4==null&&a4>=370&&a4<=475)S.meta.a4=a4;if(!S.meta.bk&&['seance','semaine','jamais'].includes(s.bk))S.meta.bk=s.bk;
@@ -3332,13 +3399,168 @@ function akPlayAll(){const bs=akBars(),a=ac();if(!a)return;const bus=newBus(akCl
   AK_ON=true;bs.forEach((b,i)=>{const s=t;if(i===0)akHi(0);else at(s-a.currentTime,()=>{if(BUS===bus)akHi(i);});
     b.lh.forEach(e=>{if(e[0])e[0].forEach(m=>playNote(m,t,e[1]*spb*.92,.7,bus));t+=e[1]*spb;});});
   busEnd(bus,t-a.currentTime,akClear);}
+/* ---------- Alkan : le répertoire de A à Z ----------
+   Source : Wikipédia EN, « List of compositions by Charles-Valentin Alkan » (titres, opus, années de publication) ;
+   liens : pages IMSLP vérifiées (catégorie Alkan). d = difficulté estimée par l'app (1 à 5, piano seulement), w = sa raison. */
+const AK_WORKS=[
+  {"id":"op1","op":"1","t":"Variations sur un thème du concerto « L’Orage » de Steibelt","y":"1828","g":"variations","i":["piano"],"im":"Variations on a Theme of Steibelt, Op.1","n":"Son opus 1, à 14 ans."},
+  {"id":"op2","op":"2","t":"Les Omnibus, variations","y":"1829","g":"variations","i":["piano"],"im":"Les Omnibus, Op.2"},
+  {"id":"op3","op":"3","t":"Rondoletto « Il était un p’tit homme »","y":"1833","g":"rondo","i":["piano"],"im":"Rondoletto 'Il était un p'tit homme', Op.3"},
+  {"id":"op4","op":"4","t":"Rondo brillant","y":"1833","g":"rondo","i":["piano"],"im":"Rondo brillant, Op.4"},
+  {"id":"op5","op":"5","t":"« Largo al factotum », air du Barbier de Séville arrangé en rondo brillant","y":"1833","g":"rondo","i":["piano"],"x":1},
+  {"id":"op10","op":"10","t":"Concerti da camera","y":"1832–1837 ?","g":"concerto","i":["piano","orchestre"],"im":"Concerti da Camera, Op.10","n":"N° 1 en la mineur, n° 2 en do♯ mineur. Un n° 3 (version pour orchestre de l’op. 13 n° 2) a perdu ses parties d’orchestre ; Hugh Macdonald l’a reconstitué."},
+  {"id":"op12a","op":"12","t":"Rondeau chromatique","y":"1834","g":"rondo","i":["piano"],"im":"Rondeau chromatique, Op.12"},
+  {"id":"op12b","op":"12","t":"Trois improvisations dans le style brillant","y":"1837","g":"impromptu","i":["piano"],"im":"3 Improvisations dans le Style brillant, Op.12","n":"Numéro d’opus en double. Paru avec les op. 13, 15 et 16 (n° 1 à 3) dans les « 12 caprices en 4 livres » (1837)."},
+  {"id":"op13","op":"13","t":"Trois andantes romantiques","y":"1837","g":"caract","i":["piano"],"im":"3 Andantes romantiques, Op.13"},
+  {"id":"op15","op":"15","t":"Souvenirs : trois morceaux dans le genre pathétique (Aime-moi, Le vent, Morte)","y":"1837","g":"caract","i":["piano"],"im":"3 Morceaux dans le Genre pathétique, Op.15"},
+  {"id":"op16a","op":"16","t":"Trois études de bravoure (scherzi)","y":"1837","g":"etude","i":["piano"],"d":4,"w":"Études « de bravoure » : la virtuosité est dans le titre.","im":"3 Scherzi di bravoure, Op.16"},
+  {"id":"op16-4","op":"16 n° 4","t":"Variations sur « Ah ! segnata è la mia morte »","y":"1834","g":"variations","i":["piano"],"im":"Variations sur 'Ah ! segnata é la mia morte', Op.16 No.4"},
+  {"id":"op16-5","op":"16 n° 5","t":"Variations sur un thème de Bellini, « La tremenda ultrice spada »","y":"1834","g":"variations","i":["piano"],"im":"Variations sur un thème de Bellini, Op.16 No.5"},
+  {"id":"op16-6","op":"16 n° 6","t":"Variations quasi-fantaisie sur une barcarolle napolitaine","y":"1834","g":"variations","i":["piano"],"im":"Variations quasi fantaisie, Op.16 No.6"},
+  {"id":"op17","op":"17","t":"Le Preux, étude de concert","y":"1844","g":"etude","i":["piano"],"d":4,"w":"Étude de concert.","im":"Le Preux, Op.17"},
+  {"id":"op21","op":"21","t":"Grand duo concertant, pour violon et piano","y":"1841 ou 1842","g":"chambre","i":["chambre"],"im":"Grand Duo Concertant, Op.21","n":"Le 2e mouvement s’intitule « L’enfer ». Les sources donnent 1841 (biographie, Wikipédia) ou 1842 (liste des œuvres)."},
+  {"id":"op22","op":"22","t":"Premier nocturne","y":"1844","g":"nocturne","i":["piano"],"im":"Nocturne, Op.22"},
+  {"id":"op23","op":"23","t":"Saltarelle","y":"1844","g":"danse","i":["piano"],"im":"Saltarelle, Op.23"},
+  {"id":"op24","op":"24","t":"Gigue et air de ballet dans le style ancien","y":"1844","g":"danse","i":["piano"],"im":"Gigue et air de ballet, Op.24"},
+  {"id":"op25","op":"25","t":"Alleluia","y":"1844","g":"caract","i":["piano"],"im":"Alleluia, Op.25"},
+  {"id":"op26","op":"26","t":"Marche funèbre","y":"1846","g":"marche","i":["piano"],"im":"Marche funèbre, Op.26"},
+  {"id":"op27a","op":"27","t":"Marche triomphale","y":"1846","g":"marche","i":["piano"],"im":"Marche triomphale, Op.27","n":"Même numéro d’opus que Le Chemin de fer."},
+  {"id":"op27b","op":"27","t":"Le Chemin de fer","y":"1844","g":"etude","i":["piano"],"d":4,"w":"Mouvement perpétuel à un tempo extrême, avec des notes répétées à la basse.","im":"Le chemin de fer, Op.27","n":"Les critiques y voient la première représentation en musique d’une machine à vapeur. Même numéro d’opus que la Marche triomphale."},
+  {"id":"op29","op":"29","t":"Bourrée d’Auvergne","y":"1846","g":"danse","i":["piano"],"im":"Bourrée d'Auvergne, Op.29"},
+  {"id":"op30","op":"30","t":"Premier trio pour piano, violon et basse","y":"1841","g":"chambre","i":["chambre"],"im":"Piano Trio No.1, Op.30"},
+  {"id":"op31","op":"31","t":"25 Préludes dans tous les tons majeurs et mineurs, pour piano ou orgue","y":"1847","g":"prelude","i":["piano","orgue"],"d":2,"w":"Recueil varié : du n° 1, « Lentement » (dans ton parcours), au n° 24, « Étude de vélocité ».","im":"25 Préludes, Op.31","n":"Avec le n° 8, « La chanson de la folle au bord de la mer », dans l’app."},
+  {"id":"op32-1","op":"32 n° 1","t":"Premier recueil d’impromptus","y":"1848","g":"impromptu","i":["piano"],"im":"Recueil d'Impromptus, Op.32"},
+  {"id":"op32-2","op":"32 n° 2","t":"Deuxième recueil d’impromptus : trois airs à cinq temps et un air à sept temps","y":"1849","g":"impromptu","i":["piano"],"d":3,"w":"Mesures à 5 et à 7 temps : un défi de rythme plus que de vitesse.","im":"Recueil d'Impromptus, Op.32"},
+  {"id":"op33","op":"33","t":"Grande sonate « Les Quatre Âges »","y":"1847 ou 1848","g":"sonate","i":["piano"],"d":5,"w":"Grande sonate en quatre mouvements : 20 ans, 30 ans (Quasi-Faust), 40 ans, 50 ans (Prométhée enchaîné).","im":"Grande Sonate 'Les Quatre Ages', Op.33","n":"Les sources donnent 1847 (biographie, Wikipédia) ou 1848 (liste des œuvres)."},
+  {"id":"op34","op":"34","t":"Scherzo focoso","y":"1848","g":"caract","i":["piano"],"im":"Scherzo-focoso, Op.34"},
+  {"id":"op35","op":"35","t":"Douze études dans tous les tons majeurs","y":"1848","g":"etude","i":["piano"],"d":5,"w":"Grandes études de concert ; la dernière est une « Technique des octaves ».","im":"12 Etudes in All the Major Keys, Op.35"},
+  {"id":"op37","op":"37","t":"Trois marches quasi da cavalleria","y":"1857","g":"marche","i":["piano"],"im":"3 Marches quasi da Cavalleria, Op.37"},
+  {"id":"op38a","op":"38","t":"Premier recueil de chants","y":"1857","g":"chants","i":["piano"],"d":3,"w":"Recueil de « chants » pour piano ; chacun des cinq recueils se termine par une barcarolle.","im":"Recueil de Chants, Op.38"},
+  {"id":"op38b","op":"38","t":"Deuxième recueil de chants","y":"1857","g":"chants","i":["piano"],"d":3,"w":"Recueil de « chants » pour piano, fini par une « Barcarolle en chœur ».","im":"Recueil de Chants, Op.38"},
+  {"id":"op39","op":"39","t":"Douze études dans tous les tons mineurs","y":"1857","g":"etude","i":["piano"],"d":5,"w":"Grandes études de concert, avec une Symphonie et un Concerto pour piano seul.","im":"12 Etudes in All the Minor Keys, Op.39","n":"N° 4 à 7 : Symphonie pour piano seul. N° 8 à 10 : Concerto pour piano seul. N° 11 : Ouverture. N° 12 : Le Festin d’Ésope, ton horizon."},
+  {"id":"op40","op":"40","t":"Trois marches, pour piano à quatre mains","y":"1857","g":"marche","i":["piano4"],"im":"3 Marches, Op.40"},
+  {"id":"op41","op":"41","t":"Trois petites fantaisies","y":"1857","g":"impromptu","i":["piano"],"d":4,"w":"Malgré leur titre, loin d’être « petites » (Piano Classics).","im":"3 Petites fantaisies, Op.41"},
+  {"id":"op42","op":"42","t":"Réconciliation, petit caprice mi-partie en forme de zorcico (danse basque à cinq temps)","y":"1857","g":"danse","i":["piano"],"d":3,"w":"Danse à 5 temps : le rythme avant la vitesse.","im":"Réconciliation, Op.42"},
+  {"id":"op45","op":"45","t":"Salut, cendre du pauvre !, paraphrase","y":"1856","g":"paraphrase","i":["piano"],"im":"Salut, Cendre du Pauvre, Op.45","n":"Sur un texte de Legouvé."},
+  {"id":"op46","op":"46","t":"Minuetto alla tedesca","y":"1857","g":"danse","i":["piano"],"im":"Minuetto alla Tedesca, Op.46"},
+  {"id":"op47","op":"47","t":"Sonate de concert, pour violoncelle et piano","y":"1857","g":"chambre","i":["chambre"],"im":"Sonate de Concert, Op.47","n":"Finale « alla Saltarella »."},
+  {"id":"op50","op":"50","t":"Capriccio alla soldatesca","y":"1859","g":"caract","i":["piano"],"im":"Capriccio alla soldatesca, Op.50"},
+  {"id":"op50bis","op":"50 bis","t":"Le tambour bat aux champs, esquisse","y":"1859","g":"caract","i":["piano"],"im":"Le tambour bat aux champs, Op.50bis"},
+  {"id":"op51","op":"51","t":"Trois menuets","y":"1859","g":"danse","i":["piano"],"im":"3 Minuets, Op.51"},
+  {"id":"op52","op":"52","t":"Super flumina Babylonis, paraphrase du psaume 137","y":"1859","g":"paraphrase","i":["piano"],"im":"Super flumina Babylonis, Op.52"},
+  {"id":"op53","op":"53","t":"Quasi-caccia","y":"1859","g":"caract","i":["piano"],"im":"Quasi Caccia, Op.53"},
+  {"id":"op54","op":"54","t":"Benedictus, pour piano-pédalier","y":"1859","g":"religieux","i":["pedalier"],"im":"Benedictus, Op.54"},
+  {"id":"op55","op":"55","t":"Une fusée, introduction et impromptu","y":"1859","g":"impromptu","i":["piano"],"im":"Une Fusée, Op.55"},
+  {"id":"op57","op":"57","t":"Deuxième et troisième nocturnes","y":"1857 ou 1859","g":"nocturne","i":["piano"],"im":"2 Nocturnes, Op.57","n":"Les sources donnent 1857 (Piano Classics) ou 1859 (liste des œuvres)."},
+  {"id":"op60","op":"60","t":"Deux petites pièces (Ma chère liberté, Ma chère servitude)","y":"1859","g":"caract","i":["piano"],"im":"2 Petites pièces, Op.60"},
+  {"id":"op60bis","op":"60 bis","t":"Le Grillon (quatrième nocturne)","y":"1859","g":"nocturne","i":["piano"],"im":"Nocturne 'Le Grillon', Op.60bis"},
+  {"id":"op61","op":"61","t":"Sonatine","y":"1861","g":"sonate","i":["piano"],"d":4,"w":"Malgré son nom, une sonate en quatre mouvements.","im":"Sonatine, Op.61"},
+  {"id":"op63","op":"63","t":"Esquisses (« 48 motifs »)","y":"1861","g":"caract","i":["piano"],"d":2,"w":"49 pièces courtes, moins tournées vers la virtuosité que l’op. 39 : ta porte d’entrée.","im":"Esquisses, Op.63","n":"Malgré le titre « 48 motifs », le recueil compte 49 pièces, dans tous les tons majeurs et mineurs."},
+  {"id":"op64","op":"64","t":"Treize prières, pour orgue ou piano-pédalier","y":"1866","g":"religieux","i":["orgue","pedalier"],"im":"13 Prières, Op.64"},
+  {"id":"op65","op":"65","t":"Troisième recueil de chants","y":"1866","g":"chants","i":["piano"],"d":3,"w":"Recueil de « chants » pour piano ; chacun des cinq recueils se termine par une barcarolle.","im":"Recueil de Chants, Op.65"},
+  {"id":"op66","op":"66","t":"Onze grands préludes et une transcription du Messie de Haendel, pour orgue, harmonium ou piano-pédalier","y":"1865","g":"prelude","i":["orgue","pedalier"],"im":"11 Grands préludes et 1 transcription du Messie de Hændel, Op.66"},
+  {"id":"op67","op":"67","t":"Quatrième recueil de chants","y":"1868","g":"chants","i":["piano"],"d":3,"w":"Recueil de « chants » pour piano ; chacun des cinq recueils se termine par une barcarolle.","im":"Recueil de Chants, Op.67"},
+  {"id":"op69","op":"69","t":"Impromptu sur le choral de Luther « Un fort rempart est notre Dieu », pour piano-pédalier","y":"1866","g":"religieux","i":["pedalier"],"im":"Impromptu sur le Choral de Luther, Op.69"},
+  {"id":"op70","op":"70","t":"Cinquième recueil de chants","y":"1872","g":"chants","i":["piano"],"d":3,"w":"Recueil de « chants » pour piano ; chacun des cinq recueils se termine par une barcarolle.","im":"Recueil de Chants, Op.70"},
+  {"id":"op72","op":"72","t":"Onze pièces dans le style religieux et une transcription du Messie de Haendel, pour orgue, harmonium ou piano-pédalier","y":"1867","g":"religieux","i":["orgue","pedalier"],"im":"11 Pièces dans le style religieux, Op.72"},
+  {"id":"op74","op":"74","t":"Les Mois (12 morceaux caractéristiques)","y":"1838–1840","g":"caract","i":["piano"],"im":"Les mois, Op.74","n":"D’abord « 12 morceaux caractéristiques » (vers 1838) ; six d’entre eux paraissent en op. 8 (Leipzig) et op. 16 (Paris), puis le recueil complet devient l’op. 74 (1840 selon la biographie, Wikipédia)."},
+  {"id":"op75","op":"75","t":"Toccatina","y":"1872","g":"caract","i":["piano"],"d":4,"w":"Courte, mais demande une grande agilité et un toucher léger (Piano Classics).","im":"Toccatina, Op.75"},
+  {"id":"op76","op":"76","t":"Trois grandes études","y":"1838 ou 1839","g":"etude","i":["piano"],"d":5,"w":"Une étude pour la main gauche seule, une pour la main droite seule, une pour les deux mains, toutes de grande difficulté.","im":"3 Grandes études, Op.76","n":"Parues d’abord sans numéro d’opus. Les sources donnent 1838 (biographie, Wikipédia) ou 1839 (liste des œuvres)."},
+  {"id":"wo-etude-lam","op":"","t":"Étude en la mineur","y":"1840","g":"etude","i":["piano"],"im":"Etude, WoO"},
+  {"id":"wo-jean","op":"","t":"Jean qui pleure et Jean qui rit","y":"1840","g":"caract","i":["piano"],"im":"Jean qui pleure et Jean qui rit"},
+  {"id":"wo-vielle","op":"","t":"Variations à la vielle","y":"1841","g":"variations","i":["piano"],"im":"Variations à la vielle"},
+  {"id":"wo-ugo","op":"","t":"Variations sur un air favori de l’opéra Ugo","y":"1842","g":"variations","i":["piano"]},
+  {"id":"wo-desir","op":"","t":"Désir, fantaisie","y":"1844","g":"impromptu","i":["piano"],"im":"Désir"},
+  {"id":"wo-impromptu","op":"","t":"Impromptu en fa♯ majeur","y":"1845","g":"impromptu","i":["piano"],"im":"Impromptu in F-sharp major"},
+  {"id":"wo-appassionato","op":"","t":"Appassionato en ré majeur","y":"1847","g":"caract","i":["piano"],"im":"Appassionato in D major","n":"Inachevé : une esquisse de l’op. 63 n° 29."},
+  {"id":"wo-prophete","op":"","t":"Ouverture du Prophète de Meyerbeer, arrangée pour piano","y":"1850","g":"arrangement","i":["piano"]},
+  {"id":"wo-nonnette","op":"","t":"Les Regrets de la nonnette, petite mélodie","y":"1854","g":"caract","i":["piano"],"im":"Les regrets de la nonette"},
+  {"id":"wo-palpitamento","op":"","t":"Palpitamento","y":"1855","g":"caract","i":["piano"],"im":"Palpitamento"},
+  {"id":"wo-barbaro","op":"","t":"Étude alla barbaro","y":"1857","g":"etude","i":["piano"],"im":"Étude alla barbaro"},
+  {"id":"wo-conte","op":"","t":"Petit conte","y":"1859","g":"caract","i":["piano"],"im":"Petit conte"},
+  {"id":"wo-gurkhaus","op":"","t":"Pour Monsieur Gurkhaus","y":"1863","g":"caract","i":["piano"],"im":"Pour Monsieur Gurkhaus"},
+  {"id":"wo-zorcico","op":"","t":"Zorcico, danse ibérienne","y":"1864","g":"danse","i":["piano"],"im":"Zorcico"},
+  {"id":"wo-vivement","op":"","t":"Vivement en do mineur","y":"1866","g":"caract","i":["piano"],"im":"Fragment in C minor","n":"Inachevé."},
+  {"id":"wo-fantasticheria","op":"","t":"Fantasticheria","y":"1868","g":"caract","i":["piano"],"im":"Fantasticheria"},
+  {"id":"wo-chapeau","op":"","t":"Chapeau bas !","y":"1872","g":"caract","i":["piano"],"im":"Chapeau bas!"},
+  {"id":"wo-finale4","op":"","t":"Finale, pour piano à quatre mains","y":"1840","g":"marche","i":["piano4"],"im":"Finale (Marche), Op.17","n":"Publié plus tard sous le numéro op. 17, en double."},
+  {"id":"wo-donjuan","op":"","t":"Fantaisie à quatre mains sur Don Juan","y":"1844","g":"impromptu","i":["piano4"],"im":"Grande fantaisie sur Don Juan, Op.26","n":"Publiée plus tard sous le numéro op. 26, en double."},
+  {"id":"wo-prophete4","op":"","t":"Ouverture du Prophète de Meyerbeer, arrangée pour piano à quatre mains","y":"1850","g":"arrangement","i":["piano4"]},
+  {"id":"wo-saltarelle4","op":"","t":"Saltarelle, finale de la Sonate de concert arrangé à quatre mains","y":"1866","g":"arrangement","i":["piano4"]},
+  {"id":"wo-proorgano","op":"","t":"Pro organo","y":"1850","g":"religieux","i":["orgue"],"im":"Pro organo"},
+  {"id":"wo-plainchant","op":"","t":"Petits préludes sur les huit gammes du plain-chant","y":"1859","g":"prelude","i":["orgue"],"im":"Petits préludes sur les 8 gammes du plain-chant"},
+  {"id":"wo-pieds","op":"","t":"Douze études d’orgue ou de piano à pédalier pour les pieds seulement","y":"1866","g":"etude","i":["orgue","pedalier"],"im":"12 Études pour les pieds seulement"},
+  {"id":"wo-bombardo","op":"","t":"Bombardo-carillon, pour pédalier à quatre pieds","y":"1872","g":"caract","i":["pedalier"],"im":"Bombardo-Carillon"},
+  {"id":"wo-etudeped","op":"","t":"Étude pour piano à clavier de pédales","y":"1872","g":"etude","i":["pedalier"],"n":"Manuscrit inachevé."},
+  {"id":"wo-hermann","op":"","t":"Hermann et Ketty, pour soprano, ténor et orchestre","y":"1832","g":"vocal","i":["chant","orchestre"],"im":"Hermann et Ketty","n":"Manuscrit, inédit."},
+  {"id":"wo-entree","op":"","t":"L’Entrée en loge, pour ténor et orchestre","y":"1834","g":"vocal","i":["chant","orchestre"],"im":"L'Entrée en loge","n":"Manuscrit, inédit."},
+  {"id":"wo-etz","op":"","t":"Etz chajjim hi, pour deux sopranos, ténor et basse sans accompagnement","y":"1847","g":"vocal","i":["chant"],"im":"Etz chajjim hi"},
+  {"id":"wo-melodies","op":"","t":"Trois anciennes mélodies juives, pour voix et piano","y":"1854","g":"vocal","i":["chant"],"im":"3 Anciennes Mélodies Juives"},
+  {"id":"wo-psaume","op":"","t":"2e verset du 41e psaume, pour voix et piano","y":"1855","g":"vocal","i":["chant"],"im":"2e verset du 41e Psaume","n":"Manuscrit, inédit."},
+  {"id":"wo-bach","op":"","t":"Air de la cantate « Wie schön leuchtet der Morgenstern » de Bach, arrangé pour soprano et piano","y":"1855","g":"arrangement","i":["chant"],"n":"Manuscrit, inédit."},
+  {"id":"wo-halelouyoh","op":"","t":"Halelouyoh, pour quatre voix et piano ou orgue","y":"1857","g":"vocal","i":["chant"],"im":"Halelouyoh"},
+  {"id":"wo-millevoye","op":"","t":"Stances de Millevoye, pour trois voix de femmes et piano","y":"1859","g":"vocal","i":["chant"]},
+  {"id":"wo-pappagallo","op":"","t":"Marcia funebre sulla morte d’un pappagallo, pour quatre voix, trois hautbois et basson","y":"1859","g":"vocal","i":["chant","chambre"],"im":"Marcia funèbre, sulla morte d'un Pappagallo","n":"Une marche funèbre pour la mort d’un perroquet."},
+  {"id":"wo-paix","op":"","t":"Paix à la paix, hymne pour voix seule","y":"1867","g":"vocal","i":["chant"],"im":"Paix à la paix"},
+  {"id":"wo-pasredouble","op":"","t":"Pas redoublé, pour harmonie","y":"1840","g":"marche","i":["orchestre"],"im":"Pas-redoublé"},
+  {"id":"wo-quatuor","op":"","t":"Allegro agitato, pour quatuor à cordes","y":"1846","g":"chambre","i":["chambre"],"im":"String Quartet in C minor","n":"Six mesures, manuscrit inachevé."},
+  {"id":"lost-idylle","op":"","t":"L’Idylle","y":"1843 ?","g":"caract","i":["piano"],"n":"Connue par un compte rendu de concert.","x":1},
+  {"id":"lost-symphonie","op":"","t":"Symphonie pour grand orchestre, en si mineur","y":"1844","g":"orchestre","i":["orchestre"],"n":"À ne pas confondre avec la Symphonie pour piano seul de l’op. 39.","x":1},
+  {"id":"lost-cordes","op":"","t":"Quintettes et sextuors à cordes","y":"années 1840","g":"chambre","i":["chambre"],"x":1},
+  {"id":"lost-opera","op":"","t":"Acte d’opéra","y":"1846–1847","g":"vocal","i":["chant","orchestre"],"n":"Jamais joué ; cité par la presse en 1846 et 1847.","x":1},
+  {"id":"lost-eddystone","op":"","t":"Romance du phare d’Eddystone, pour voix et piano","y":"1847","g":"vocal","i":["chant"],"x":1},
+  {"id":"lost-fiatlux","op":"","t":"Fiat lux, étude biblique pour orchestre","y":"avant 1881","g":"orchestre","i":["orchestre","piano"],"n":"Version pour orchestre et version pour piano.","x":1},
+  {"id":"lost-journee","op":"","t":"La Journée","y":"1881 ?","g":"caract","i":["piano"],"x":1},
+  {"id":"lost-retour","op":"","t":"Le Retour au village","y":"1881 ?","g":"caract","i":["piano"],"x":1}
+];
+const AK_G={etude:'Étude',prelude:'Prélude',caract:'Pièce de caractère',sonate:'Sonate',variations:'Variations',rondo:'Rondo',marche:'Marche',danse:'Danse',nocturne:'Nocturne',impromptu:'Impromptu, fantaisie',chants:'Recueil de chants',paraphrase:'Paraphrase',concerto:'Concerto',religieux:'Musique religieuse',chambre:'Musique de chambre',vocal:'Œuvre vocale',orchestre:'Orchestre',arrangement:'Arrangement'};
+const AK_I={piano:'Piano',piano4:'Piano à 4 mains',pedalier:'Piano-pédalier',orgue:'Orgue',chant:'Chant',chambre:'Musique de chambre',orchestre:'Orchestre'};
+const AK_ST=[['ecouter','À écouter'],['ecoutee','Écoutée'],['travail','En travail'],['objectif','Objectif']];
+// Statut par œuvre : { id: { s: statut, u: date de modification } }, sur l'appareil seulement (état principal, export, import).
+// s = '' : statut effacé, gardé avec sa date pour qu'un import plus ancien ne le recrée pas.
+function cleanAk(o){const r={};if(!isObj(o))return r;for(const k in o){const v=o[k];
+  if(AK_WORKS.some(w=>w.id===k)&&isObj(v)&&(v.s===''||AK_ST.some(x=>x[0]===v.s)))r[k]={s:v.s,u:intIn(v.u,0,9e12)||0};}return r;}
+const akMy=id=>S.ak[id]&&S.ak[id].s?S.ak[id].s:'';
+const akNorm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const akYear=w=>+(String(w.y).match(/1[89]\d\d/)||[9999])[0];
+const AK_TXT=AK_WORKS.map(w=>akNorm([w.t,w.op?'op '+w.op+' op. '+w.op:'sans opus',w.y,AK_G[w.g],w.i.map(i=>AK_I[i]).join(' '),w.n||'',w.x?'perdue':''].join(' ')));
+function akFillFilters(){if($('#ak-fg').options.length)return;
+  const opt=(v,t)=>`<option value="${v}">${esc(t)}</option>`;
+  $('#ak-fg').innerHTML=opt('','Genres')+Object.keys(AK_G).filter(g=>AK_WORKS.some(w=>w.g===g)).map(g=>opt(g,AK_G[g])).join('');
+  $('#ak-fi').innerHTML=opt('','Instruments')+Object.keys(AK_I).map(i=>opt(i,AK_I[i])).join('');
+  $('#ak-fd').innerHTML=opt('','Difficultés')+[1,2,3,4,5].map(d=>opt(d,'★'.repeat(d)+' ('+d+'/5)')).join('')+opt('0','Non estimée');
+  $('#ak-fs').innerHTML=opt('','Mes statuts')+opt('none','Sans statut')+AK_ST.map(([k,t])=>opt(k,t)).join('');}
+function akImslp(w){return 'https://imslp.org/wiki/'+encodeURIComponent((w.im+' (Alkan, Charles-Valentin)').replace(/ /g,'_'));}
+function renderAkRep(){const box=$('#ak-rep');if(!box)return;akFillFilters();
+  const q=akNorm($('#ak-q').value.trim()),g=$('#ak-fg').value,ins=$('#ak-fi').value,d=$('#ak-fd').value,st=$('#ak-fs').value,sort=$('#ak-sort').value;
+  let L=AK_WORKS.map((w,i)=>({w,i})).filter(({w,i})=>(!q||q.split(/\s+/).every(t=>AK_TXT[i].includes(t)))&&(!g||w.g===g)&&(!ins||w.i.includes(ins))
+    &&(d===''||(d==='0'?!w.d&&!w.x&&w.i.some(i=>i==='piano'||i==='piano4'):w.d===+d))&&(!st||(st==='none'?!akMy(w.id):akMy(w.id)===st)));
+  const az=w=>w.t.replace(/^[«»"\s]+/,'').replace(/^\d+\s+/,'');
+  if(sort==='az')L.sort((a,b)=>az(a.w).localeCompare(az(b.w),'fr',{sensitivity:'base'})||a.i-b.i);
+  else if(sort==='y')L.sort((a,b)=>akYear(a.w)-akYear(b.w)||a.i-b.i);
+  const mine=AK_WORKS.filter(w=>akMy(w.id)).length;
+  $('#ak-rep-n').textContent=`${AK_WORKS.length} œuvres`;
+  $('#ak-rep-c').textContent=`${L.length} œuvre${L.length>1?'s':''} affichée${L.length>1?'s':''}`+(mine?` · ${mine} avec ton statut`:'');
+  box.innerHTML=L.map(({w})=>{const my=akMy(w.id),solo=w.i.some(i=>i==='piano'||i==='piano4');
+    return `<li class="${w.x?'lost':''}${my?' st':''}" data-akw="${w.id}"><div class="ak-h"><b>${esc(w.t)}</b><span class="ak-s">${w.op?'op. '+esc(w.op):'sans opus'} · ${esc(w.y)}</span></div>
+      <p class="small muted">${esc(AK_G[w.g])} · ${w.i.map(i=>esc(AK_I[i])).join(', ')}${w.x?' · <b>œuvre perdue</b>':''}</p>
+      ${w.d?`<p class="small">Difficulté <span class="ak-d" role="img" aria-label="${w.d} sur 5">${'★'.repeat(w.d)}${'☆'.repeat(5-w.d)}</span> <i>indicatif, à valider avec ton prof</i> : ${esc(w.w)}</p>`:solo&&!w.x?'<p class="small muted">Difficulté non estimée.</p>':''}
+      ${w.n?`<p class="small muted">${esc(w.n)}</p>`:''}
+      ${w.x?'':`<div class="row"><select data-akst="${w.id}" aria-label="Mon statut : ${esc(w.t)}"><option value="">Mon statut…</option>${AK_ST.map(([k,t])=>`<option value="${k}"${my===k?' selected':''}>${t}</option>`).join('')}</select>${w.im?`<a class="btn ghost" href="${akImslp(w)}" target="_blank" rel="noopener">Partition (IMSLP)</a>`:''}</div>`}</li>`;}).join('')
+    ||'<li class="small muted">Aucune œuvre ne correspond. Élargis la recherche ou les filtres.</li>';}
+function akSetStatus(id,s){if(!AK_WORKS.some(w=>w.id===id))return;S.ak[id]={s:AK_ST.some(x=>x[0]===s)?s:'',u:Date.now()};saveLocal();
+  if($('#ak-fs').value){renderAkRep();return;}
+  const li=$(`#ak-rep li[data-akw="${id}"]`);if(li)li.classList.toggle('st',!!akMy(id));
+  const L=$$('#ak-rep li[data-akw]').length,mine=AK_WORKS.filter(w=>akMy(w.id)).length;
+  $('#ak-rep-c').textContent=`${L} œuvre${L>1?'s':''} affichée${L>1?'s':''}`+(mine?` · ${mine} avec ton statut`:'');}
 function renderAlkan(){const box=$('#ak-levels');if(!box)return;let rec=-1,done=0;
   const P=AK_LV.map(akProg);P.forEach(([a,n],i)=>{if(a>=n)done++;else if(rec<0)rec=i;});
   box.innerHTML=AK_LV.map((L,i)=>{const [a,n]=P[i],ok=a>=n;return `<li class="${ok?'done':''}${i===rec?' rec':''}"><div class="ak-h"><b>${i+1}. ${esc(L.t)}</b><span class="ak-s">${ok?'✓ acquis':i===rec?'recommandé · '+a+'/'+n:a+'/'+n}</span></div>
     <p class="small muted">${esc(L.d)}</p><div class="row"><button class="btn${i===rec?' primary':''}" data-ak="${i}">${ok?'Revoir':a?'Continuer':'Commencer'}</button></div></li>`;}).join('');
   $('#ak-tag').textContent=`Niveau ${Math.min(done+1,AK_LV.length)}/${AK_LV.length}`;
   $('#ak-chords').innerHTML=akBars().map((b,i)=>`<li data-akbar="${i}" role="button" tabindex="0" aria-label="Écouter la mesure ${i+1}">${b.lh.map(e=>e[0]?`<b>${esc(e[3]||'accord')}</b> (${e[0].map(wkNm).join('–')})`:'silence').join(' → ')}</li>`).join('');
-  const c=SF_CULT.find(x=>x[0]==='calkan');if(c)$('#ak-cult').innerHTML=c[2].split('|').map(x=>`<p>${x}</p>`).join('');}
+  const c=SF_CULT.find(x=>x[0]==='calkan');if(c)$('#ak-cult').innerHTML=c[2].split('|').map(x=>`<p>${x}</p>`).join('');
+  renderAkRep();}
 function akOpen(i){const L=AK_LV[i];if(!L)return;akStop();location.hash='#coach';WK.hands=L.h;if(WK.id!==L.id)wkSelect(L.id);
   const top=L.k&&L.k.length===1&&L.k[0]==='ecoute';setTimeout(()=>handleExtra((top?'pz:':'bar:')+L.id+':0'),60);}
 /* ---------- Navigation : 5 onglets ; Apprendre et Plus ont des sous-onglets ---------- */
@@ -3455,6 +3677,9 @@ function init(){
   $('#ak-chords').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const li=e.target.closest('li[data-akbar]');if(li){e.preventDefault();akPlayBar(+li.dataset.akbar);}}});
   $('#v-alkan').addEventListener('click',e=>{const b=e.target.closest('button[data-aklisten]');if(!b)return;akStop();location.hash='#clavier';setTimeout(()=>handleExtra('prog:w:'+b.dataset.aklisten),60);});
   $('#ak-quiz').onclick=()=>{location.hash='#solfege';setTimeout(()=>sfStart('les','culture','calkan'),80);};
+  $('#ak-quiz2').onclick=()=>{location.hash='#solfege';setTimeout(()=>sfStart('les','culture','calkan2'),80);};
+  $('#ak-q').addEventListener('input',renderAkRep);['#ak-fg','#ak-fi','#ak-fd','#ak-fs','#ak-sort'].forEach(s=>$(s).addEventListener('change',renderAkRep));
+  $('#ak-rep').addEventListener('change',e=>{const sel=e.target.closest('select[data-akst]');if(sel)akSetStatus(sel.dataset.akst,sel.value);});
   $('#pz-map').addEventListener('click',e=>{const b=e.target.closest('button[data-pz]');if(!b)return;PZ.sel=+b.dataset.pz;PZ.run=0;PZ.live=null;pzFb('','');renderPz();pzScroll();});
   $('#co-reset').onclick=async()=>{if(!(await ask(`Effacer le suivi de « ${WORK[WK.id].t} » (parcours compris) ?`)))return;if(S.coach)delete S.coach[WK.id];saveLocal();renderCoach();renderDc();renderPz();};
   renderEx();renderTips();$('#tip-next').onclick=()=>{tipShift++;renderTips();};
