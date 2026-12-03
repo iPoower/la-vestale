@@ -14,11 +14,11 @@ const repondre = async (page, faux = false) => {
 test('F1. onglet : 10 leçons, chrono par thème, rien d’ouvert au départ ; chaque générateur donne des questions cohérentes', async ({ page }) => {
   await page.goto('./#solfege');
   await expect(page.locator('#sf-run')).toBeHidden();
-  await expect(page.locator('#sf-lessons details')).toHaveCount(15);                // 5 par niveau
+  await expect(page.locator('#sf-lessons details')).toHaveCount(17);                // 6, 6 et 5 par niveau (les mesures, le 6/8 en v75)
   await expect(page.locator('#sf-lessons h3')).toHaveText(['Débutant', /^Intermédiaire/, /^Avancé/]);
-  await expect(page.locator('#sf-type button')).toHaveCount(11);
+  await expect(page.locator('#sf-type button')).toHaveCount(12);                 // + Mesures (v75)
   await expect(page.locator('#sf-tag')).toHaveText('Débutant');
-  await expect(page.locator('#sf-level')).toContainText('Ton niveau : Débutant · 0/5 leçons de ce niveau acquises');
+  await expect(page.locator('#sf-level')).toContainText('Ton niveau : Débutant · 0/6 leçons de ce niveau acquises');
   // @ts-ignore
   const bad = await page.evaluate(() => { const out = [];
     for (const t of [...SF_BASE, 'culture']) for (const lv of [1, 2, 3]) for (let i = 0; i < 60; i++) { const q = SF_GEN[t](lv);
@@ -59,7 +59,7 @@ test('F2. leçon : 10 questions, une erreur expliquée, 9/10 = acquise ; gardée
   await expect(page.locator('#sf-sum')).toContainText('Leçon acquise ✓');
   await expect(page.locator('#sf-sum')).toContainText('À retenir');
   await expect(page.locator('#sf-sum')).toContainText('Niveau Intermédiaire débloqué : Clé de sol !');
-  await expect(page.locator('#sf-level')).toContainText('1/5 leçons de ce niveau acquises');
+  await expect(page.locator('#sf-level')).toContainText('1/6 leçons de ce niveau acquises (1/17 au total)');
   // @ts-ignore
   expect(await page.evaluate(() => S.solf.lv)).toEqual({ sol: 2 });
   await page.reload();
