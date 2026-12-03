@@ -1,5 +1,6 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
+const { attendreStable } = require('./stable');
 
 // Un vendredi sans progression, avec une horloge identique sur les deux navigateurs.
 const vendredi = new Date('2026-01-09T10:00:00');
@@ -22,6 +23,7 @@ for (const bouton of ['Commencer ma séance', 'Démarrer']) {
 
       const depuisAccueil = bouton === 'Commencer ma séance';
       await (depuisAccueil ? accueil : page.locator('#t-start')).click();
+      await attendreStable(page);
       await expect(page.locator('#rb-t')).toHaveText(`1/${format.blocs.length} · ${format.premier}`);
       await expect(page.locator('#rb-pause')).toHaveAccessibleName('Pause');
       const exercice = format.id === 'jour' ? /#gauche$/ : /#clavier$/;
@@ -53,6 +55,7 @@ test('une séance de 35 minutes conserve son deuxième bloc et son temps après 
   await expect(page.locator('#rb-c')).toHaveText(restant);
   await expect(page.locator('#go-seance')).toContainText('Reprendre');
   await page.locator('#go-seance').click();
+  await attendreStable(page);
   await expect(page.locator('#rb-t')).toHaveText('2/4 · Passage difficile');
   await expect(page).toHaveURL(/#tempo$/);
 });
@@ -68,6 +71,7 @@ test('une ancienne séance standard du jour de cours reprend ses trois blocs de 
   await expect(page.locator('#rb-t')).toHaveText('2/3 · Un passage');
   await expect(page.locator('#rb-c')).toHaveText('04:40');
   await page.locator('#go-seance').click();
+  await attendreStable(page);
   await expect(page).toHaveURL(/#tempo$/);
 });
 

@@ -4,6 +4,7 @@
 // relâchement, Safari (WebKit) annule le clic : « Suivant », « Pause » ou « Terminer » restaient sans effet.
 // Chaque cas appuie, laisse passer un rafraîchissement de la barre, puis relâche.
 const { test, expect } = require('@playwright/test');
+const { attendreStable } = require('./stable');
 
 /** Appui long sur un bouton pendant qu'un rafraîchissement de la barre a lieu. */
 async function pressDuringTick(page, sel) {
@@ -60,3 +61,15 @@ test('TB4. la barre suit toujours le temps et la consigne (rien n’est figé)',
   await expect(page.locator('#rb-sub')).toContainText('Temps écoulé');
   await expect(page.locator('#rb-next')).toHaveClass(/due/);
 });
+
+test('TB5. après « Suivant », la barre et la page bougent encore un peu plus tard ; attendreStable attend qu’elles soient en place', async ({ page }) => {
+  const pos = () => page.evaluate(() => [scrollY, Math.round(document.getElementById('rb-next').getBoundingClientRect().top)].join('/'));
+  for (let i = 0; i < 4 && (await page.locator('#rb-next').textContent()) !== 'Terminer'; i++) {
+    await page.locator('#rb-next').click();
+    await attendreStable(page);
+    const p0 = await pos();
+    await page.waitForTimeout(500);                                                // plus que la plus longue chaîne de minuteurs
+    expect(await pos()).toBe(p0);
+  }
+});
+
