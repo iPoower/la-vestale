@@ -762,7 +762,7 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     <div class="row between"><b id="sf-title"></b><span class="sf-clock" id="sf-clock"></span></div>
     <p class="small muted" id="sf-prog"></p>
     <div id="sf-play">
-      <svg class="staff" id="sf-staff" viewBox="0 0 320 150" role="img" aria-label="Portée de l’exercice"></svg>
+      <svg class="staff" id="sf-staff" viewBox="0 6 320 150" role="img" aria-label="Portée de l’exercice"></svg>
       <p class="sf-q" id="sf-q" aria-live="polite"></p>
       <div class="answers" id="sf-ans"></div>
       <p class="fb" id="sf-fb" aria-live="polite"></p>
@@ -776,6 +776,7 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     <div class="seg" id="sf-type"></div>
     <div class="seg" id="sf-lvl"><button data-l="1" class="on">Débutant</button><button data-l="2">Intermédiaire</button><button data-l="3">Avancé</button></div>
     <div class="seg" id="sf-dur"><button data-d="1" class="on">1 min</button><button data-d="2">2 min</button><button data-d="5">5 min</button></div>
+    <p class="small muted" id="sf-lock" hidden>🔒 Réussis le niveau précédent (90 % sur 10 questions ou plus) pour débloquer ce niveau.</p>
     <div class="row"><button class="btn primary big" id="sf-go">Démarrer le chrono</button></div>
   </div>
   <div class="card" id="sf-parcours">
@@ -2210,6 +2211,9 @@ const sfShuffle=a=>{for(let i=a.length-1;i>0;i--){const j=sfRand(i+1);[a[i],a[j]
 // Tirage pondéré : ce que tu rates revient plus souvent.
 function sfPick(type,cands){const w=(S.solf&&S.solf.w)||{};let tot=0;const ws=cands.map(c=>{const x=1+2*(w[type+':'+c.k]||0);tot+=x;return x;});
   let r=Math.random()*tot;for(let i=0;i<cands.length;i++){r-=ws[i];if(r<=0)return cands[i];}return cands[cands.length-1];}
+// Thèmes sans liste fixe (tons, altérations, intervalles qualifiés) : 6 questions tirées normalement, puis tirage pondéré parmi elles.
+// Sans point faible, la répartition reste celle du générateur ; une notion ratée revient plus souvent, sans tout envahir.
+function sfBoost(type,gen,n=6){const cs=[];for(let i=0;i<n;i++)cs.push(gen());return sfPick(type,cs);}
 function sfChoices(right,pool,n=4){const out=[right];for(const x of sfShuffle(pool.slice()))if(out.length<n&&!out.includes(x))out.push(x);return sfShuffle(out);}
 const sfMidi=(d,a)=>fromDiat(d)+(a==='♯'?1:a==='♭'?-1:0);
 const sfAcc=s=>s===1?'♯':s===-1?'♭':s===0?'':'?';
@@ -2217,32 +2221,19 @@ const sfAcc=s=>s===1?'♯':s===-1?'♭':s===0?'':'?';
 const SF_GEN={
   sol:lv=>sfNoteQ('sol',30,[[30,38],[28,40],[25,43]][lv-1]),
   fa:lv=>sfNoteQ('fa',18,[[18,26],[16,28],[13,31]][lv-1]),
-  durees:lv=>{const c=sfPick('durees',SF_DUR.map((x,i)=>({k:String(i),i,lv:x[3]})).filter(x=>x.lv<=lv));const [v,name,rest]=SF_DUR[c.i],ok=SF_DUR.filter(x=>x[3]<=lv);
+  durees:(lv,only)=>{const les=only!=null,c=les?{k:String(only),i:only}:sfPick('durees',SF_DUR.map((x,i)=>({k:String(i),i,lv:x[3]})).filter(x=>x.lv<=lv));const [v,name,rest]=SF_DUR[c.i],ok=les?SF_DUR_LES.map(i=>SF_DUR[i]):SF_DUR.filter(x=>x[3]<=lv);
     if(Math.random()<.5){const names=ok.filter(x=>x[2]===rest).map(x=>x[1]);const ch=sfChoices(name,names);return {k:c.k,q:'Comment s’appelle cette figure ?',draw:{clef:'sol',fig:{v,rest}},choices:ch,ans:ch.indexOf(name),ex:`${name[0].toUpperCase()+name.slice(1)} : ${sfFrac(v)} temps (noire = 1).`};}
     const vals=[...new Set(ok.map(x=>sfFrac(x[0])))];const ch=sfChoices(sfFrac(v),vals);
     return {k:c.k,q:'Combien de temps dure-t-elle (noire = 1) ?',draw:{clef:'sol',fig:{v,rest}},choices:ch,ans:ch.indexOf(sfFrac(v)),ex:`C’est ${/^[aeiouh]/.test(name)?'l’':'une '}${name} : ${sfFrac(v)} temps.`};},
-  tons:lv=>{const A=lv===1?['']:['','','♯','♭'];let r;for(let g=0;g<60&&!r;g++){const d=28+sfRand(7)+sfRand(2)*7,l=d%7,a1=A[sfRand(A.length)],a2=A[sfRand(A.length)],s=sfMidi(d+1,a2)-sfMidi(d,a1);
-      if(s===1||s===2)r={d,l,a1,a2,s,k:sfL(l,a1)+'-'+sfL(l+1,a2)};}
-    return {k:r.k,q:'Ton ou demi-ton ?',draw:{clef:'sol',notes:[{d:r.d,a:r.a1},{d:r.d+1,a:r.a2}]},choices:['Ton','Demi-ton'],ans:r.s===2?0:1,play:[sfMidi(r.d,r.a1),sfMidi(r.d+1,r.a2)],
-      ex:`${sfL(r.l,r.a1)} → ${sfL(r.l+1,r.a2)} : ${r.s===1?'deux touches voisines, sans touche entre elles : demi-ton.':'une touche entre les deux : ton.'}`};},
-  alt:lv=>{const n=sfRand([2,4,7][lv-1]),flat=Math.random()<.5,L=(flat?SIG_FL:SIG_SH).slice(0,n),key={L,flat,acc:{}};L.forEach(l=>{key.acc[l]=flat?'♭':'♯';});
-    const d=30+sfRand(9),l=d%7,inKey=key.acc[l]||'';let wr='';if(Math.random()<[0,.35,.5][lv-1])wr=inKey?'♮':(Math.random()<.5?'♯':'♭');
-    const real=wr?(wr==='♮'?'':wr):inKey,ch=[sfL(l,'♭'),sfL(l,''),sfL(l,'♯')];
-    const ex=wr==='♮'?`Le bécarre annule l’armure : ${sfL(l,'')} naturel.`:wr?`Le ${wr} écrit devant la note s’applique : ${sfL(l,wr)}.`:inKey?`${sfL(l,inKey)} est à la clé : il vaut partout.`:`Rien à la clé pour ${sfL(l,'')} : note naturelle.`;
-    return {k:(wr?'w':inKey?'k':'n')+(flat?'b':'s'),q:'Quelle note joues-tu ?',draw:{clef:'sol',key,notes:[{d,a:wr}]},choices:ch,ans:['♭','','♯'].indexOf(real),ex,play:[sfMidi(d,real)]};},
+  tons:lv=>sfBoost('tons',()=>sfTonsQ(lv)),
+  alt:lv=>sfBoost('alt',()=>sfAltQ(lv)),
   armure:lv=>{const mx=[2,4,7][lv-1],c=sfPick('armure',[...Array.from({length:mx+1},(_,n)=>({k:n+'s',n,a:'♯'})),...Array.from({length:mx},(_,n)=>({k:(n+1)+'b',n:n+1,a:'♭'}))]);
     const flat=c.a==='♭',L=(flat?SIG_FL:SIG_SH).slice(0,c.n),minor=Math.random()<[0,.25,.4][lv-1],T=(minor?SF_MIN:SF_MAJ)[c.a][c.n],right=sfL(T[0],T[1])+(minor?' mineur':' majeur');
     const lim=(arr,a)=>arr[a].slice(0,mx+1).map(x=>sfL(x[0],x[1])),pool=[...lim(SF_MAJ,'♯'),...lim(SF_MAJ,'♭')].map(x=>x+' majeur'),mpool=[...lim(SF_MIN,'♯'),...lim(SF_MIN,'♭')].map(x=>x+' mineur');
     const ch=sfChoices(right,minor?mpool:pool),maj=SF_MAJ[c.a][c.n],majN=sfL(maj[0],maj[1])+' majeur';
     const rule=!c.n?'Aucune altération : Do majeur.':!flat?`Le dernier dièse est ${sfL(L[c.n-1],'♯')} ; un demi-ton au-dessus : ${majN}.`:c.n===1?'Un seul bémol (Si♭) : Fa majeur, à retenir par cœur.':`L’avant-dernier bémol est ${sfL(L[c.n-2],'♭')} : ${majN}.`;
     return {k:c.k,q:minor?'Quelle tonalité mineure (la relative) ?':'Quelle tonalité majeure ?',draw:{clef:'sol',key:{L,flat}},choices:ch,ans:ch.indexOf(right),ex:rule+(minor?` Sa relative mineure, une tierce mineure plus bas : ${right}.`:'')};},
-  interv:lv=>{const c=sfPick('interv',(lv===1?[2,3,4,5]:[2,3,4,5,6,7,8]).map(n=>({k:String(n),n})));const d=28+sfRand(7),harm=lv>1&&Math.random()<.35,names=[];for(let i=0;i<c.n;i++)names.push(letterName((d+i)%7));
-    const m1=fromDiat(d),m2=fromDiat(d+c.n-1),st=m2-m1,base={q:harm?'Quel intervalle (notes ensemble) ?':'Quel intervalle ?',draw:{clef:'sol',notes:[{d},{d:d+c.n-1}],harm},play:harm?[[m1,m2]]:[m1,m2]};
-    const cnt=`Compte les notes, les deux bouts compris : ${names.join(', ')} = ${c.n} → ${SF_INT[c.n-2].toLowerCase()}`;
-    if(lv<3)return Object.assign(base,{k:c.k,choices:SF_INT,ans:c.n-2,ex:cnt+'.'});
-    const qual=SF_Q[c.n][st],right=`${SF_INT[c.n-2]} ${qual}`,pool=[];Object.entries(SF_Q).forEach(([n,qs])=>Object.values(qs).forEach(q=>pool.push(`${SF_INT[n-2]} ${q}`)));
-    const near=pool.filter(x=>x.startsWith(SF_INT[c.n-2])||x.startsWith(SF_INT[Math.max(0,c.n-3)])||x.startsWith(SF_INT[Math.min(6,c.n-1)]));const ch=sfChoices(right,near);
-    return Object.assign(base,{k:c.k+qual.slice(0,3),choices:ch,ans:ch.indexOf(right),ex:`${cnt} ; ${st} demi-ton${st>1?'s':''} → ${qual}.`});},
+  interv:lv=>lv<3?sfIntQ(lv):sfBoost('interv',()=>sfIntQ(lv)),
   accords:lv=>{const c=sfPick('accords',SF_CHL.filter(x=>x[2]<=lv).map(x=>({k:x[0]+x[1],l:x[0],q:x[1]})));
     const d=28+c.l,root=fromDiat(d),ps=SF_CH[c.q].map(s=>root+s),ds=ps.map((_,i)=>d+2*i),notes=ds.map((x,i)=>({d:x,a:sfAcc(ps[i]-fromDiat(x))}));
     const nm=(l,q)=>`${letterName(l)} ${SF_CHN[q][0]} (${LETTERS_EN[l]}${SF_CHN[q][1]})`,right=nm(c.l,c.q);
@@ -2253,6 +2244,26 @@ const SF_GEN={
     return {k:c.k,q:`« ${w} » veut dire…`,big:true,choices:ch,ans:ch.indexOf(m),ex:`${w} : ${m}.`};},
   culture:(lv,chap)=>{const all=[];SF_CULT.forEach(([id,,,qs])=>{if(!chap||chap===id)qs.forEach((q,i)=>all.push({k:id+'.'+i,q}));});const c=sfPick('culture',all),[q,right,...wrong]=c.q,ch=sfChoices(right,wrong);
     return {k:c.k,q,choices:ch,ans:ch.indexOf(right),ex:right+'.',txt:true};}};
+function sfTonsQ(lv){const A=lv===1?['']:['','','♯','♭'];let r;for(let g=0;g<60&&!r;g++){const d=28+sfRand(7)+sfRand(2)*7,l=d%7,a1=A[sfRand(A.length)],a2=A[sfRand(A.length)],s=sfMidi(d+1,a2)-sfMidi(d,a1);
+      if(s===1||s===2)r={d,l,a1,a2,s,k:sfL(l,a1)+'-'+sfL(l+1,a2)};}
+    return {k:r.k,q:'Ton ou demi-ton ?',draw:{clef:'sol',notes:[{d:r.d,a:r.a1},{d:r.d+1,a:r.a2}]},choices:['Ton','Demi-ton'],ans:r.s===2?0:1,play:[sfMidi(r.d,r.a1),sfMidi(r.d+1,r.a2)],
+      ex:`${sfL(r.l,r.a1)} → ${sfL(r.l+1,r.a2)} : ${r.s===1?'deux touches voisines, sans touche entre elles : demi-ton.':'une touche entre les deux : ton.'}`};}
+function sfAltQ(lv){const n=sfRand([2,4,7][lv-1]),flat=Math.random()<.5,L=(flat?SIG_FL:SIG_SH).slice(0,n),key={L,flat,acc:{}};L.forEach(l=>{key.acc[l]=flat?'♭':'♯';});
+    const d=30+sfRand(9),l=d%7,inKey=key.acc[l]||'';let wr='';if(Math.random()<[0,.35,.5][lv-1])wr=inKey?'♮':(Math.random()<.5?'♯':'♭');
+    const real=wr?(wr==='♮'?'':wr):inKey,ch=[sfL(l,'♭'),sfL(l,''),sfL(l,'♯')];
+    const ex=wr==='♮'?`Le bécarre annule l’armure : ${sfL(l,'')} naturel.`:wr?`Le ${wr} écrit devant la note s’applique : ${sfL(l,wr)}.`:inKey?`${sfL(l,inKey)} est à la clé : il vaut partout.`:`Rien à la clé pour ${sfL(l,'')} : note naturelle.`;
+    return {k:(wr?'w':inKey?'k':'n')+(flat?'b':'s'),q:'Quelle note joues-tu ?',draw:{clef:'sol',key,notes:[{d,a:wr}]},choices:ch,ans:['♭','','♯'].indexOf(real),ex,play:[sfMidi(d,real)]};}
+function sfIntQ(lv){const c=sfPick('interv',(lv===1?[2,3,4,5]:[2,3,4,5,6,7,8]).map(n=>({k:String(n),n})));const d=28+sfRand(7),harm=lv>1&&Math.random()<.35,names=[];for(let i=0;i<c.n;i++)names.push(letterName((d+i)%7));
+    const m1=fromDiat(d),m2=fromDiat(d+c.n-1),st=m2-m1,base={q:harm?'Quel intervalle (notes ensemble) ?':'Quel intervalle ?',draw:{clef:'sol',notes:[{d},{d:d+c.n-1}],harm},play:harm?[[m1,m2]]:[m1,m2]};
+    const cnt=`Compte les notes, les deux bouts compris : ${names.join(', ')} = ${c.n} → ${SF_INT[c.n-2].toLowerCase()}`;
+    if(lv<3)return Object.assign(base,{k:c.k,choices:SF_INT,ans:c.n-2,ex:cnt+'.'});
+    const qual=SF_Q[c.n][st],right=`${SF_INT[c.n-2]} ${qual}`,pool=[];Object.entries(SF_Q).forEach(([n,qs])=>Object.values(qs).forEach(q=>pool.push(`${SF_INT[n-2]} ${q}`)));
+    const near=pool.filter(x=>x.startsWith(SF_INT[c.n-2])||x.startsWith(SF_INT[Math.max(0,c.n-3)])||x.startsWith(SF_INT[Math.min(6,c.n-1)]));const ch=sfChoices(right,near);
+    return Object.assign(base,{k:c.k+qual.slice(0,3),choices:ch,ans:ch.indexOf(right),ex:`${cnt} ; ${st} demi-ton${st>1?'s':''} → ${qual}.`});}
+// Leçon 3 « Durées et silences » : les 12 figures qu'elle enseigne (toutes sauf la croche pointée).
+// Ses 10 questions couvrent toujours la double croche, au moins une figure pointée et au moins 3 silences.
+const SF_DUR_LES=[0,1,2,3,4,6,7,8,9,10,11,12];
+function sfDurQueue(){for(;;){const drop=sfShuffle(SF_DUR_LES.filter(i=>i!==7)).slice(0,2);if(!(drop.includes(1)&&drop.includes(3)))return sfShuffle(SF_DUR_LES.filter(i=>!drop.includes(i)));}}
 function sfNoteQ(type,bot,[lo,hi]){const c=sfPick(type,Array.from({length:hi-lo+1},(_,i)=>({k:String(lo+i),d:lo+i})));const l=c.d%7,m=fromDiat(c.d),ch=LETTERS_FR.map((x,i)=>letterName(i));
   const p=c.d-bot,led=p<0?Math.floor(-p/2):p>8?Math.floor((p-8)/2):0;
   const pos=p>=0&&p<=8?(p%2===0?`${ord(p/2+1,1)} ligne`:`${ord((p+1)/2)} interligne`):p<0?(p%2===0?`${ord(led,1)} ligne supplémentaire en dessous`:led?`sous la ${ord(led,1)} ligne supplémentaire`:'juste sous la portée'):(p%2===0?`${ord(led,1)} ligne supplémentaire au-dessus`:led?`au-dessus de la ${ord(led,1)} ligne supplémentaire`:'juste au-dessus de la portée');
@@ -2284,6 +2295,9 @@ function sfDraw(o,state){const svg=$('#sf-staff'),ink='#2a221b',bot=o.clef==='fa
 // Niveau d'un thème (débloqué par la réussite), niveau général (leçons acquises).
 const sfLv=t=>Math.max(1,Math.min(3,(S.solf.lv||{})[t]||1));
 const sfThr=n=>n>=10?9:n-1;
+// Un niveau du chrono est ouvert s'il est débloqué (Mélange : niveau général ; Culture : sans niveau).
+const SF_LOCK_MIX='Mélange : ce niveau s’ouvre quand toutes les leçons des niveaux précédents sont acquises (9/10).';
+const sfOpen=(t,n)=>t==='culture'||(t==='mix'?n<=Math.min(3,sfOverall().lv):n<=sfLv(t));
 function sfOverall(){const so=S.solf,ok=id=>{const L=SF_LES.find(x=>x[0]===id);return (so.les[id]||0)>=sfThr(10);};
   for(const lv of [1,2,3]){const ls=SF_LES.filter(x=>x[4]===lv),done=ls.filter(x=>ok(x[0])).length;if(done<ls.length)return {lv,done,n:ls.length};}return {lv:4,done:5,n:5};}
 const SF={on:false,mode:'',type:'',les:'',lv:1,n:0,N:10,ok:0,ko:0,cur:null,end:0,left:0,paused:false,t0:0,iv:0,next:0,errs:[],times:[],qT:0,queue:null,types:[]};
@@ -2291,10 +2305,10 @@ const sfType=()=>{const b=$('#sf-type button.on');return b?b.dataset.t:'mix';};
 const sfDurSel=()=>{const b=$('#sf-dur button.on');return b?+b.dataset.d:1;};
 const sfLvSel=()=>{const b=$('#sf-lvl button.on');return b?+b.dataset.l:1;};
 // mode 'les' : arg = id de leçon (parcours) ou de chapitre (culture) ; mode 'chrono' : arg = minutes.
-function sfStart(mode,type,arg,lv){clearTimeout(SF.next);clearInterval(SF.iv);
+function sfStart(mode,type,arg,lv){if(mode==='chrono'&&!sfOpen(type,lv||1))return;clearTimeout(SF.next);clearInterval(SF.iv);
   const L=mode==='les'&&SF_LES.find(x=>x[0]===arg),C=mode==='les'&&SF_CULT.find(x=>x[0]===arg);
   Object.assign(SF,{on:true,mode,type,les:mode==='les'?arg:'',dur:mode==='chrono'?arg:0,n:0,ok:0,ko:0,errs:[],times:[],t0:Date.now(),paused:false,
-    lv:L?L[4]:(lv||1),types:L?L[3]:type==='mix'?SF_BASE:[type],N:C?C[3].length:10,queue:C?sfShuffle(C[3].map((q,i)=>i)):null,chap:C?arg:''});
+    lv:L?L[4]:(lv||1),types:L?L[3]:type==='mix'?SF_BASE:[type],N:C?C[3].length:10,queue:C?sfShuffle(C[3].map((q,i)=>i)):null,chap:C?arg:'',dq:L&&L[0]==='durees'?sfDurQueue():null});
   $('#sf-run').hidden=false;$('#sf-play').hidden=false;$('#sf-sum').hidden=true;$('#sf-again').hidden=true;$('#sf-stop').hidden=false;
   $('#sf-title').textContent=L?`Leçon · ${L[1]}`:C?`Culture · ${C[1]}`:`Chrono · ${SF_TYPES.find(x=>x[0]===type)[1]}${type==='culture'?'':' · '+SF_LVN[SF.lv]}`;
   if(mode==='chrono'){SF.end=Date.now()+arg*60000;SF.iv=setInterval(sfTick,200);}
@@ -2304,7 +2318,7 @@ function sfTick(){if(!SF.on)return;if(SF.mode==='les'){$('#sf-clock').textConten
   $('#sf-prog').textContent=`${SF.ok} juste${SF.ok>1?'s':''} · ${SF.ko} erreur${SF.ko>1?'s':''}`;}
 function sfAsk(){if(!SF.on)return;let q,t;
   if(SF.queue){t='culture';const i=SF.queue.shift(),C=SF_CULT.find(x=>x[0]===SF.chap),[qq,right,...wrong]=C[3][i],ch=sfChoices(right,wrong);q={k:SF.chap+'.'+i,q:qq,choices:ch,ans:ch.indexOf(right),ex:right+'.',txt:true};}
-  else{t=SF.types[sfRand(SF.types.length)];q=SF_GEN[t](SF.lv);}
+  else{t=SF.types[sfRand(SF.types.length)];q=t==='durees'&&SF.dq&&SF.dq.length?SF_GEN.durees(SF.lv,SF.dq.shift()):SF_GEN[t](SF.lv);}
   q.t=t;SF.cur=q;SF.qT=Date.now();
   $('#sf-staff').toggleAttribute('hidden',!q.draw);   // (un SVG n'a pas la propriété hidden : on pose l'attribut)
   if(q.draw)sfDraw(q.draw);$('#sf-q').textContent=q.q;$('#sf-q').classList.toggle('big',!!q.big);$('#sf-ans').classList.toggle('txt',!!q.txt);
@@ -2336,7 +2350,7 @@ function sfEnd(){if(!SF.on)return;SF.on=false;clearInterval(SF.iv);clearTimeout(
 function sfStop(){if(!SF.on)return;if(SF.n)sfEnd();else{SF.on=false;clearInterval(SF.iv);clearTimeout(SF.next);$('#sf-run').hidden=true;}}
 function sfLabel(k){const i=k.indexOf(':'),t=k.slice(0,i),v=k.slice(i+1),T=(SF_TYPES.find(x=>x[0]===t)||[0,t])[1];
   if(t==='sol'||t==='fa'){const m=fromDiat(+v);return `${T} : ${letterName(+v%7)}${Math.floor(m/12)-1}`;}
-  if(t==='durees')return `${T} : ${SF_DUR[+v][1]}`;if(t==='termes')return `${T} : ${SF_TERMS[+v][0]}`;if(t==='interv')return `${T} : ${SF_INT[parseInt(v,10)-2].toLowerCase()}`;
+  if(t==='durees')return `${T} : ${SF_DUR[+v][1]}`;if(t==='termes')return `${T} : ${SF_TERMS[+v][0]}`;if(t==='interv'){const q={maj:'majeure',min:'mineure',jus:'juste',aug:'augmentée',dim:'diminuée'}[v.replace(/^\d+/,'')];return `${T} : ${SF_INT[parseInt(v,10)-2].toLowerCase()}${q?' '+q:''}`;}
   if(t==='armure'){const n=parseInt(v,10),a=v.endsWith('b')?'♭':'♯';return n?`${T} : ${n} ${a==='♭'?'bémol':'dièse'}${n>1?'s':''}`:`${T} : sans altération`;}
   if(t==='accords'){const l=+v[0];return `${T} : ${letterName(l)} ${SF_CHN[v.slice(1)][0]}`;}
   if(t==='alt')return `${T} : ${v[0]==='w'?'altération écrite':v[0]==='k'?'note à la clé':'note naturelle'} (armure en ${v[1]==='b'?'bémols':'dièses'})`;
@@ -2353,7 +2367,8 @@ function renderSolf(){const so=S.solf=S.solf&&S.solf.hist?S.solf:{les:{},best:{}
   $('#sf-week').textContent=h.length?`Cette semaine : ${Math.round(sec/60)} min, ${ok+ko} questions, ${Math.round(100*ok/Math.max(1,ok+ko))} % justes.`:'Cette semaine : pas encore de solfège. Commence par la leçon 1, ou un chrono d’une minute.';
   if(!$('#sf-type').children.length){$('#sf-type').innerHTML=SF_TYPES.map(([k,l])=>`<button data-t="${k}"${k==='mix'?' class="on"':''}>${esc(l)}</button>`).join('');$$('#sf-lvl button').forEach(b=>b.classList.toggle('on',+b.dataset.l===Math.min(3,ov.lv)));}
   const t=sfType(),lv=sfLvSel();$('#sf-lvl').hidden=t==='culture';
-  $$('#sf-lvl button').forEach(b=>{const n=+b.dataset.l,open=t==='mix'?n<=Math.min(3,ov.lv):t==='culture'||n<=sfLv(t);b.textContent=SF_LVN[n]+(open?'':' 🔒');b.title=open?'':'Réussis le niveau précédent (90 % sur 10 questions ou plus) pour le débloquer';});
+  $$('#sf-lvl button').forEach(b=>{const n=+b.dataset.l,open=sfOpen(t,n);b.textContent=SF_LVN[n]+(open?'':' 🔒');b.title=open?'':t==='mix'?SF_LOCK_MIX:'Réussis le niveau précédent (90 % sur 10 questions ou plus) pour le débloquer';});
+  const shut=!sfOpen(t,lv);$('#sf-go').disabled=shut;$('#sf-lock').hidden=!shut;$('#sf-lock').textContent='🔒 '+(t==='mix'?SF_LOCK_MIX:'Réussis le niveau précédent (90 % sur 10 questions ou plus) pour débloquer ce niveau.');
   const key=`${t}:${sfDurSel()}:${t==='culture'?1:lv}`;$('#sf-rec').textContent=so.best[key]?`Record : ${so.best[key]}`:'Pas encore de record';
   $('#sf-lessons').innerHTML=[1,2,3].map(L=>`<h3 class="sf-lvh">${SF_LVN[L]}${L>ov.lv?' <span class="muted small">· conseillé après le niveau '+SF_LVN[L-1]+'</span>':''}</h3>`+SF_LES.filter(x=>x[4]===L).map(([id,title,txt])=>{const b=so.les[id],i=SF_LES.findIndex(x=>x[0]===id);
     return `<details class="sf-les" data-id="${id}"><summary><span>${i+1}. ${esc(title)}</span><span class="${b>=9?'ok':'muted'}">${b>=9?'✓ ':''}${b!=null?b+'/10':''}</span></summary>${txt.split('|').map(p=>`<p class="small">${p}</p>`).join('')}<div class="row"><button class="btn primary" data-les="${id}">S’exercer · 10 questions</button></div></details>`;}).join('')).join('');
@@ -2931,7 +2946,9 @@ const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 function fmtDate(k){const [y,m,d]=k.split('-').map(Number);const dt=new Date(y,m-1,d);return `${JOURS[dt.getDay()]} ${d} ${MOIS[m-1]}`;}
 function minutesOn(k){return S.seances.filter(s=>s.date===k).reduce((a,s)=>a+(+s.min||0),0);}
-function streak(){let d=new Date();if(!minutesOn(dkey(d)))d.setDate(d.getDate()-1);let n=0;while(minutesOn(dkey(d))>0){n++;d.setDate(d.getDate()-1);}return n;}
+// Jours d'affilée : une séance notée, ou au moins 60 s de solfège (leçons, chronos, quiz) ce jour-là. Les minutes de la semaine ne changent pas.
+function solfDays(){const by={};((S.solf&&S.solf.hist)||[]).forEach(h=>{const k=dkey(new Date(h[0]));by[k]=(by[k]||0)+h[2];});return new Set(Object.keys(by).filter(k=>by[k]>=60));}
+function streak(){const sd=solfDays(),on=k=>minutesOn(k)>0||sd.has(k);let d=new Date();if(!on(dkey(d)))d.setDate(d.getDate()-1);let n=0;while(on(dkey(d))){n++;d.setDate(d.getDate()-1);}return n;}
 function weekMinutes(){const d=new Date();const dow=(d.getDay()+6)%7;let t=0;for(let i=0;i<=dow;i++){const x=new Date();x.setDate(d.getDate()-i);t+=minutesOn(dkey(x));}return t;}
 
 /* ---------- Plan du jour (rotation de l’édition 1.3) ---------- */
