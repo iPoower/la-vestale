@@ -681,13 +681,14 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
   </div>
   <div class="card" id="ry-card">
     <div class="row between"><h2>Rythme</h2><span class="tag" id="ry-tag">Niveau 1</span></div>
-    <div class="seg" id="ry-lvl"><button data-l="1" class="on">1 · noires, blanches</button><button data-l="2">2 · + rondes, silences</button><button data-l="3">3 · + croches</button><button data-l="4">4 · + pointées</button></div>
+    <div class="seg" id="ry-lvl"><button data-l="1" class="on">1 · noires, blanches</button><button data-l="2">2 · + rondes, silences</button><button data-l="3">3 · + croches</button><button data-l="4">4 · + pointées</button><button data-l="5">5 · + doubles croches</button><button data-l="6">6 · + triolets</button><button data-l="7">7 · + syncopes, liaisons</button><button data-l="8">8 · 3/4 et 6/8</button></div>
+    <label class="toggle"><input type="checkbox" id="ry-two" autocomplete="off"> Sur 2 mesures</label>
     <p class="small muted" id="ry-help"></p>
     <svg class="ry-staff" id="ry-staff" viewBox="0 0 320 110" role="img" aria-label="Rythme à frapper"></svg>
     <div class="row"><button class="btn" id="ry-listen">Écouter</button><button class="btn primary" id="ry-go">À toi</button><button class="btn ghost" id="ry-new">Nouveau rythme</button></div>
     <button class="btn primary ry-tap" id="ry-tap" aria-label="Frapper le rythme">Frappe ici · ou barre d’espace</button>
     <div class="fb" id="ry-fb" aria-live="polite"></div>
-    <label class="field">Tempo : noire = <b id="ry-bpm-v">60</b><input type="range" id="ry-bpm" min="50" max="100" value="60"></label>
+    <label class="field"><span>Tempo : <span id="ry-unit">noire</span> = <b id="ry-bpm-v">60</b></span><input type="range" id="ry-bpm" min="50" max="100" value="60"></label>
     <div class="score">Réussites d’affilée <b id="ry-ok">0</b>/3 · au total <b id="ry-tot">0</b></div>
   </div>
   <div class="card">
@@ -1004,12 +1005,13 @@ function cleanData(d){d=isObj(d)?d:{};const rep={},st=isObj(d.stats)?d.stats:{},
   const items=(Array.isArray(q.items)?q.items.slice(0,ITEMS_MAX):[]).filter(isObj).map(x=>({id:str(x.id,40),t:str(x.t,240),done:!!x.done})).filter(x=>x.id&&x.t);
   const ss=boundSeances((Array.isArray(d.seances)?d.seances:[]).map(cleanSeance).filter(Boolean));
   return {seances:ss,rep,
-    stats:{lecture:cleanCounts(st.lecture,k=>/^(sol|fa):\d{1,2}$/.test(k)),oreille:cleanCounts(st.oreille,k=>Object.prototype.hasOwnProperty.call(EAR,k)),...(isObj(st.rythme)?{rythme:{lvl:intIn(st.rythme.lvl,1,4)||1,ok:intIn(st.rythme.ok,0,1e7)||0,ko:intIn(st.rythme.ko,0,1e7)||0}}:{}),
+    stats:{lecture:cleanCounts(st.lecture,k=>/^(sol|fa):\d{1,2}$/.test(k)),oreille:cleanCounts(st.oreille,k=>Object.prototype.hasOwnProperty.call(EAR,k)),...(isObj(st.rythme)?{rythme:{lvl:intIn(st.rythme.lvl,1,8)||1,ok:intIn(st.rythme.ok,0,1e7)||0,ko:intIn(st.rythme.ko,0,1e7)||0}}:{}),
       ...(isObj(st.noms)?{noms:{ok:intIn(st.noms.ok,0,1e7)||0,ko:intIn(st.noms.ko,0,1e7)||0,best:intIn(st.noms.best,0,1e6)||0}}:{}),
       ...(isObj(st.sprint)?{sprint:{n:intIn(st.sprint.n,0,1e6)||0,best:intIn(st.sprint.best,0,20)||0,sec:intIn(st.sprint.sec,0,36000)||0}}:{})},questions:{done,items},mine,coach:cleanCoach(d.coach),solf:cleanSolf(d.solf),prof:cleanProf(d.prof),ak:cleanAk(d.ak)};}
 // Solfège : les = meilleur score par leçon (sur 10), best = record par chrono (« type:minutes »), hist = [date, type, secondes, justes, erreurs],
 // w = points faibles (« type:clé » → poids).
 function cleanSolf(o){const out={les:{},best:{},hist:[],w:{},lv:{}};if(!isObj(o))return out;
+  {const ov=intIn(o.ov,1,4);if(ov)out.ov=ov;}   // niveau atteint avant la v75 (absent : calculé une fois)
   if(isObj(o.lv))Object.keys(o.lv).slice(0,20).forEach(k=>{const v=intIn(o.lv[k],1,3);if(/^[a-z]{2,12}$/.test(k)&&v)out.lv[k]=v;});
   if(isObj(o.les))Object.keys(o.les).slice(0,40).forEach(k=>{const v=intIn(o.les[k],0,10);if(/^[a-z]{2,12}$/.test(k)&&v!=null)out.les[k]=v;});
   if(isObj(o.best))Object.keys(o.best).slice(0,80).forEach(k=>{const v=intIn(o.best[k],0,9999);if(/^[a-z]{2,12}:[125](:[123])?$/.test(k)&&v!=null)out.best[k]=v;});
@@ -1311,57 +1313,107 @@ function playProg(){const id=progPiece();if(id)return playPiece(id);const a=ac()
   busEnd(bus,t-a.currentTime+.2,clearProg);}
 
 /* ---------- Rythme : lire, écouter, frapper ---------- */
-// Cellules par niveau (en temps, mesure à 4/4) ; 'r' = silence. Une cellule commence toujours sur un temps.
+// Durées en temps (noire = 1). Une cellule commence toujours sur un temps (en 6/8 : sur un temps de noire pointée).
+// Jetons : nombre = note ; 'rX' = silence de X temps ; 'T' = triolet de croches (3 × ⅓ de temps) ;
+// {tie:[a,b]} = deux figures liées : une seule note, une seule attaque.
 const RY_CELLS={1:[[1],[2]],2:[[1],[2],[4],['r1'],['r2']],3:[[1],[2],[4],['r1'],['r2'],[.5,.5]],4:[[1],[2],[4],['r1'],['r2'],[.5,.5],[1.5,.5]]};
+RY_CELLS[5]=[...RY_CELLS[4],[.25,.25,.25,.25],[.5,.25,.25]];
+RY_CELLS[6]=[...RY_CELLS[5],['T']];
+RY_CELLS[7]=[...RY_CELLS[6],[.5,1,.5],[.5,{tie:[.5,.5]},.5]];
+// Niveau 8 : 3/4 (pas de ronde ; blanche pointée = toute la mesure) et 6/8 (chaque cellule remplit un temps, ou toute la mesure).
+const RY_C34=[[1],[2],[3],['r1'],[.5,.5],[1.5,.5],[.25,.25,.25,.25],[.5,.25,.25]];
+const RY_C68=[[1.5],[1,.5],[.5,.5,.5],[.5,1],[3]];
+// Mesures : bar = durée de la mesure, pulse = durée d'un temps (en noires). 6/8 : deux temps d'une noire pointée.
+const RY_M={'4/4':{n:4,u:4,bar:4,pulse:1},'3/4':{n:3,u:4,bar:3,pulse:1},'2/4':{n:2,u:4,bar:2,pulse:1},'6/8':{n:6,u:8,bar:3,pulse:1.5}};
+const RY_T=12,ryTk=x=>Math.round(x*RY_T);   // calcul exact en douzièmes de noire (triolet de croches = 4)
 const RY_HELP={1:'Noires (1 temps) et blanches (2 temps).',2:'+ rondes (4 temps), soupirs (silence d’1 temps) et demi-pauses (silence de 2 temps) : on ne frappe pas les silences.',
-  3:'+ croches : deux croches = 1 temps, compte « 1 et ».',4:'+ noire pointée (1 temps et demi) suivie d’une croche : « 1 – et 2 ».'};
+  3:'+ croches : deux croches = 1 temps, compte « 1 et ».',4:'+ noire pointée (1 temps et demi) suivie d’une croche : « 1 – et 2 ».',
+  5:'+ doubles croches (¼ de temps) : quatre doubles = 1 temps ; une croche et deux doubles = 1 temps.',
+  6:'+ triolet de croches : trois croches égales dans un temps, marquées « 3 ».',
+  7:'+ syncope : une note attaquée sur la partie faible d’un temps et prolongée sur le temps suivant (croche – noire – croche). La même, écrite avec une liaison : deux croches liées font une seule note.',
+  8:'Mesures à 3/4 (trois temps ; la blanche pointée remplit la mesure) et à 6/8 (deux temps d’une noire pointée, trois croches par temps). En 6/8, le tempo est celui de la noire pointée.'};
+const RY_NEED={2:e=>e.r||e.d===4,3:e=>e.d===.5,4:e=>e.d===1.5,5:e=>e.d===.25,6:e=>e.t,7:e=>e.sy||e.tie};
 const RY_GOOD=.09,RY_OK=.18;
-const RY={lvl:1,ev:[],exp:[],taps:[],barStart:0,listening:false,run:0};
-function ryCellLen(c){return c.reduce((a,x)=>a+(typeof x==='string'?+x.slice(1):x),0);}
-function ryGen(lvl){const need={2:e=>e.r||e.d===4,3:e=>e.d===.5,4:e=>e.d===1.5}[lvl];
-  for(let k=0;k<200;k++){let left=4;const ev=[];while(left>0){const fit=RY_CELLS[lvl].filter(c=>ryCellLen(c)<=left);const c=fit[Math.floor(Math.random()*fit.length)];c.forEach(x=>ev.push(typeof x==='string'?{d:+x.slice(1),r:true}:{d:x,r:false}));left-=ryCellLen(c);}
-    if(ev.some(e=>!e.r)&&(!need||ev.some(need)))return ev;}
-  return [{d:1,r:false},{d:1,r:false},{d:2,r:false}];}
-function ryOnsets(ev){let t=0;return ev.map(e=>{const o=t;t+=e.d;return o;});}
-// Dessin : ligne de rythme, têtes, hampes, ligatures, points, silences, et le comptage sous chaque note.
-function ryDraw(marks){const ink='#2a221b',X=o=>48+o*64,Y=58;let h=`<text x="10" y="50" font-size="17" font-weight="700" fill="${ink}">4</text><text x="10" y="70" font-size="17" font-weight="700" fill="${ink}">4</text>`;
-  h+=`<line x1="30" x2="312" y1="${Y}" y2="${Y}" stroke="${ink}" stroke-width="1.4"/><line x1="312" x2="312" y1="${Y-22}" y2="${Y+22}" stroke="${ink}" stroke-width="2"/>`;
-  for(let b=0;b<4;b++)h+=`<text x="${X(b)-3}" y="104" font-size="11" fill="#8f7238">${b+1}</text>`;
-  const on=ryOnsets(RY.ev);
-  RY.ev.forEach((e,i)=>{const x=X(on[i]),col=marks&&marks[i]?marks[i]:ink;
-    if(on[i]%1)h+=`<text x="${x-6}" y="104" font-size="11" fill="#8f7238">et</text>`;
-    if(e.r){h+=e.d===1?`<path class="ry-r" d="M${x-3} ${Y-16} l7 8 l-6 6 l7 8 q-9 -3 -6 6" fill="none" stroke="${col}" stroke-width="2.4"/>`:`<rect class="ry-r" x="${x-8}" y="${Y-7}" width="16" height="7" fill="${col}"/>`;return;}
-    const hollow=e.d>=2,fill=hollow?'none':col;h+=`<ellipse class="ry-n" cx="${x}" cy="${Y}" rx="8" ry="6" transform="rotate(-20 ${x} ${Y})" fill="${fill}" stroke="${col}" stroke-width="2"/>`;
-    if(e.d!==4)h+=`<line x1="${x+7}" x2="${x+7}" y1="${Y-2}" y2="${Y-40}" stroke="${col}" stroke-width="1.8"/>`;
-    if(e.d===1.5)h+=`<circle cx="${x+15}" cy="${Y}" r="2.6" fill="${col}"/>`;
-    if(e.d===.5){const pair=RY.ev[i+1]&&RY.ev[i+1].d===.5&&!RY.ev[i+1].r&&on[i]%1===0,prev=RY.ev[i-1]&&RY.ev[i-1].d===.5&&!RY.ev[i-1].r&&on[i]%1!==0;
-      if(pair)h+=`<rect x="${x+6}" y="${Y-41}" width="${32+2}" height="5" fill="${col}"/>`;
-      else if(!prev)h+=`<path d="M${x+7} ${Y-40} q10 8 6 22" fill="none" stroke="${col}" stroke-width="2"/>`;}});
-  $('#ry-staff').innerHTML=h;}
-function ryNew(){ryStop();RY.ev=ryGen(RY.lvl);RY.exp=ryOnsets(RY.ev).filter((o,i)=>!RY.ev[i].r);RY.taps=[];$('#ry-fb').textContent='';$('#ry-fb').className='fb';ryDraw();}
+const RY={lvl:1,m:'4/4',nb:1,ev:[],exp:[],taps:[],barStart:0,listening:false,run:0};
+function ryCellEv(c){const ev=[];c.forEach(x=>{if(x==='T')for(let i=0;i<3;i++)ev.push({d:1/3,r:false,t:1});
+    else if(typeof x==='string')ev.push({d:+x.slice(1),r:true});else if(isObj(x))ev.push({d:x.tie[0]+x.tie[1],r:false,tie:x.tie.slice()});else ev.push({d:x,r:false});});
+  if(c.length===3&&c[0]===.5&&c[1]===1&&c[2]===.5)ev[1].sy=1;   // croche – noire – croche : la noire est la syncope
+  return ev;}
+function ryCellLen(c){return ryCellEv(c).reduce((a,e)=>a+ryTk(e.d),0)/RY_T;}
+function ryPool(lvl,m){return m==='3/4'?RY_C34:m==='6/8'?RY_C68:RY_CELLS[Math.max(1,Math.min(7,m==='2/4'?5:lvl))];}
+// Remplit une durée (en temps) avec des cellules qui commencent chacune sur un temps de la mesure.
+function ryFill(pool,len,pulse){const out=[];let left=ryTk(len);const P=ryTk(pulse);
+  while(left>0){const fit=pool.filter(c=>{const L=ryTk(ryCellLen(c));return L<=left&&L%P===0;});if(!fit.length)return null;
+    const c=fit[Math.floor(Math.random()*fit.length)];out.push(...ryCellEv(c));left-=ryTk(ryCellLen(c));}
+  return out;}
+// Une mesure ; en 4/4, la nouveauté du niveau est toujours présente.
+function ryGen(lvl,m='4/4'){const M=RY_M[m],pool=ryPool(lvl,m),need=m==='4/4'?RY_NEED[lvl]:null;
+  for(let k=0;k<200;k++){const ev=ryFill(pool,M.bar,M.pulse);if(ev&&ev.some(e=>!e.r)&&(!need||ev.some(need)))return ev;}
+  return m==='6/8'?[{d:1.5,r:false},{d:1.5,r:false}]:m==='3/4'?[{d:1,r:false},{d:2,r:false}]:m==='2/4'?[{d:1,r:false},{d:1,r:false}]:[{d:1,r:false},{d:1,r:false},{d:2,r:false}];}
+function ryOnsets(ev){let t=0;return ev.map(e=>{const o=t/RY_T;t+=ryTk(e.d);return o;});}
+const ryTotal=ev=>ev.reduce((a,e)=>a+ryTk(e.d),0)/RY_T;
+// Figures dessinées : une par note ou silence, deux pour une note liée (b = mesure, o = position dans la mesure, en temps).
+function ryFigs(ev,m){const bar=ryTk(RY_M[m].bar),out=[];let t=0;
+  ev.forEach((e,i)=>{(e.tie||[e.d]).forEach((d,j)=>{out.push({i,b:Math.floor(t/bar),o:(t%bar)/RY_T,d,r:e.r,trip:!!e.t,tieNext:!!e.tie&&j===0});t+=ryTk(d);});});
+  return out;}
+// Dessin : une ligne de rythme par mesure, têtes, hampes, crochets ou ligatures (par temps), points, silences, liaisons, triolets, comptage.
+function ryDrawSvg(ev,m,o={}){const ink='#2a221b',M=RY_M[m],sc=256/M.bar,X=x=>48+x*sc,figs=ryFigs(ev,m),nb=Math.max(o.bars||1,1+Math.max(-1,...figs.map(f=>f.b)));
+  const comp=M.pulse!==1;let h='';
+  for(let b=0;b<nb;b++){const Y=58+b*110;
+    if(o.sig!==false&&b===0)h+=`<text class="ry-sig" x="10" y="${Y-8}" font-size="17" font-weight="700" fill="${ink}">${M.n}</text><text class="ry-sig" x="10" y="${Y+12}" font-size="17" font-weight="700" fill="${ink}">${M.u}</text>`;
+    h+=`<line x1="30" x2="312" y1="${Y}" y2="${Y}" stroke="${ink}" stroke-width="1.4"/><line x1="312" x2="312" y1="${Y-22}" y2="${Y+22}" stroke="${ink}" stroke-width="2"/>`;
+    if(o.sig===false||o.count===false){}   // « Quelle mesure ? », « combien de croches ? » : pas de comptage, qui donnerait la réponse
+    else if(comp)for(let k=0;k<M.bar*2;k++)h+=`<text x="${X(k/2)-3}" y="${Y+46}" font-size="11" fill="#8f7238"${k%3?'':' font-weight="700"'}>${k+1}</text>`;
+    else for(let p=0;p<M.bar;p++)h+=`<text x="${X(p)-3}" y="${Y+46}" font-size="11" fill="#8f7238">${p+1}</text>`;}
+  // Groupes ligaturés : notes de moins d'un temps, consécutives, dans le même temps.
+  const beam=f=>!f.r&&f.d<1,key=f=>f.b+':'+Math.floor(ryTk(f.o)/ryTk(M.pulse)),groups=[];
+  figs.forEach((f,i)=>{const g=groups[groups.length-1];if(beam(f)&&g&&key(figs[g[g.length-1]])===key(f)&&g[g.length-1]===i-1)g.push(i);else if(beam(f))groups.push([i]);});
+  const inBeam=new Set();groups.filter(g=>g.length>1).forEach(g=>g.forEach(i=>inBeam.add(i)));
+  figs.forEach((f,i)=>{const x=X(f.o),Y=58+f.b*110,col=o.marks&&o.marks[f.i]?o.marks[f.i]:ink;
+    if(o.sig!==false&&o.count!==false&&!comp&&Math.abs(f.o%1-.5)<1e-6)h+=`<text x="${x-6}" y="${Y+46}" font-size="11" fill="#8f7238">et</text>`;
+    if(f.r){h+=f.d===1?`<path class="ry-r" d="M${x-3} ${Y-16} l7 8 l-6 6 l7 8 q-9 -3 -6 6" fill="none" stroke="${col}" stroke-width="2.4"/>`:`<rect class="ry-r" x="${x-8}" y="${Y-7}" width="16" height="7" fill="${col}"/>`;return;}
+    const hollow=f.d>=2;h+=`<ellipse class="ry-n" data-o="${+f.o.toFixed(4)}" data-d="${+f.d.toFixed(4)}" data-b="${f.b}" cx="${x}" cy="${Y}" rx="8" ry="6" transform="rotate(-20 ${x} ${Y})" fill="${hollow?'none':col}" stroke="${col}" stroke-width="2"/>`;
+    if(f.d!==4)h+=`<line x1="${x+7}" x2="${x+7}" y1="${Y-2}" y2="${Y-40}" stroke="${col}" stroke-width="1.8"/>`;
+    if(f.d===1.5||f.d===3)h+=`<circle class="ry-dot" cx="${x+15}" cy="${Y}" r="2.6" fill="${col}"/>`;
+    if(f.d<1&&!inBeam.has(i)){const n=f.d<=.25?2:1;for(let k=0;k<n;k++)h+=`<path class="ry-fl" d="M${x+7} ${Y-40+k*8} q10 8 6 22" fill="none" stroke="${col}" stroke-width="2"/>`;}
+    if(f.tieNext&&figs[i+1]){const x2=X(figs[i+1].o);h+=`<path class="ry-tie" d="M${x+4} ${Y+9} Q${(x+x2)/2} ${Y+22} ${x2-4} ${Y+9}" fill="none" stroke="${col}" stroke-width="1.8"/>`;}});
+  groups.filter(g=>g.length>1).forEach(g=>{const f0=figs[g[0]],f1=figs[g[g.length-1]],Y=58+f0.b*110,x0=X(f0.o)+7,x1=X(f1.o)+7,col=o.marks&&o.marks[f0.i]?o.marks[f0.i]:ink;
+    h+=`<rect class="ry-bm" x="${x0-1}" y="${Y-41}" width="${x1-x0+2}" height="5" fill="${col}"/>`;
+    // 2e ligature : sur les doubles croches qui se suivent
+    let run=[];const flush=()=>{if(run.length>1){const a=X(figs[run[0]].o)+7,z=X(figs[run[run.length-1]].o)+7;h+=`<rect class="ry-bm2" x="${a-1}" y="${Y-33}" width="${z-a+2}" height="4" fill="${col}"/>`;}run=[];};
+    g.forEach(i=>{if(figs[i].d<=.25)run.push(i);else flush();});flush();
+    if(g.every(i=>figs[i].trip))h+=`<text class="ry-3" x="${(x0+x1)/2-4}" y="${Y-46}" font-size="13" font-style="italic" font-weight="700" fill="${col}">3</text>`;});
+  return h;}
+function ryBarsOf(ev,m){return Math.max(1,Math.round(ryTotal(ev)/RY_M[m].bar));}
+function ryDraw(marks){const svg=$('#ry-staff'),nb=ryBarsOf(RY.ev,RY.m);svg.setAttribute('viewBox',`0 0 320 ${110*nb}`);svg.innerHTML=ryDrawSvg(RY.ev,RY.m,{marks});}
+function ryNew(){ryStop();RY.m=RY.lvl>=8?(Math.random()<.5?'3/4':'6/8'):'4/4';RY.ev=[];for(let b=0;b<RY.nb;b++)RY.ev.push(...ryGen(RY.lvl,RY.m));
+  RY.exp=ryOnsets(RY.ev).filter((o,i)=>!RY.ev[i].r);RY.taps=[];$('#ry-fb').textContent='';$('#ry-fb').className='fb';$('#ry-unit').textContent=RY.m==='6/8'?'noire pointée':'noire';ryDraw();}
 function ryStats(){return S.stats.rythme=S.stats.rythme||{lvl:1,ok:0,ko:0};}
 function ryRender(){$('#ry-tag').textContent='Niveau '+RY.lvl;$('#ry-help').textContent=RY_HELP[RY.lvl]+' Écoute, puis « À toi » : frappe en même temps que le clic, après une mesure de décompte.';
   $$('#ry-lvl button').forEach(b=>b.classList.toggle('on',+b.dataset.l===RY.lvl));$('#ry-ok').textContent=RY.run;$('#ry-tot').textContent=(S.stats.rythme&&S.stats.rythme.ok)||0;}
 function rySetLvl(l){RY.lvl=l;RY.run=0;ryStats().lvl=l;saveStats();ryRender();ryNew();}
 function ryStop(){RY.listening=false;stopBus();}
-// Joue (clics + rythme) ; avec listen=true, les notes ne sont pas jouées : c'est toi qui frappes.
-function ryPlay(listen){const a=ac();if(!a)return;const bus=newBus(()=>{RY.listening=false;});const spb=60/+$('#ry-bpm').value;const s0=a.currentTime+.15;
-  for(let k=0;k<8;k++)click(s0+k*spb,k%4===0?'acc':'beat',bus);
-  RY.barStart=s0+4*spb;RY.taps=[];
-  if(!listen)ryOnsets(RY.ev).forEach((o,i)=>{const e=RY.ev[i];if(!e.r)playNote(72,RY.barStart+o*spb,e.d*spb*.85,.7,bus);});
-  RY.listening=!!listen;$('#ry-fb').className='fb';$('#ry-fb').textContent=listen?'Décompte : 1, 2, 3, 4… puis frappe !':'Écoute le rythme après le décompte.';
-  busEnd(bus,RY.barStart+4*spb+RY_OK-a.currentTime,()=>{if(listen&&RY.listening){RY.listening=false;ryJudgeNow(spb);}else if(!listen)$('#ry-fb').textContent='À toi : appuie sur « À toi ».';});}
+// Secondes par noire ; en 6/8, le curseur règle la noire pointée (un temps).
+function rySpq(){const v=+$('#ry-bpm').value;return RY.m==='6/8'?60/v/1.5:60/v;}
+// Joue (clics + rythme) ; avec listen=true, les notes ne sont pas jouées : c'est toi qui frappes. Une mesure de décompte, puis le rythme.
+function ryPlay(listen){const a=ac();if(!a)return;const bus=newBus(()=>{RY.listening=false;});const M=RY_M[RY.m],spq=rySpq(),sp=M.pulse*spq,per=Math.round(M.bar/M.pulse),tot=ryTotal(RY.ev),s0=a.currentTime+.15;
+  const nk=per+Math.round(tot/M.pulse);for(let k=0;k<nk;k++)click(s0+k*sp,k%per===0?'acc':'beat',bus);
+  RY.barStart=s0+per*sp;RY.taps=[];
+  if(!listen)ryOnsets(RY.ev).forEach((o,i)=>{const e=RY.ev[i];if(!e.r)playNote(72,RY.barStart+o*spq,e.d*spq*.85,.7,bus);});
+  RY.listening=!!listen;$('#ry-fb').className='fb';$('#ry-fb').textContent=listen?`Décompte : ${Array.from({length:per},(_,i)=>i+1).join(', ')}… puis frappe !`:'Écoute le rythme après le décompte.';
+  busEnd(bus,RY.barStart+tot*spq+RY_OK-a.currentTime,()=>{if(listen&&RY.listening){RY.listening=false;ryJudgeNow(spq);}else if(!listen)$('#ry-fb').textContent='À toi : appuie sur « À toi ».';});}
 function ryTap(){if(!RY.listening||!AC)return;const lat=Math.min(.05,(AC.outputLatency||0)+(AC.baseLatency||0));RY.taps.push(AC.currentTime-lat-RY.barStart);
   const b=$('#ry-tap');b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),90);}
 // Compare chaque attaque attendue à la frappe la plus proche (en secondes) ; frappes en trop comptées.
-function ryJudge(exp,taps,spb){const used=new Set();const res=exp.map(o=>{const t=o*spb;let best=-1,bd=1e9;taps.forEach((x,i)=>{if(used.has(i))return;const d=x-t;if(Math.abs(d)<Math.abs(bd)){bd=d;best=i;}});
-    if(best>=0&&Math.abs(bd)<=RY_OK){used.add(best);return {dt:bd,v:Math.abs(bd)<=RY_GOOD?'ok':bd<0?'tôt':'tard'};}return {dt:null,v:'manqué'};});
+function ryTol(exp,spb){let g=1e9;for(let i=1;i<exp.length;i++)g=Math.min(g,(exp[i]-exp[i-1])*spb);return Math.min(RY_OK,.45*g);}
+function ryJudge(exp,taps,spb){const used=new Set(),tol=ryTol(exp,spb),good=Math.min(RY_GOOD,tol);const res=exp.map(o=>{const t=o*spb;let best=-1,bd=1e9;taps.forEach((x,i)=>{if(used.has(i))return;const d=x-t;if(Math.abs(d)<Math.abs(bd)){bd=d;best=i;}});
+    if(best>=0&&Math.abs(bd)<=tol){used.add(best);return {dt:bd,v:Math.abs(bd)<=good?'ok':bd<0?'tôt':'tard'};}return {dt:null,v:'manqué'};});
   return {res,extra:taps.length-used.size,success:res.every(r=>r.v!=='manqué')&&taps.length===used.size};}
 function ryJudgeNow(spb){const j=ryJudge(RY.exp,RY.taps,spb);const st=ryStats();let k=0;
   const col={ok:'#3f7a2e','tôt':'#c7782b','tard':'#c7782b','manqué':'#b4432c'};const marks=RY.ev.map(e=>e.r?null:col[j.res[k++].v]);ryDraw(marks);
   const n={ok:0,'tôt':0,'tard':0,'manqué':0};j.res.forEach(r=>n[r.v]++);
   let msg=`${n.ok} à l’heure`+(n['tôt']?`, ${n['tôt']} en avance`:'')+(n.tard?`, ${n.tard} en retard`:'')+(n['manqué']?`, ${n['manqué']} oubliée(s)`:'')+(j.extra?`, ${j.extra} frappe(s) en trop (un silence ?)`:'')+'.';
-  if(j.success){RY.run++;st.ok++;msg='Réussi : '+msg+(RY.run>=3?(RY.lvl<4?` Trois réussites : passe au niveau ${RY.lvl+1}.`:' Trois réussites au niveau le plus haut : monte le tempo.'):' Encore '+(3-RY.run)+' pour valider.');}
+  if(j.success){RY.run++;st.ok++;msg='Réussi : '+msg+(RY.run>=3?(RY.lvl<8?` Trois réussites : passe au niveau ${RY.lvl+1}.`:' Trois réussites au niveau le plus haut : monte le tempo.'):' Encore '+(3-RY.run)+' pour valider.');}
   else{RY.run=0;st.ko++;msg='À reprendre : '+msg;}
   saveStats();$('#ry-fb').className='fb '+(j.success?'ok':'ko');$('#ry-fb').textContent=msg;ryRender();}
 
@@ -2215,7 +2267,7 @@ function renderCoach(){const el=$('#co-tips');if(!el||!WORK[WK.id])return;const 
   el.innerHTML=h;}
 
 /* ---------- Solfège : niveaux, parcours, chrono, culture musicale, points faibles ---------- */
-const SF_TYPES=[['sol','Clé de sol'],['fa','Clé de fa'],['durees','Durées'],['tons','Tons, demi-tons'],['alt','Altérations'],['armure','Tonalités'],['interv','Intervalles'],['accords','Accords'],['termes','Termes'],['mix','Mélange'],['culture','Culture']];
+const SF_TYPES=[['sol','Clé de sol'],['fa','Clé de fa'],['durees','Durées'],['mesures','Mesures'],['tons','Tons, demi-tons'],['alt','Altérations'],['armure','Tonalités'],['interv','Intervalles'],['accords','Accords'],['termes','Termes'],['mix','Mélange'],['culture','Culture']];
 const SF_BASE=SF_TYPES.map(x=>x[0]).filter(t=>t!=='mix'&&t!=='culture');
 const SF_LVN=['','Débutant','Intermédiaire','Avancé'];
 // Parcours : [id, titre, leçon (paragraphes séparés par |), thèmes, niveau]
@@ -2223,8 +2275,10 @@ const SF_LES=[
   ['sol','La clé de sol','La clé de sol s’enroule autour de la 2e ligne : c’est Sol4 (ton repère, le pouce droit dans À la claire fontaine).|Lignes de bas en haut : <b>Mi Sol Si Ré Fa</b>. Interlignes : <b>Fa La Do Mi</b>.|Le Do central (Do4) est sur une petite ligne sous la portée. Une note sur une ligne, la suivante dans l’interligne au-dessus : on lit par marches.',['sol'],1],
   ['fa','La clé de fa','Les deux points de la clé de fa entourent la 4e ligne : c’est Fa3. La main gauche lit surtout ici.|Lignes de bas en haut : <b>Sol Si Ré Fa La</b>. Interlignes : <b>La Do Mi Sol</b>.|Le Do central (Do4) est sur une petite ligne au-dessus de la portée : le même Do que sous la clé de sol.',['fa'],1],
   ['durees','Durées et silences','Avec la noire = 1 temps : <b>ronde</b> 4, <b>blanche</b> 2, <b>noire</b> 1, <b>croche</b> ½, <b>double croche</b> ¼.|Le <b>point</b> ajoute la moitié de la valeur : blanche pointée = 3, noire pointée = 1 ½.|Les silences : <b>pause</b> 4 (accrochée sous la 4e ligne), <b>demi-pause</b> 2 (posée sur la 3e), <b>soupir</b> 1, <b>demi-soupir</b> ½, <b>quart de soupir</b> ¼.',['durees'],1],
+  ['mesures','Les mesures','La <b>mesure</b> découpe la musique en parts de même durée, séparées par des <b>barres de mesure</b>.|Le <b>chiffrage</b> d’une mesure simple : le chiffre du haut donne le <b>nombre de temps</b>, celui du bas l’<b>unité de temps</b> (4 = la noire). <b>2/4</b> : deux noires par mesure ; <b>3/4</b> : trois ; <b>4/4</b> : quatre.|Le <b>temps fort</b> est le premier, juste après la barre de mesure. 2/4 : fort, faible. 3/4 : fort, faible, faible. 4/4 : fort, faible, mi-fort, faible : le 3e temps est un appui moins marqué que le 1er.',['mesures'],1],
   ['tons','Tons et demi-tons','Le <b>demi-ton</b> est le plus petit écart du piano : deux touches voisines, sans touche entre elles.|Le <b>ton</b> = deux demi-tons : une touche entre les deux.|Entre les notes blanches, deux demi-tons seulement : <b>Mi–Fa</b> et <b>Si–Do</b>. La gamme majeure : ton, ton, demi-ton, ton, ton, ton, demi-ton.',['tons'],1],
   ['termes','Tempo et nuances','Tempo : <b>Largo</b> très lent, <b>Adagio</b> lent, <b>Andante</b> allant, <b>Moderato</b>, <b>Allegro</b> rapide, <b>Presto</b> très rapide.|Nuances : <b>pp</b> très doux, <b>p</b> doux, <b>mf</b> moyennement fort, <b>f</b> fort, <b>ff</b> très fort ; <b>crescendo</b> de plus en plus fort.',['termes'],1],
+  ['composees','Mesures composées : le 6/8','Dans une mesure <b>composée</b>, chaque temps se divise en <b>trois</b>. En 6/8, le chiffre du bas, 8, désigne la <b>croche</b>, qui vaut un tiers de temps.|<b>6/8</b> : six croches, donc <b>deux temps</b>, chacun d’une <b>noire pointée</b> (trois croches). La blanche pointée remplit toute la mesure.|Les croches se groupent par <b>trois</b> (un temps) ; en 3/4, par deux. Même durée totale, autre pulsation : deux temps en 6/8, trois en 3/4.',['compos'],2],
   ['alt','Altérations','Le <b>dièse ♯</b> hausse d’un demi-ton, le <b>bémol ♭</b> baisse d’un demi-ton, le <b>bécarre ♮</b> annule.|L’<b>armure</b> (les ♯ ou ♭ après la clé) vaut pour toute la partition, à toutes les octaves.|Une altération écrite devant une note vaut jusqu’à la barre de mesure, pour cette note-là.',['alt'],2],
   ['armure','Tonalités et armures','Ordre des dièses : <b>Fa Do Sol Ré La Mi Si</b>. Ordre des bémols : l’inverse, <b>Si Mi La Ré Sol Do Fa</b>.|Avec des dièses : le dernier dièse + un demi-ton = la tonalité majeure (Fa♯ → Sol majeur).|Avec des bémols : l’avant-dernier bémol est la tonalité (Si♭ Mi♭ → Si♭ majeur) ; un seul bémol : Fa majeur.|La <b>relative mineure</b> a la même armure, une tierce mineure plus bas (Do majeur → La mineur).',['armure'],2],
   ['interv','Intervalles','Un intervalle se compte en notes, les deux bouts compris : Do–Mi = Do, Ré, Mi = 3 → <b>tierce</b>.|2 seconde, 3 tierce, 4 quarte, 5 quinte, 6 sixte, 7 septième, 8 octave.|Sur la portée : ligne → ligne voisine = tierce ; ligne → interligne voisin = seconde.',['interv'],2],
@@ -2290,6 +2344,8 @@ const SF_GEN={
     if(Math.random()<.5){const names=ok.filter(x=>x[2]===rest).map(x=>x[1]);const ch=sfChoices(name,names);return {k:c.k,q:'Comment s’appelle cette figure ?',draw:{clef:'sol',fig:{v,rest}},choices:ch,ans:ch.indexOf(name),ex:`${name[0].toUpperCase()+name.slice(1)} : ${sfFrac(v)} temps (noire = 1).`};}
     const vals=[...new Set(ok.map(x=>sfFrac(x[0])))];const ch=sfChoices(sfFrac(v),vals);
     return {k:c.k,q:'Combien de temps dure-t-elle (noire = 1) ?',draw:{clef:'sol',fig:{v,rest}},choices:ch,ans:ch.indexOf(sfFrac(v)),ex:`C’est ${/^[aeiouh]/.test(name)?'l’':'une '}${name} : ${sfFrac(v)} temps.`};},
+  mesures:lv=>sfBoost('mesures',()=>{if(lv>=2&&Math.random()<.35){const q=sfComQ();q.k='z'+q.k;return q;}return sfMesQ();}),
+  compos:lv=>sfBoost('compos',()=>sfComQ()),
   tons:lv=>sfBoost('tons',()=>sfTonsQ(lv)),
   alt:lv=>sfBoost('alt',()=>sfAltQ(lv)),
   armure:lv=>{const mx=[2,4,7][lv-1],c=sfPick('armure',[...Array.from({length:mx+1},(_,n)=>({k:n+'s',n,a:'♯'})),...Array.from({length:mx},(_,n)=>({k:(n+1)+'b',n:n+1,a:'♭'}))]);
@@ -2309,6 +2365,42 @@ const SF_GEN={
     return {k:c.k,q:`« ${w} » veut dire…`,big:true,choices:ch,ans:ch.indexOf(m),ex:`${w} : ${m}.`};},
   culture:(lv,chap)=>{const all=[];SF_CULT.forEach(([id,,,qs])=>{if(!chap||chap===id)qs.forEach((q,i)=>all.push({k:id+'.'+i,q}));});const c=sfPick('culture',all),[q,right,...wrong]=c.q,ch=sfChoices(right,wrong);
     return {k:c.k,q,choices:ch,ans:ch.indexOf(right),ex:right+'.',txt:true};}};
+// Mesures : questions générées. Les mesures dessinées viennent du moteur de la carte Rythme (durées exactes en douzièmes de noire).
+const SF_FIG={4:'une ronde',3:'une blanche pointée',2:'une blanche',1.5:'une noire pointée',1:'une noire',.5:'une croche'};
+const sfRy=(m,ev,o={})=>({rhythm:{m,ev,...o}});
+// La suite de durées peut-elle s'écrire dans cette mesure, avec ses cellules ? (pour qu'une question « Quelle mesure ? » n'ait qu'une réponse)
+function ryFits(ev,m){const P=ryTk(RY_M[m].pulse),pool=ryPool(5,m).map(c=>ryCellEv(c).map(e=>(e.r?'r':'')+ryTk(e.d)).join(',')),seq=ev.map(e=>(e.r?'r':'')+ryTk(e.d));
+  const go=i=>{if(i===seq.length)return true;return pool.some(c=>{const cs=c.split(',');return cs.every((x,k)=>seq[i+k]===x)&&go(i+cs.length);});};return ryTotal(ev)%RY_M[m].bar===0&&go(0);}
+function sfMesQ(){const ms=['2/4','3/4','4/4'],m=ms[sfRand(3)],M=RY_M[m],kind=['temps','unite','fort','quelle','complete'][sfRand(5)];
+  if(kind==='temps'){const ch=sfChoices(String(M.n),['2','3','4','6']);
+    return {k:'temps'+M.n,q:`Combien de temps dans une mesure à ${m} ?`,draw:sfRy(m,ryGen(5,m),{count:false}),choices:ch,ans:ch.indexOf(String(M.n)),ex:`${m} : le chiffre du haut, ${M.n}, donne le nombre de temps.`};}
+  if(kind==='unite'){const top=Math.random()<.5,right=top?`${M.n} temps par mesure`:'La noire vaut un temps',ch=sfChoices(right,top?[`${M.n} noires par temps`,'La noire vaut un temps',`${M.n} mesures`]:[`${M.n} temps par mesure`,'La croche vaut un temps','La blanche vaut un temps']);
+    return {k:top?'haut':'bas',q:`Dans le chiffrage ${m}, que veut dire le chiffre du ${top?'haut':'bas'} ?`,choices:ch,ans:ch.indexOf(right),ex:top?`Le chiffre du haut donne le nombre de temps : ${M.n}.`:'Le chiffre du bas donne l’unité de temps : 4 = la noire.',txt:true};}
+  if(kind==='fort'){if(m==='4/4'&&Math.random()<.5){const ch=sfChoices('Le 3e',['Le 2e','Le 4e','Aucun']);return {k:'appui4',q:'En 4/4, quel temps est mi-fort ?',choices:ch,ans:ch.indexOf('Le 3e'),ex:'En 4/4 : fort, faible, mi-fort, faible.',txt:true};}
+    const ch=sfChoices('Le 1er',M.n===2?['Le 2e','Les deux','Aucun']:['Le 2e','Le dernier','Aucun']);return {k:'fort'+M.n,q:`Quel est le temps fort d’une mesure à ${m} ?`,draw:sfRy(m,ryGen(5,m)),choices:ch,ans:ch.indexOf('Le 1er'),ex:'Le temps fort est le premier, juste après la barre de mesure.',txt:true};}
+  if(kind==='quelle'){const ch=sfChoices(m,ms);return {k:'quelle'+M.n,q:'Quelle est la mesure ? Compte les temps.',draw:sfRy(m,ryGen(5,m),{sig:false}),choices:ch,ans:ch.indexOf(m),ex:`${M.n} temps : ${m}.`};}
+  // compléter : il manque la fin de la mesure, une seule figure
+  const vs=[1,2,3,4].filter(v=>v<=M.bar&&(v!==3||m==='3/4')&&(v!==4||m==='4/4')),v=vs[sfRand(vs.length)],pre=v===M.bar?[]:ryFill(ryPool(5,m),M.bar-v,1)||[{d:M.bar-v,r:false}];
+  const right=SF_FIG[v],ch=sfChoices(right,[SF_FIG[1],SF_FIG[2],SF_FIG[.5],SF_FIG[3],SF_FIG[4]].filter(x=>x!==right));
+  return {k:'comp'+M.n+'v'+v,q:`Que manque-t-il pour compléter cette mesure à ${m} ?`,draw:sfRy(m,pre,{bars:1}),choices:ch,ans:ch.indexOf(right),ex:v===M.bar?`${m} = ${M.n} temps : la mesure est vide, il faut ${right}.`:`${m} = ${M.n} temps ; il y en a ${M.bar-v}, il manque ${v} temps : ${right}.`,txt:true};}
+// Au moins deux notes brèves ligaturées dans un même temps : c'est le groupement qui montre la mesure.
+// Un groupe de n croches dans un même temps (6/8 : n = 3 ; 3/4 : n = 2).
+function sfHasGroup(ev,m,n){const P=ryTk(RY_M[m].pulse);let t=0,g=-1,k=0;for(const e of ev){const d=ryTk(e.d),pg=Math.floor(t/P);
+    if(!e.r&&d===6){if(pg===g)k++;else{g=pg;k=1;}if(k>=n)return true;}else g=-1;t+=d;}return false;}
+function ryHasBeam(ev,m){const P=ryTk(RY_M[m].pulse);let t=0,g=-1,n=0;
+  for(const e of ev){const d=ryTk(e.d),pg=Math.floor(t/P);if(!e.r&&d<12){if(pg===g)n++;else{g=pg;n=1;}if(n>=2)return true;}else g=-1;t+=d;}return false;}
+function sfComQ(){const kind=['cro','tps','unit','div','quelle','complete'][sfRand(6)];
+  const T=(k,q,right,pool,ex,draw)=>{const ch=sfChoices(right,pool);return {k,q,choices:ch,ans:ch.indexOf(right),ex,txt:true,...(draw?{draw}:{})};};
+  if(kind==='cro')return T('cro','Combien de croches dans une mesure à 6/8 ?','6',['2','3','6','8'],'6/8 : six croches.',sfRy('6/8',ryGen(8,'6/8'),{count:false}));
+  if(kind==='tps')return T('tps','Combien de temps dans une mesure à 6/8 ?','2',['2','3','6','8'],'6/8 : deux temps, chacun d’une noire pointée (trois croches).',sfRy('6/8',ryGen(8,'6/8'),{count:false}));
+  if(kind==='unit')return T('unit','En 6/8, quelle figure dure un temps ?','La noire pointée',['La noire','La croche','La blanche'],'En 6/8, un temps = une noire pointée = trois croches.');
+  if(kind==='div')return T('div','En 6/8, en combien de croches se divise un temps ?','3',['2','3','4','6'],'Un temps composé se divise en trois : trois croches.');
+  if(kind==='quelle'){const m=Math.random()<.5?'6/8':'3/4',P=m==='6/8'?[[.5,.5,.5],[1.5],[1,.5],[.5,1]]:[[.5,.5],[1],[2],[1.5,.5]],G=m==='6/8'?[.5,.5,.5]:[.5,.5];
+    let ev;for(let g=0;g<200;g++){ev=ryFill(P,3,RY_M[m].pulse);if(ev&&sfHasGroup(ev,m,G.length))break;}
+    if(!ev||!sfHasGroup(ev,m,G.length))ev=m==='6/8'?ryCellEv([.5,.5,.5]).concat(ryCellEv([1.5])):ryCellEv([.5,.5]).concat(ryCellEv([2]));
+    return T('q'+m[0],'6/8 ou 3/4 ? Regarde comment les croches sont groupées.',m,['6/8','3/4'],m==='6/8'?'Croches groupées par trois : deux temps de noire pointée, 6/8.':'Croches groupées par deux : trois temps de noire, 3/4.',sfRy(m,ev,{sig:false}));}
+  const pre=ryCellEv(RY_C68.filter(c=>ryCellLen(c)===1.5)[sfRand(4)]);
+  return T('comp','Que manque-t-il pour compléter cette mesure à 6/8 ?','une noire pointée',['une noire','une blanche','une croche'],'6/8 = deux temps de noire pointée ; il en manque un : une noire pointée.',sfRy('6/8',pre,{bars:1}));}
 function sfTonsQ(lv){const A=lv===1?['']:['','','♯','♭'];let r;for(let g=0;g<60&&!r;g++){const d=28+sfRand(7)+sfRand(2)*7,l=d%7,a1=A[sfRand(A.length)],a2=A[sfRand(A.length)],s=sfMidi(d+1,a2)-sfMidi(d,a1);
       if(s===1||s===2)r={d,l,a1,a2,s,k:sfL(l,a1)+'-'+sfL(l+1,a2)};}
     return {k:r.k,q:'Ton ou demi-ton ?',draw:{clef:'sol',notes:[{d:r.d,a:r.a1},{d:r.d+1,a:r.a2}]},choices:['Ton','Demi-ton'],ans:r.s===2?0:1,play:[sfMidi(r.d,r.a1),sfMidi(r.d+1,r.a2)],
@@ -2334,7 +2426,9 @@ function sfNoteQ(type,bot,[lo,hi]){const c=sfPick(type,Array.from({length:hi-lo+
   const pos=p>=0&&p<=8?(p%2===0?`${ord(p/2+1,1)} ligne`:`${ord((p+1)/2)} interligne`):p<0?(p%2===0?`${ord(led,1)} ligne supplémentaire en dessous`:led?`sous la ${ord(led,1)} ligne supplémentaire`:'juste sous la portée'):(p%2===0?`${ord(led,1)} ligne supplémentaire au-dessus`:led?`au-dessus de la ${ord(led,1)} ligne supplémentaire`:'juste au-dessus de la portée');
   return {k:c.k,q:'Quelle est cette note ?',draw:{clef:type,notes:[{d:c.d}]},choices:ch,ans:l,play:[m],ex:`${letterName(l)}${Math.floor(m/12)-1} : ${pos}.`};}
 // Portée de l'exercice : clé, armure, notes (successives ou ensemble), figure de durée.
-function sfDraw(o,state){const svg=$('#sf-staff'),ink='#2a221b',bot=o.clef==='fa'?18:30,yOf=d=>110-(d-bot)*7,MF=esc("Noto Music, Bravura, Apple Symbols, serif");let h='';
+function sfDraw(o,state){if(o.rhythm){const r=o.rhythm,svg=$('#sf-staff'),col=state==='ok'?'#3f7a2e':state==='ko'?'#b4432c':null;
+    svg.innerHTML=`<g transform="translate(0,30)">${ryDrawSvg(r.ev,r.m,{sig:r.sig,count:r.count,bars:1,marks:col?r.ev.map(()=>col):null})}</g>`;return;}
+  const svg=$('#sf-staff'),ink='#2a221b',bot=o.clef==='fa'?18:30,yOf=d=>110-(d-bot)*7,MF=esc("Noto Music, Bravura, Apple Symbols, serif");let h='';
   for(let i=0;i<5;i++){const y=110-i*14;h+=`<line x1="8" x2="312" y1="${y}" y2="${y}" stroke="${ink}" stroke-width="1.3"/>`;}
   h+=o.clef==='fa'?`<text x="14" y="102" font-size="52" font-family="${MF}" fill="${ink}">\u{1D122}</text>`:`<text x="12" y="120" font-size="70" font-family="${MF}" fill="${ink}">\u{1D11E}</text>`;
   if(o.key&&o.key.L.length){const KD=o.key.flat?[34,37,33,36,32,35,31]:[38,35,39,36,33,37,34];o.key.L.forEach((l,i)=>{const d=KD[i]-(o.clef==='fa'?14:0);h+=`<text class="ks" x="${60+13*i}" y="${yOf(d)+(o.key.flat?6:10)}" font-size="30" fill="${ink}">${o.key.flat?'♭':'♯'}</text>`;});}
@@ -2363,8 +2457,14 @@ const sfThr=n=>n>=10?9:n-1;
 // Un niveau du chrono est ouvert s'il est débloqué (Mélange : niveau général ; Culture : sans niveau).
 const SF_LOCK_MIX='Mélange : ce niveau s’ouvre quand toutes les leçons des niveaux précédents sont acquises (9/10).';
 const sfOpen=(t,n)=>t==='culture'||(t==='mix'?n<=Math.min(3,sfOverall().lv):n<=sfLv(t));
-function sfOverall(){const so=S.solf,ok=id=>{const L=SF_LES.find(x=>x[0]===id);return (so.les[id]||0)>=sfThr(10);};
-  for(const lv of [1,2,3]){const ls=SF_LES.filter(x=>x[4]===lv),done=ls.filter(x=>ok(x[0])).length;if(done<ls.length)return {lv,done,n:ls.length};}return {lv:4,done:5,n:5};}
+const SF_NEW=['mesures','composees'];   // leçons ajoutées en v75 : elles ne font reculer personne
+const sfLegacyLv=les=>{const so={les:les||{}},ok=id=>(so.les[id]||0)>=sfThr(10),list=SF_LES.filter(x=>!SF_NEW.includes(x[0]));
+  for(const lv of [1,2,3])if(list.filter(x=>x[4]===lv).some(x=>!ok(x[0])))return lv;return 4;};
+function sfOverallOf(list){const so=S.solf,ok=id=>(so.les[id]||0)>=sfThr(10);
+  for(const lv of [1,2,3]){const ls=list.filter(x=>x[4]===lv),done=ls.filter(x=>ok(x[0])).length;if(done<ls.length)return {lv,done,n:ls.length};}return {lv:4,done:5,n:5};}
+function sfOverall(){const so=S.solf;if(so.ov==null)so.ov=sfLegacyLv(so.les);   // une seule fois : le niveau d'avant la v75
+  const a=sfOverallOf(SF_LES);if(a.lv>so.ov)so.ov=a.lv;if(so.ov<=a.lv)return a;   // ov : le plus haut niveau atteint, une leçon ajoutée plus tard ne le fait pas reculer
+  const ls=SF_LES.filter(x=>x[4]===so.ov),done=ls.filter(x=>(so.les[x[0]]||0)>=sfThr(10)).length;return {lv:so.ov,done,n:ls.length};}
 const SF={on:false,mode:'',type:'',les:'',lv:1,n:0,N:10,ok:0,ko:0,cur:null,end:0,left:0,paused:false,t0:0,iv:0,next:0,errs:[],times:[],qT:0,queue:null,types:[]};
 const sfType=()=>{const b=$('#sf-type button.on');return b?b.dataset.t:'mix';};
 const sfDurSel=()=>{const b=$('#sf-dur button.on');return b?+b.dataset.d:1;};
@@ -2419,6 +2519,8 @@ function sfLabel(k){const i=k.indexOf(':'),t=k.slice(0,i),v=k.slice(i+1),T=(SF_T
   if(t==='armure'){const n=parseInt(v,10),a=v.endsWith('b')?'♭':'♯';return n?`${T} : ${n} ${a==='♭'?'bémol':'dièse'}${n>1?'s':''}`:`${T} : sans altération`;}
   if(t==='accords'){const l=+v[0];return `${T} : ${letterName(l)} ${SF_CHN[v.slice(1)][0]}`;}
   if(t==='alt')return `${T} : ${v[0]==='w'?'altération écrite':v[0]==='k'?'note à la clé':'note naturelle'} (armure en ${v[1]==='b'?'bémols':'dièses'})`;
+  if(t==='mesures'||t==='compos'){const M={temps:'nombre de temps',haut:'chiffre du haut',bas:'chiffre du bas',fort:'temps fort',appui:'appui du 3e temps',quelle:'quelle mesure',comp:'compléter la mesure',cro:'croches en 6/8',tps:'temps en 6/8',unit:'unité de temps en 6/8',div:'division du temps en 6/8',q:'6/8 ou 3/4'},z=v[0]==='z',w=z?v.slice(1):v,b=w.replace(/\d.*$/,''),n=z?'':(w.match(/\d/)||[''])[0];
+    return `${t==='compos'||z?'Mesures composées':T} : ${M[b]||w}${t==='mesures'&&n?' ('+n+'/4)':''}`;}
   if(t==='culture'){const [id,n]=v.split('.'),C=SF_CULT.find(x=>x[0]===id);return C&&C[3][+n]?`${T} : ${C[3][+n][0]}`:T;}
   return `${T} : ${v}`;}
 function sfWeakType(){const w=(S.solf&&S.solf.w)||{},by={};Object.entries(w).forEach(([k,v])=>{const t=k.split(':')[0];if(SF_BASE.includes(t))by[t]=(by[t]||0)+v;});const e=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];return e?e[0]:'mix';}
@@ -2427,7 +2529,8 @@ function sfSelType(t){$$('#sf-type button').forEach(b=>b.classList.toggle('on',b
 function renderSolf(){const so=S.solf=S.solf&&S.solf.hist?S.solf:{les:{},best:{},hist:[],w:{},lv:{}};so.lv=so.lv||{};
   const ov=sfOverall(),done=SF_LES.filter(x=>(so.les[x[0]]||0)>=sfThr(10)).length;
   $('#sf-tag').textContent=ov.lv>3?'Avancé ✓':SF_LVN[ov.lv];
-  $('#sf-level').innerHTML=ov.lv>3?'Parcours terminé : les 15 leçons sont acquises. Entretiens-toi avec le chrono, au niveau Avancé.':`Ton niveau : <b>${SF_LVN[ov.lv]}</b> · ${ov.done}/${ov.n} leçons de ce niveau acquises (${done}/15 au total).`;
+  const todo=SF_LES.filter(x=>(so.les[x[0]]||0)<sfThr(10)).map(x=>`« ${x[1]} »`);
+  $('#sf-level').innerHTML=ov.lv>3?(todo.length?`Niveau Avancé atteint. À découvrir : ${todo.join(', ')}.`:'Parcours terminé : toutes les leçons sont acquises. Entretiens-toi avec le chrono, au niveau Avancé.'):`Ton niveau : <b>${SF_LVN[ov.lv]}</b> · ${ov.done}/${ov.n} leçons de ce niveau acquises (${done}/${SF_LES.length} au total).`;
   const wk=Date.now()-7*864e5,h=so.hist.filter(x=>x[0]>=wk),sec=h.reduce((a,x)=>a+x[2],0),ok=h.reduce((a,x)=>a+x[3],0),ko=h.reduce((a,x)=>a+x[4],0);
   $('#sf-week').textContent=h.length?`Cette semaine : ${Math.round(sec/60)} min, ${ok+ko} questions, ${Math.round(100*ok/Math.max(1,ok+ko))} % justes.`:'Cette semaine : pas encore de solfège. Commence par la leçon 1, ou un chrono d’une minute.';
   if(!$('#sf-type').children.length){$('#sf-type').innerHTML=SF_TYPES.map(([k,l])=>`<button data-t="${k}"${k==='mix'?' class="on"':''}>${esc(l)}</button>`).join('');$$('#sf-lvl button').forEach(b=>b.classList.toggle('on',+b.dataset.l===Math.min(3,ov.lv)));}
@@ -3290,6 +3393,7 @@ function mergeInto(d,keys){const has=k=>keys.includes(k);
     if(b.t)a.t=mx(a.t,b.t);}
   if(has('solf')){const a=S.solf=S.solf&&S.solf.hist?S.solf:{les:{},best:{},hist:[],w:{},lv:{}},b=d.solf;a.lv=a.lv||{};
     for(const k in b.les)a.les[k]=mx(a.les[k],b.les[k]);for(const k in b.best)a.best[k]=mx(a.best[k],b.best[k]);for(const k in b.lv)a.lv[k]=Math.min(3,mx(a.lv[k],b.lv[k]));
+    a.ov=Math.max(a.ov||1,b.ov||sfLegacyLv(b.les));
     for(const k in b.w)a.w[k]=mx(a.w[k],b.w[k]);const seen=new Set(a.hist.map(h=>h[0]+'|'+h[1]));b.hist.forEach(h=>{if(!seen.has(h[0]+'|'+h[1]))a.hist.push(h);});
     a.hist.sort((x,y)=>x[0]-y[0]);if(a.hist.length>400)a.hist.splice(0,a.hist.length-400);}
   if(has('prof'))mergeProf(profP(),d.prof);
@@ -3731,7 +3835,7 @@ function init(){
   $('#lec-next').onclick=lecNew;
   RY.lvl=(S.stats.rythme&&S.stats.rythme.lvl)||1;ryRender();ryNew();
   $('#ry-lvl').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(b)rySetLvl(+b.dataset.l);});
-  $('#ry-new').onclick=ryNew;$('#ry-listen').onclick=()=>ryPlay(false);$('#ry-go').onclick=e=>{e.currentTarget.blur();ryPlay(true);};
+  $('#ry-new').onclick=ryNew;$('#ry-two').checked=false;$('#ry-two').addEventListener('change',e=>{RY.nb=e.target.checked?2:1;RY.run=0;ryRender();ryNew();});$('#ry-listen').onclick=()=>ryPlay(false);$('#ry-go').onclick=e=>{e.currentTarget.blur();ryPlay(true);};
   $('#ry-tap').addEventListener('pointerdown',e=>{e.preventDefault();ryTap();});
   $('#ry-bpm').addEventListener('input',e=>$('#ry-bpm-v').textContent=e.target.value);
   document.addEventListener('keydown',e=>{if(e.code==='Space'&&RY.listening&&!e.repeat){e.preventDefault();ryTap();}});
