@@ -278,6 +278,12 @@ h1,h2,h3,.kpi b,.bpm b,.timer b,ol.blocks li .m,.info .big,.nextnote,.count{font
 /* Exercices */
 .answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
 .answers button{min-height:52px;font-size:1.05rem}
+.ox-cells{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+.ox-c{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px}
+.ox-c svg{display:block;height:38px;width:100%;max-width:150px;background:var(--ivoire);border-radius:6px}
+.ox-c small{font-size:.72rem;line-height:1.1}
+.ox-notes{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+#ox-card .ry-staff{margin:6px 0}
 .answers button.ok{background:#2f4528;border-color:var(--ok);color:#d8f0cc}
 .answers button.ko{background:#4a2a22;border-color:var(--ko);color:#ffd9cf}
 .fb{min-height:1.6em;font-weight:700}
@@ -662,9 +668,24 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     <div class="row between"><div class="score">Série <b id="ear-streak">0</b> Réussite <b id="ear-rate">–</b></div><button class="btn" id="ear-next">Suivant</button></div>
     <label class="toggle"><input type="checkbox" id="ear-inv"> Renversements au hasard (plus difficile)</label>
   </div>
+  <div class="card" id="ox-card">
+    <div class="row between"><h2>Intervalles et dictées</h2><span class="tag" id="ox-tag">Intervalles · niveau 1</span></div>
+    <div class="seg" id="ox-mode"></div>
+    <div class="seg" id="ox-lvl"></div>
+    <label class="toggle" id="ox-two-l" hidden><input type="checkbox" id="ox-two" autocomplete="off"> Sur 2 mesures</label>
+    <p id="ox-q" class="small muted"></p>
+    <svg class="ry-staff" id="ox-staff" viewBox="0 0 320 110" role="img" aria-label="Ta réponse" hidden></svg>
+    <div class="row"><button class="btn primary big" id="ox-play">Écouter</button><button class="btn" id="ox-undo" type="button" hidden>Effacer</button><span class="row" id="ox-oct" hidden><button class="btn" type="button" data-k="1" aria-label="Octave au-dessus">▲ 8ve</button><button class="btn" type="button" data-k="-1" aria-label="Octave au-dessous">▼ 8ve</button></span><button class="btn primary" id="ox-ok" type="button" hidden>Valider</button></div>
+    <div class="answers" id="ox-ans"></div>
+    <div class="fb" id="ox-fb" aria-live="polite"></div>
+    <p class="small muted" id="ox-sol-t" hidden>La bonne réponse :</p>
+    <svg class="ry-staff" id="ox-sol" viewBox="0 0 320 110" role="img" aria-label="La bonne réponse" hidden></svg>
+    <div class="row between"><div class="score">Série <b id="ox-streak">0</b> Réussite <b id="ox-rate">–</b></div><button class="btn" id="ox-next">Suivant</button></div>
+  </div>
   <div class="card">
     <h3>Ce que tu entraînes</h3>
     <p class="small">Le carnet demande d’« écouter la tension puis la résolution ». Ici, l’oreille décide avant les yeux : quand tu reconnais G7 sans regarder, tu sais où va la phrase dans Hymne à la joie ou J’ai du bon tabac.</p>
+    <p class="small">Intervalles et dictées : la formation musicale du 1er cycle. Reconnaître une quinte ou une tierce, écrire un rythme ou une courte mélodie entendus, c’est ce qui fait lire et jouer plus vite. Ce que tu rates revient plus souvent, sans jamais prendre toute la place.</p>
   </div>
 </section>
 
@@ -1010,6 +1031,8 @@ function cleanSeance(s){if(!isObj(s))return null;const id=typeof s.id==='number'
   const min=intIn(s.min,-1e9,1e9);
   const pieceTitle=str(s.pieceTitle,60);
   return {id,ts,date:s.date,piece:str(s.piece,40)||'libre',min:min==null?1:Math.max(1,Math.min(240,min)),pass:str(s.pass,200),bpm:intIn(s.bpm,20,240),feel:Math.max(1,Math.min(5,intIn(s.feel,-1e9,1e9)||3)),note:str(s.note,600),...(pieceTitle?{pieceTitle}:{})};}
+// Oreille : points faibles (« i7 », « r:n0.5 », « m:+2 » → poids de 1 à 12) ; absent s'il n'y en a aucun (même signature de sauvegarde qu'avant).
+function cleanOw(o){const w={};if(isObj(o))Object.keys(o).slice(0,80).forEach(k=>{const v=intIn(o[k],1,12);if(OX_WRE.test(k)&&v)w[k]=v;});return Object.keys(w).length?{ow:w}:{};}
 function cleanCounts(o,keyOk){const r={};if(isObj(o))for(const k in o){const v=o[k];if(keyOk(k)&&isObj(v))r[k]={ok:intIn(v.ok,0,1e7)||0,ko:intIn(v.ko,0,1e7)||0};}return r;}
 const IMPORT_MAX=5e6,SEANCES_MAX=5000,ITEMS_MAX=200;   // import : 5 Mo au plus ; séances et questions bornées
 function boundSeances(ss){if(ss.length>SEANCES_MAX){ss=ss.slice().sort((a,b)=>b.ts-a.ts);ss.length=SEANCES_MAX;}return ss;}
@@ -1019,7 +1042,7 @@ function cleanData(d){d=isObj(d)?d:{};const rep={},st=isObj(d.stats)?d.stats:{},
   const items=(Array.isArray(q.items)?q.items.slice(0,ITEMS_MAX):[]).filter(isObj).map(x=>({id:str(x.id,40),t:str(x.t,240),done:!!x.done})).filter(x=>x.id&&x.t);
   const ss=boundSeances((Array.isArray(d.seances)?d.seances:[]).map(cleanSeance).filter(Boolean));
   return {seances:ss,rep,
-    stats:{lecture:cleanCounts(st.lecture,k=>/^(sol|fa):\d{1,2}$/.test(k)),oreille:cleanCounts(st.oreille,k=>Object.prototype.hasOwnProperty.call(EAR,k)),...(isObj(st.rythme)?{rythme:{lvl:intIn(st.rythme.lvl,1,8)||1,ok:intIn(st.rythme.ok,0,1e7)||0,ko:intIn(st.rythme.ko,0,1e7)||0}}:{}),
+    stats:{lecture:cleanCounts(st.lecture,k=>/^(sol|fa):\d{1,2}$/.test(k)),oreille:cleanCounts(st.oreille,k=>Object.prototype.hasOwnProperty.call(EAR,k)||OX_KEYS.includes(k)),...cleanOw(st.ow),...(isObj(st.rythme)?{rythme:{lvl:intIn(st.rythme.lvl,1,8)||1,ok:intIn(st.rythme.ok,0,1e7)||0,ko:intIn(st.rythme.ko,0,1e7)||0}}:{}),
       ...(isObj(st.noms)?{noms:{ok:intIn(st.noms.ok,0,1e7)||0,ko:intIn(st.noms.ko,0,1e7)||0,best:intIn(st.noms.best,0,1e6)||0}}:{}),
       ...(isObj(st.sprint)?{sprint:{n:intIn(st.sprint.n,0,1e6)||0,best:intIn(st.sprint.best,0,20)||0,sec:intIn(st.sprint.sec,0,36000)||0}}:{})},questions:{done,items},mine,coach:cleanCoach(d.coach),solf:cleanSolf(d.solf),prof:cleanProf(d.prof),ak:cleanAk(d.ak)};}
 // Solfège : les = meilleur score par leçon (sur 10), best = record par chrono (« type:minutes »), hist = [date, type, secondes, justes, erreurs],
@@ -1758,6 +1781,133 @@ function earAnswer(btn){if(!earCur||earAnswered)return;const e=EAR[earMode];cons
   earUpdateScore();if(ok)setTimeout(()=>{if(earAnswered)earNew();},1600);}
 function earCompare(){const pool=earPool();if(earMode==='mode'){seqChords(['C','Am']);return;}seqChords(pool);}
 function seqChords(list){const a=ac();if(!a)return;const bus=newBus();let t=a.currentTime+.05;list.forEach(n=>{playNote(CH[n].b,t,1.3,.7,bus);voicing(n,0).forEach(m=>playNote(m,t,1.2,.6,bus));const tt=t-a.currentTime;at(tt,()=>{$('#ear-fb').className='fb';$('#ear-fb').textContent='Comparaison : '+n;});t+=1.4;});busEnd(bus,t-a.currentTime+.2);}
+
+/* ---------- Oreille : intervalles et dictées ----------
+   Trois exercices de formation musicale, joués avec le moteur audio de l'app (playNote, click), sans rien de nouveau à charger :
+   intervalles (3 niveaux), dictée rythmique (cellules de la carte Rythme, niveaux 1 à 4, 1 ou 2 mesures à 4/4), dictée mélodique (Do majeur, 2 niveaux).
+   Scores dans S.stats.oreille (clés int1…, ryd1…, mel1…). Points faibles dans S.stats.ow : +2 par erreur, −1 par réussite, plafond 12 ;
+   une notion faible sort au plus 4 fois plus souvent qu'une autre (1 + poids/4), les autres continuent de sortir. */
+const OX_KEYS=['int1','int2','int3','ryd1','ryd2','ryd3','ryd4','mel1','mel2'];
+const OX_WMAX=12,OX_WRE=/^(i(1[0-2]|[1-9])|r:[nr](0\.5|1\.5|[124])|m:[+-][1-4])$/,OX_BPM=72;
+const OX_INT={1:[1,2,3,4,7,7,12,12],   // niveau 1 : quinte et octave deux fois, pour que les 4 noms sortent aussi souvent
+  2:[1,2,3,4,5,7,8,9,10,11,12],3:[1,2,3,4,5,6,7,8,9,10,11,12]};
+const OX_NUM={1:2,2:2,3:3,4:3,5:4,7:5,8:6,9:6,10:7,11:7,12:8};   // demi-tons → nom de l'intervalle (2 = seconde… 8 = octave)
+const OX_LV={int:[[1,'1 · 2de, 3ce, 5te, 8ve'],[2,'2 · toutes, montantes'],[3,'3 · + descendantes, ensemble, triton']],
+  ryd:[[1,'1 · noires, blanches'],[2,'2 · + rondes, silences'],[3,'3 · + croches'],[4,'4 · + pointées']],
+  mel:[[1,'1 · notes voisines'],[2,'2 · sauts jusqu’à la quinte']]};
+const OX_T={int:'Intervalles',ryd:'Dictée rythmique',mel:'Dictée mélodique'};
+const OX_CELLN={'1':'Noire','2':'Blanche','4':'Ronde','r1':'Soupir','r2':'Demi-pause','0.5,0.5':'Deux croches','1.5,0.5':'Noire pointée et croche'};
+const OX={x:'int',lv:{int:1,ryd:1,mel:1},two:false,cur:null,done:false,streak:0,tm:0};
+const OX_OK='#3f7a2e',OX_KO='#b4432c',OX_GIVEN='#8f7238';
+// Noms des deux notes, écrits d'après l'intervalle : grave sur une touche blanche, aiguë = lettre de la grave + (nombre − 1),
+// avec ♯ ou ♭ s'il le faut (Fa → Si♭ pour une quarte juste, Si → Ré♯ pour une tierce majeure). Triton : quarte augmentée, ou quinte diminuée si elle s'écrit sans altération.
+const OX_LFR=['Do','Ré','Mi','Fa','Sol','La','Si'],OX_LEN=['C','D','E','F','G','A','B'];
+function oxDn(d,acc){const a=acc>0?'♯':acc<0?'♭':'',o=Math.floor(d/7),f=OX_LFR[oxLetter(d)]+a+o,e=OX_LEN[oxLetter(d)]+a+o;return NOMS==='both'?f+' ('+e+')':useEN?e:f;}
+function oxSpell(lo,s){const d0=diat(lo);let n=s===6?4:OX_NUM[s],acc=lo+s-fromDiat(d0+n-1);if(s===6&&acc){n=5;acc=lo+s-fromDiat(d0+n-1);}return [oxDn(d0,0),oxDn(d0+n-1,acc)];}
+function oxIntName(s,lv){if(s===6)return 'Triton';const n=OX_NUM[s];return lv===1?SF_INT[n-2]:SF_INT[n-2]+' '+SF_Q[n][s];}
+const oxF=k=>Array.isArray(k)?k.reduce((a,e)=>a+oxF('r:'+oxFig(e)),0)/k.length:1+(((S.stats.ow||{})[k])||0)/4;
+function oxPick(items,keyOf){let tot=0;const ws=items.map(x=>{const v=oxF(keyOf(x));tot+=v;return v;});let r=Math.random()*tot;
+  for(let i=0;i<items.length;i++){r-=ws[i];if(r<0)return items[i];}return items[items.length-1];}
+function oxWAdd(keys,ok){const w=S.stats.ow=isObj(S.stats.ow)?S.stats.ow:{};[...new Set(keys)].forEach(k=>{if(!OX_WRE.test(k))return;
+    if(ok){if(w[k]){w[k]--;if(!w[k])delete w[k];}}else w[k]=Math.min(OX_WMAX,(w[k]||0)+2);});
+  if(!Object.keys(w).length)delete S.stats.ow;}
+const oxKey=()=>OX.x+OX.lv[OX.x];
+const oxFig=e=>(e.r?'r':'n')+(+e.d);
+const oxMv=s=>'m:'+(s>0?'+':'-')+Math.abs(s);
+// Hauteur de chaque note d'une mélodie (diatonique, Do4 = 28) → portée en clé de sol, notes colorées une à une.
+function oxStaff(ds,cols,n){const ink='#2a221b',MF=esc("Noto Music, Bravura, Apple Symbols, serif"),y=d=>100-(d-30)*6;let h='';
+  for(let i=0;i<5;i++){const yy=100-i*12;h+=`<line x1="8" x2="312" y1="${yy}" y2="${yy}" stroke="${ink}" stroke-width="1.3"/>`;}
+  h+=`<text x="12" y="109" font-size="60" font-family="${MF}" fill="${ink}">\u{1D11E}</text>`;
+  const N=Math.max(n||0,ds.length,4),dx=226/N;
+  ds.forEach((d,i)=>{const x=80+dx*(i+.5),Y=y(d),col=(cols&&cols[i])||ink,led=L=>`<line x1="${x-12}" x2="${x+12}" y1="${y(L)}" y2="${y(L)}" stroke="${ink}" stroke-width="1.3"/>`;
+    for(let L=28;L>=d;L-=2)h+=led(L);for(let L=40;L<=d;L+=2)h+=led(L);
+    h+=`<ellipse class="ox-n" data-d="${d}" cx="${x}" cy="${Y}" rx="7.5" ry="5.5" transform="rotate(-20 ${x} ${Y})" fill="${col}"/>`;
+    h+=d<34?`<line x1="${x+6.8}" x2="${x+6.8}" y1="${Y-1}" y2="${Y-36}" stroke="${col}" stroke-width="1.5"/>`:`<line x1="${x-6.8}" x2="${x-6.8}" y1="${Y+1}" y2="${Y+36}" stroke="${col}" stroke-width="1.5"/>`;});
+  return h;}
+// hidden sur un <svg> : par l'attribut (la propriété .hidden n'existe que sur les éléments HTML).
+const oxShowSol=on=>{$('#ox-sol').toggleAttribute('hidden',!on);$('#ox-sol-t').hidden=!on;};
+const oxLetter=d=>((d%7)+7)%7;
+const oxMelName=ds=>ds.map(d=>nm(fromDiat(d))).join(' ');
+// Notes attaquées d'un rythme : « début:durée » en douzièmes de noire. Les silences sont les vides entre elles : deux réponses
+// qui sonnent pareil (un soupir + un soupir ou une demi-pause) sont toutes deux justes.
+function oxNotes(ev){const on=ryOnsets(ev);return ev.map((e,i)=>e.r?null:ryTk(on[i])+':'+ryTk(e.d)).filter(Boolean);}
+const oxUsed=ev=>ev.reduce((a,e)=>a+ryTk(e.d),0);
+
+function oxNew(play){stopBus();clearTimeout(OX.tm);OX.done=false;const x=OX.x,lv=OX.lv[x];
+  if(x==='int'){const s=oxPick(OX_INT[lv],s=>'i'+s),wh=[];for(let m=55;m<=79-s;m++)if(LET.includes(m%12))wh.push(m);const lo=wh[Math.floor(Math.random()*wh.length)],dir=lv<3?'up':['up','down','harm'][Math.floor(Math.random()*3)];OX.cur={s,lo,dir};}
+  else if(x==='ryd'){const nb=OX.two?2:1;let best=null,bs=-1;
+    const cand=[];while(cand.length<6){const ev=[];for(let b=0;b<nb;b++)ev.push(...ryGen(lv,'4/4'));if(ev.length>1||Math.random()<.25)cand.push(ev);}
+    // Chaque mesure tirée a pour poids la moyenne de ses figures (1 à 4) : une figure faible revient plus souvent, sans tout prendre.
+    OX.cur={ev:oxPick(cand,ev=>ev),nb,ans:[],cells:[]};}
+  else{const n=lv===1?4:5,steps=lv===1?[1,-1]:[1,-1,2,-2,3,-3,4,-4];let d;
+    for(let k=0;k<60;k++){d=[28+Math.floor(Math.random()*8)];for(let i=1;i<n;i++){const p=d[i-1];d.push(p+oxPick(steps.filter(s=>p+s>=28&&p+s<=39),oxMv));}
+      if(new Set(d).size>=3&&(lv===1||d.some((v,i)=>i&&Math.abs(v-d[i-1])>=2)))break;}   // pas de simple va-et-vient entre deux notes
+    OX.cur={d,ans:[d[0]]};}
+  $('#ox-fb').textContent='';$('#ox-fb').className='fb';oxShowSol(false);oxQ();oxRenderAns();if(play)oxPlay();}
+function oxQ(){const x=OX.x,c=OX.cur,lv=OX.lv[x];
+  $('#ox-q').textContent=x==='int'?(c&&c.dir==='down'?'Deux notes, la 2e plus grave : quel intervalle ?':c&&c.dir==='harm'?'Deux notes jouées ensemble : quel intervalle ?':'Deux notes, la 2e plus aiguë : quel intervalle ?')
+    :x==='ryd'?`Une mesure de décompte (4 clics), puis le rythme${OX.two?' sur 2 mesures':''}. Reconstruis-le avec les cellules, dans l’ordre, puis « Valider ».`
+    :`${lv===1?4:5} notes en Do majeur. La 1re, ${c?nm(fromDiat(c.d[0])):'Do'}, est donnée (en doré). Touche les suivantes : l’octave est la plus proche de la note d’avant ; ▲ ou ▼ la change.`;}
+function oxPlay(){const a=ac();if(!a||!OX.cur)return;const bus=newBus(),c=OX.cur,t=a.currentTime+.08;
+  if(OX.x==='int'){const hi=c.lo+c.s;if(c.dir==='harm'){playNote(c.lo,t,1.8,.7,bus);playNote(hi,t,1.8,.7,bus);busEnd(bus,2.2);return;}
+    const [p,q]=c.dir==='down'?[hi,c.lo]:[c.lo,hi];playNote(p,t,.95,.72,bus);playNote(q,t+1,1.2,.72,bus);busEnd(bus,2.5);return;}
+  if(OX.x==='ryd'){const spq=60/OX_BPM,tot=ryTotal(c.ev),s0=t+.07,st=s0+4*spq;for(let k=0;k<4+Math.round(tot);k++)click(s0+k*spq,k%4===0?'acc':'beat',bus);
+    ryOnsets(c.ev).forEach((o,i)=>{const e=c.ev[i];if(!e.r)playNote(72,st+o*spq,e.d*spq*.85,.7,bus);});busEnd(bus,st+tot*spq+.3-a.currentTime);return;}
+  c.d.forEach((d,i)=>playNote(fromDiat(d),t+i*.85,.8,.72,bus));busEnd(bus,c.d.length*.85+.5);}
+function oxRenderAns(){const x=OX.x,lv=OX.lv[x],c=OX.cur,el=$('#ox-ans');
+  $('#ox-undo').hidden=x==='int';$('#ox-ok').hidden=x==='int';$('#ox-oct').hidden=x!=='mel';$('#ox-staff').toggleAttribute('hidden',x==='int');$('#ox-two-l').hidden=x!=='ryd';
+  if(x==='int'){const lab=lv===1?['Seconde','Tierce','Quinte','Octave']:OX_INT[lv].map(s=>oxIntName(s,lv));el.className='answers';el.innerHTML=lab.map(l=>`<button class="btn" data-a="${esc(l)}">${esc(l)}</button>`).join('');}
+  else if(x==='ryd'){el.className='answers ox-cells';el.innerHTML=RY_CELLS[lv].map((cell,i)=>{const n=OX_CELLN[cell.join(',')],L=ryCellLen(cell),w=Math.min(262,34+L*64);
+      return `<button class="btn ox-c" data-c="${i}" aria-label="${esc(n)}"><svg viewBox="30 10 ${w} 62" aria-hidden="true">${ryDrawSvg(ryCellEv(cell),'4/4',{sig:false,count:false})}</svg><small>${esc(n)}</small></button>`;}).join('');}
+  else{el.className='answers ox-notes';el.innerHTML=[0,1,2,3,4,5,6].map(l=>`<button class="btn" data-l="${l}">${esc(nm(fromDiat(28+l),false))}</button>`).join('');}
+  oxDraw();}
+// Réponse en cours : dessin, cellules qui ne tiennent plus dans la mesure désactivées, « Valider » quand tout est rempli.
+function oxDraw(marks){const x=OX.x,c=OX.cur,svg=$('#ox-staff');if(x==='int'||!c)return;
+  if(x==='ryd'){const bar=ryTk(4),used=oxUsed(c.ans),left=used>=bar*c.nb?0:bar-used%bar;svg.setAttribute('viewBox',`0 0 320 ${110*c.nb}`);
+    svg.innerHTML=ryDrawSvg(c.ans,'4/4',{bars:c.nb,marks});svg.setAttribute('aria-label','Ta réponse : '+(c.cells.map(i=>OX_CELLN[RY_CELLS[OX.lv.ryd][i].join(',')]).join(', ')||'vide'));
+    $$('#ox-ans .ox-c').forEach(b=>{b.disabled=OX.done||ryTk(ryCellLen(RY_CELLS[OX.lv.ryd][+b.dataset.c]))>left;});
+    $('#ox-ok').disabled=OX.done||used!==bar*c.nb;$('#ox-undo').disabled=OX.done||!c.ans.length;return;}
+  svg.setAttribute('viewBox','0 18 320 112');svg.setAttribute('aria-label','Ta réponse : '+oxMelName(c.ans));svg.innerHTML=oxStaff(c.ans,marks||[OX_GIVEN],c.d.length);
+  $$('#ox-ans button').forEach(b=>{b.disabled=OX.done||c.ans.length>=c.d.length;});
+  $('#ox-ok').disabled=OX.done||c.ans.length!==c.d.length;$('#ox-undo').disabled=OX.done||c.ans.length<2;$$('#ox-oct button').forEach(b=>{b.disabled=OX.done||c.ans.length<2;});}
+function oxRydAdd(i){const c=OX.cur;if(OX.done||!c)return;const cell=RY_CELLS[OX.lv.ryd][i],L=ryTk(ryCellLen(cell)),bar=ryTk(4),used=oxUsed(c.ans);
+  if(used>=bar*c.nb||L>bar-used%bar)return;c.cells.push(i);c.ans.push(...ryCellEv(cell));oxDraw();}
+// Note touchée : la même lettre à l'octave la plus proche de la note précédente (à une quarte au plus).
+function oxMelAdd(l){const c=OX.cur;if(OX.done||!c||c.ans.length>=c.d.length)return;const p=c.ans[c.ans.length-1];let d=p-3;while(oxLetter(d)!==l)d++;if(d<25)d+=7;if(d>43)d-=7;c.ans.push(d);oxDraw();}
+function oxOct(k){const c=OX.cur;if(OX.done||!c||c.ans.length<2)return;const i=c.ans.length-1,d=c.ans[i]+7*k;if(d<25||d>43)return;c.ans[i]=d;oxDraw();}
+function oxUndo(){const c=OX.cur;if(OX.done||!c)return;
+  if(OX.x==='ryd'){if(!c.cells.length)return;const i=c.cells.pop();c.ans.splice(c.ans.length-ryCellEv(RY_CELLS[OX.lv.ryd][i]).length);}
+  else if(c.ans.length>1)c.ans.pop();oxDraw();}
+function oxScore(){const s=S.stats.oreille[oxKey()]||{ok:0,ko:0},tot=s.ok+s.ko;$('#ox-rate').textContent=tot?Math.round(100*s.ok/tot)+' % sur '+tot:'–';$('#ox-streak').textContent=OX.streak;
+  $('#ox-tag').textContent=OX_T[OX.x]+' · niveau '+OX.lv[OX.x];}
+function oxEnd(ok,msg,wk){OX.done=true;const s=S.stats.oreille[oxKey()]=S.stats.oreille[oxKey()]||{ok:0,ko:0};ok?s.ok++:s.ko++;OX.streak=ok?OX.streak+1:0;oxWAdd(wk,ok);saveStats();
+  const fb=$('#ox-fb');fb.className='fb '+(ok?'ok':'ko');fb.textContent=msg;oxScore();}
+function oxAnswerInt(b){const c=OX.cur;if(OX.done||!c)return;const lv=OX.lv.int,right=lv===1?SF_INT[OX_NUM[c.s]-2]:oxIntName(c.s,lv),ok=b.dataset.a===right,hi=c.lo+c.s;
+  $$('#ox-ans button').forEach(x=>{x.disabled=true;if(x.dataset.a===right)x.classList.add('ok');else if(x===b)x.classList.add('ko');});
+  const [nl,nh]=oxSpell(c.lo,c.s),notes=c.dir==='harm'?`${nl} et ${nh} ensemble`:c.dir==='down'?`${nh} → ${nl}`:`${nl} → ${nh}`;
+  oxEnd(ok,`${ok?'Juste':'Non'} : ${right} (${c.s} demi-ton${c.s>1?'s':''}), ${notes}.`,['i'+c.s]);if(ok)OX.tm=setTimeout(()=>{if(OX.done&&OX.cur===c&&$('#v-oreille').classList.contains('on'))oxNew(true);},1600);}
+function oxCheck(){const c=OX.cur;if(OX.done||!c)return;
+  if(OX.x==='ryd'){if(oxUsed(c.ans)!==ryTk(4)*c.nb)return;const exp=oxNotes(c.ev),got=oxNotes(c.ans),gs=new Set(got),es=new Set(exp),ok=exp.length===got.length&&exp.every((v,i)=>v===got[i]);
+    const eon=ryOnsets(c.ev),aon=ryOnsets(c.ans),noteIn=(ev,on,a,b)=>ev.some((e,i)=>!e.r&&ryTk(on[i])>=a&&ryTk(on[i])<b);
+    const marks=c.ans.map((e,i)=>{const o=ryTk(aon[i]);return (e.r?!noteIn(c.ev,eon,o,o+ryTk(e.d)):es.has(o+':'+ryTk(e.d)))?OX_OK:OX_KO;});
+    const miss=c.ev.filter((e,i)=>{const o=ryTk(eon[i]);return e.r?noteIn(c.ans,aon,o,o+ryTk(e.d)):!gs.has(o+':'+ryTk(e.d));});
+    OX.done=true;oxDraw(marks);$('#ox-sol').setAttribute('viewBox',`0 0 320 ${110*c.nb}`);$('#ox-sol').innerHTML=ryDrawSvg(c.ev,'4/4',{bars:c.nb});oxShowSol(true);
+    OX.done=false;oxEnd(ok,ok?'Juste : tu as reconstruit le rythme.':'Pas tout à fait : en rouge, ce qui diffère. La bonne réponse est dessous.',(ok?c.ev:miss).map(e=>'r:'+oxFig(e)));return;}
+  if(c.ans.length!==c.d.length)return;const ok=c.d.every((v,i)=>v===c.ans[i]),marks=c.ans.map((v,i)=>i===0?OX_GIVEN:v===c.d[i]?OX_OK:OX_KO);
+  const wk=c.d.slice(1).map((v,i)=>[oxMv(v-c.d[i]),c.ans[i+1]===v]).filter(([k,good])=>ok||!good).map(([k])=>k);
+  OX.done=true;oxDraw(marks);$('#ox-sol').setAttribute('viewBox','0 18 320 112');$('#ox-sol').innerHTML=oxStaff(c.d,c.d.map((v,i)=>i?null:OX_GIVEN),c.d.length);oxShowSol(true);
+  OX.done=false;oxEnd(ok,ok?`Juste : ${oxMelName(c.d)}.`:`Non : c’était ${oxMelName(c.d)}. En rouge, tes notes fausses.`,wk);}
+function oxSetMode(x){if(!OX_LV[x])return;OX.x=x;OX.streak=0;$$('#ox-mode button').forEach(b=>b.classList.toggle('on',b.dataset.x===x));oxRenderLv();oxNew(false);}
+function oxRenderLv(){$('#ox-lvl').innerHTML=OX_LV[OX.x].map(([l,t])=>`<button data-l="${l}" class="${l===OX.lv[OX.x]?'on':''}">${esc(t)}</button>`).join('');oxScore();}
+function oxInit(){$('#ox-mode').innerHTML=Object.entries(OX_T).map(([k,t])=>`<button data-x="${k}" class="${k===OX.x?'on':''}">${esc(t)}</button>`).join('');oxRenderLv();oxNew(false);
+  $('#ox-mode').addEventListener('click',e=>{const b=e.target.closest('button[data-x]');if(b)oxSetMode(b.dataset.x);});
+  $('#ox-lvl').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b)return;OX.lv[OX.x]=+b.dataset.l;OX.streak=0;oxRenderLv();oxNew(true);});
+  $('#ox-two').addEventListener('change',e=>{OX.two=e.target.checked;oxNew(false);});
+  $('#ox-play').onclick=()=>OX.cur?oxPlay():oxNew(true);$('#ox-next').onclick=()=>oxNew(true);
+  $('#ox-ok').onclick=oxCheck;$('#ox-undo').onclick=oxUndo;
+  $('#ox-oct').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)oxOct(+b.dataset.k);});
+  $('#ox-ans').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;ac();
+    if(b.dataset.a!=null)oxAnswerInt(b);else if(b.dataset.c!=null)oxRydAdd(+b.dataset.c);else if(b.dataset.l!=null)oxMelAdd(+b.dataset.l);});}
 
 /* ---------- Lecture ---------- */
 const LET=[0,2,4,5,7,9,11];
@@ -2844,7 +2994,7 @@ function dayPlan(){const id=coachFocus(),w=WORK[id],n=workBars(id).length,day=da
   const q4Next=(Q4_ORDER.find(([qid])=>q4Prog(qid)[0]<q4Prog(qid)[1])||Q4_ORDER[0])[1];
   const qfKey=q4Next==='do'||q4Next==='sol'?q4Next:'pop';
   const bonus=rot===2?['Solfège',2,`Chrono 1 min : ${sfn}${sft==='mix'?'':' (ton point faible)'}.`,'#solfege','sf:'+sft,{k:'sf'}]
-    :rot===1?['Oreille',2,'Intervalles et accords à l’oreille : une série courte.','#oreille','',{k:'ear'}]
+    :rot===1?['Oreille',2,'Intervalles et accords à l’oreille : une série courte d’intervalles, puis quelques accords.','#oreille','ox:int',{k:'ear'}]
     :['Accords & FR⇄EN',2,`Flash accords (${qfKey==='sol'?'Em C G D':qfKey==='do'?'C F G Am':'6 accords pop'}) : 10 accords bilingues sans hésiter.`,'#accords4','qf:'+qfKey,{k:'q4'}];
   out.push(bonus,pzPlaisir());
   return out;}
@@ -3140,7 +3290,7 @@ function setNoms(n,remember){if(!['fr','en','both'].includes(n))n='fr';NOMS=n;us
   $$('#noms button').forEach(x=>x.classList.toggle('on',x.dataset.n===n));
   const tb=$('#tr-both');if(tb)tb.textContent=n==='both'?'Mode « Do / C » actif ✓':'Afficher « Do / C » partout';
   if(remember)try{localStorage.setItem('vestale-noms',n);}catch(e){}
-  KB.labels();MINI.labels();if(FKB)FKB.labels();MGKB.labels();WKKB.labels();if(QFKB)QFKB.labels();selectMg(curMg);renderWork();renderChordInfo();renderLecAns();if(MYKB){MYKB.labels();myRender();}if(remember)updateBackupChip();}
+  KB.labels();MINI.labels();if(FKB)FKB.labels();MGKB.labels();WKKB.labels();if(QFKB)QFKB.labels();selectMg(curMg);renderWork();renderChordInfo();renderLecAns();if(MYKB){MYKB.labels();myRender();}if(OX.cur){$$('#ox-ans button[data-l]').forEach(b=>{b.textContent=nm(fromDiat(28+ +b.dataset.l),false);});oxQ();}if(remember)updateBackupChip();}
 // Exercice de traduction : une note ou un accord dans un système, la réponse dans l'autre.
 const TR_FR=['Do','Ré','Mi','Fa','Sol','La','Si'],TR_EN=['C','D','E','F','G','A','B'];
 const TR_CHORDS=[['C','Do majeur'],['F','Fa majeur'],['G','Sol majeur'],['D','Ré majeur'],['E','Mi majeur'],['A','La majeur'],['B♭','Si♭ majeur'],
@@ -3443,6 +3593,7 @@ function mergeCounts(a,b){const o=Object.assign({},a);for(const k in b){const x=
 function mergeInto(d,keys){const has=k=>keys.includes(k);
   if(has('rep'))for(const k in d.rep){const a=S.rep[k],b=d.rep[k];if(!a||(b.stage||0)>(a.stage||0))S.rep[k]=b;}
   if(has('stats')){const a=S.stats,b=d.stats;a.lecture=mergeCounts(a.lecture,b.lecture);a.oreille=mergeCounts(a.oreille,b.oreille);
+    if(b.ow){a.ow=isObj(a.ow)?a.ow:{};for(const k in b.ow)a.ow[k]=mx(a.ow[k],b.ow[k]);}
     if(b.rythme){const r=a.rythme||{lvl:1,ok:0,ko:0};a.rythme={lvl:mx(r.lvl,b.rythme.lvl)||1,ok:mx(r.ok,b.rythme.ok),ko:mx(r.ko,b.rythme.ko)};}
     if(b.noms){const r=a.noms||{};a.noms={ok:mx(r.ok,b.noms.ok),ko:mx(r.ko,b.noms.ko),best:mx(r.best,b.noms.best)};}
     if(b.sprint){const r=a.sprint||{n:0,best:0,sec:0},y=b.sprint,better=y.best>r.best||(y.best===r.best&&y.sec&&(!r.sec||y.sec<r.sec));a.sprint={n:mx(r.n,y.n),best:better?y.best:r.best,sec:better?y.sec:r.sec};}}
@@ -3800,6 +3951,7 @@ function route(){let v=(location.hash||'').slice(1);if(!VIEWS.includes(v))v='sea
   window.scrollTo(0,0);}
 function handleExtra(x){if(!x)return;const [k,v,w]=x.split(':');const goTo=el=>setTimeout(()=>{const nav=$('nav');if(el)window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);},120);
   if(k==='les'||k==='cul'){const d=$(`${k==='les'?'#sf-lessons':'#sf-cult'} details[data-id="${v}"]`);if(d){d.open=true;goTo(d);}}
+  if(k==='ox'&&OX_LV[v]){oxSetMode(v);goTo($('#ox-card'));}
   if(k==='ry'){const l=intIn(v,1,8);if(l&&RY.lvl<l){RY.lvl=l;RY.run=0;ryRender();ryNew();}goTo($('#ry-card'));}   // affiche le niveau sans l'enregistrer
   if(k==='akf'&&AK_I[v]){$('#ak-q').value='';akFillFilters();['#ak-fg','#ak-fd','#ak-fs'].forEach(s=>$(s).value='');$('#ak-fi').value=v;renderAkRep();goTo($('#ak-rep-card'));}if(k==='preset')applyPreset(v);
   if(k==='sf'&&SF_GEN[v]||k==='sf'&&v==='mix'){$$('#sf-dur button').forEach(b=>b.classList.toggle('on',b.dataset.d==='1'));sfSelType(v);
@@ -3823,7 +3975,7 @@ function handleExtra(x){if(!x)return;const [k,v,w]=x.split(':');const goTo=el=>s
 /* ---------- Rendu ---------- */
 let KB;
 function renderAll(){renderTips();renderMine();renderToday();renderBlocks();renderPieces();renderPath();renderChart();renderEntries();renderQ();renderWeak();earUpdateScore();renderSnaps();
-  renderSolf();if(inCoach()){renderCoach();renderDc();renderPz();}renderLecTot();renderTrTot();if($('#ry-tot'))$('#ry-tot').textContent=(S.stats.rythme&&S.stats.rythme.ok)||0;}   // après un import ou une restauration : Solfège et Coach à jour aussi
+  renderSolf();if(inCoach()){renderCoach();renderDc();renderPz();}renderLecTot();renderTrTot();if($('#ry-tot'))$('#ry-tot').textContent=(S.stats.rythme&&S.stats.rythme.ok)||0;if($('#ox-rate'))oxScore();}   // après un import ou une restauration : Solfège et Coach à jour aussi
 
 function init(){
   loadLocal();
@@ -3914,7 +4066,7 @@ function init(){
   $('#mel-sel').innerHTML=Object.entries(MEL).map(([k,m])=>`<button data-m="${k}" class="${k===curMel?'on':''}">${esc(m.t)}</button>`).join('');
   $('#ear-mode').innerHTML=Object.entries(EAR).map(([k,e])=>`<button data-m="${k}" class="${k===earMode?'on':''}">${esc(e.t)}</button>`).join('');
   {const po=x=>`<option value="${x.id}">${esc(x.t)}</option>`;$('#mt-preset').innerHTML=PRESETS.filter(x=>x.id==='libre').map(po).join('')+grouped(PRESETS.filter(x=>x.id!=='libre').map(x=>x.id)).map(([g,ks])=>`<optgroup label="${esc(g)}">${ks.map(k=>po(PRESETS.find(x=>x.id===k))).join('')}</optgroup>`).join('');}
-  renderChordInfo();renderProg();renderMel();earRenderOpts();renderLecAns();drawStaff(null);applyPreset('libre');renderAll();
+  renderChordInfo();renderProg();renderMel();earRenderOpts();oxInit();renderLecAns();drawStaff(null);applyPreset('libre');renderAll();
 
   $('#noms').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b)setNoms(b.dataset.n,true);});
   {let n='fr';try{n=localStorage.getItem('vestale-noms')||'fr';}catch(e){}if(n!=='fr')setNoms(n,false);}
