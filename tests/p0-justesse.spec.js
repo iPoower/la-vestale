@@ -84,7 +84,7 @@ test.describe('P0 justesse et données', () => {
     expect(b.first).toBe(3);
   });
 
-  test('P0-4. orthographe selon l’armure : Mi♭ mineur (6 ♭) écrit Do♭, sans bécarre', async ({ page }) => {
+  test('P0-4. orthographe selon l’armure : 6 ♭ à la clé (Alkan, la♭ mineur) écrit Do♭, sans bécarre', async ({ page }) => {
     await page.goto('./#coach');
     const r = await page.evaluate(() => { wkSelect('alkan8'); const k = dcKey('alkan8'), b = workBars('alkan8')[0];
       const lh = staffAcc(b.lh, k), at35 = [];

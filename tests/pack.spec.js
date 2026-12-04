@@ -36,7 +36,7 @@ test('K3. Menuet de Bach : levée d’un temps, 28 mesures ensuite, notes tenues
   expect(r.m4[4]).toEqual([0]);                                          // Mi5 lié depuis la mesure 3 : pas de nouvelle attaque
 });
 
-test('K4. Alkan : 45 mesures, noms en bémols (Mi♭ mineur), main gauche tout en bas du piano', async ({ page }) => {
+test('K4. Alkan : 45 mesures, noms en bémols (la♭ mineur, 6 bémols à la clé), main gauche tout en bas du piano', async ({ page }) => {
   await page.goto('./#seance');
   await page.locator('#wk-piece').selectOption('alkan8');
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 1/45');
