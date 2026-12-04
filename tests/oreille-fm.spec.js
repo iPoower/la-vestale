@@ -37,10 +37,12 @@ const suivante = async (page, n) => {
   await vider(page); await page.locator('#ox-next').click();
   await expect.poll(async () => (await notes(page)).length).toBeGreaterThanOrEqual(n);
   await expect(fb(page)).toHaveText('');
-  return notes(page);
+  return (await notes(page)).slice(-n);
 };
 
 // Noms attendus, écrits ici à la main (et non repris de l'app), par nombre de demi-tons.
+const L7 = ['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si'], PC7 = [0, 2, 4, 5, 7, 9, 11];
+const NUM = { 1: 2, 2: 2, 3: 3, 4: 3, 5: 4, 7: 5, 8: 6, 9: 6, 10: 7, 11: 7, 12: 8 };
 const NOM1 = { 1: 'Seconde', 2: 'Seconde', 3: 'Tierce', 4: 'Tierce', 7: 'Quinte', 12: 'Octave' };
 const NOM = { 1: 'Seconde mineure', 2: 'Seconde majeure', 3: 'Tierce mineure', 4: 'Tierce majeure', 5: 'Quarte juste', 6: 'Triton', 7: 'Quinte juste',
   8: 'Sixte mineure', 9: 'Sixte majeure', 10: 'Septième mineure', 11: 'Septième majeure', 12: 'Octave juste' };
@@ -55,6 +57,7 @@ test('OF1. intervalles : l’écart joué (en demi-tons) donne la bonne réponse
       const n = await suivante(page, 2);
       expect(n.length).toBe(2);
       const [[a, ta], [b, tb]] = n, s = Math.abs(b - a);
+      for (const m of [a, b]) { expect(m).toBeGreaterThanOrEqual(55); expect(m).toBeLessThanOrEqual(79); }
       const dir = Math.abs(tb - ta) < 1e-6 ? 'ensemble' : b > a ? 'monte' : 'descend';
       sens.add(dir); vus.add(s);
       expect(s).toBeGreaterThanOrEqual(1); expect(s).toBeLessThanOrEqual(12);
@@ -73,6 +76,14 @@ test('OF1. intervalles : l’écart joué (en demi-tons) donne la bonne réponse
         await expect(fb(page)).toHaveClass(/ok/);
       }
       await expect(fb(page)).toContainText(`(${s} demi-ton${s > 1 ? 's' : ''})`);
+      // Les deux notes nommées dans la correction : leur écart (lettres et demi-tons) est bien l'intervalle annoncé.
+      const t = await fb(page).textContent() || '', nn = [...t.matchAll(/(Do|Ré|Mi|Fa|Sol|La|Si)(♯|♭)?(\d)/g)];
+      expect(nn.length).toBe(2);
+      const pos = x => ({ l: L7.indexOf(x[1]), h: (+x[3] + 1) * 12 + PC7[L7.indexOf(x[1])] + (x[2] === '♯' ? 1 : x[2] === '♭' ? -1 : 0), d: +x[3] * 7 + L7.indexOf(x[1]) });
+      const [p1, p2] = nn.map(pos), [g, h] = p1.h < p2.h ? [p1, p2] : [p2, p1];
+      expect([g.h, h.h].sort((x, y) => x - y)).toEqual([a, b].sort((x, y) => x - y));
+      const num = h.d - g.d + 1;
+      expect(s === 6 ? [4, 5] : [NUM[s]]).toContain(num);
     }
     expect(vus.size).toBeGreaterThanOrEqual(3);                             // ça varie
     if (lv === 3) expect(sens.size).toBeGreaterThanOrEqual(2);
@@ -129,8 +140,40 @@ test('OF2. dictée rythmique : le rythme joué, reconstruit à part, est jugé j
       await expect(page.locator('#ox-sol')).toBeVisible();
       await expect(page.locator('#ox-sol .ry-n')).toHaveCount(ev.length);   // la correction montre toutes les notes jouées
       if (faux) await expect(page.locator(`#ox-staff .ry-n[fill="#b4432c"], #ox-staff .ry-n[stroke="#b4432c"]`).first()).toBeVisible();
+      else await expect(page.locator('#ox-staff .ry-n:not([stroke="#3f7a2e"])')).toHaveCount(0);   // juste : toutes les notes en vert
+      if (faux && lv === 1 && !deux) {
+        // @ts-ignore
+        const ow = await page.evaluate(() => JSON.parse(localStorage.getItem(LS)).stats.ow || {});
+        const figs = new Set(ev.map(e => 'r:n' + e.d)), cles = Object.keys(ow);
+        expect(cles.length).toBeGreaterThan(0);
+        for (const k of cles) { expect(figs.has(k)).toBe(true); expect(ow[k]).toBe(2); }
+      }
     }
   }
+});
+
+test('OF2b. dictée rythmique : deux soupirs ou une demi-pause, c’est le même son : les deux réponses sont justes', async ({ page }) => {
+  await page.goto('./#oreille');
+  await mode(page, 'ryd');
+  await niveau(page, 2);
+  for (const rep of [['Demi-pause', 'Blanche'], ['Soupir', 'Soupir', 'Blanche']]) {
+    // @ts-ignore
+    await page.evaluate(() => { oxNew(false); OX.cur.ev = [{ d: 1, r: true }, { d: 1, r: true }, { d: 2, r: false }]; });
+    for (const c of rep) await page.locator(`#ox-ans button[aria-label="${c}"]`).click();
+    await expect(page.locator('#ox-staff')).toHaveAttribute('aria-label', 'Ta réponse : ' + rep.join(', '));
+    await page.locator('#ox-ok').click();
+    await expect(fb(page)).toHaveClass(/ok/);
+  }
+});
+
+test('OF2c. dictée rythmique : une figure ratée revient plus souvent, au plus 4 fois plus, sans prendre toute la place', async ({ page }) => {
+  await page.goto('./#oreille');
+  // @ts-ignore
+  const part = await page.evaluate(() => { OX.x = 'ryd'; OX.lv.ryd = 2; OX.two = false; const f = () => { let n = 0; for (let i = 0; i < 2000; i++) { oxNew(false); if (OX.cur.ev.some(e => !e.r && e.d === 4)) n++; } return n / 2000; };
+    S.stats.ow = {}; const p0 = f(); S.stats.ow = { 'r:n4': 12 }; const p1 = f(); S.stats.ow = {}; return [p0, p1]; });
+  expect(part[0]).toBeGreaterThan(0.02);                                     // la ronde sort sans point faible
+  expect(part[1]).toBeGreaterThan(part[0]);                                  // plus souvent quand elle est ratée
+  expect(part[1]).toBeLessThan(Math.min(0.6, 4.6 * part[0]));               // mais pas tout le temps, et au plus ~4 fois plus
 });
 
 test('OF3. dictée rythmique : « Effacer » retire la dernière cellule ; une cellule qui déborde de la mesure est refusée', async ({ page }) => {
@@ -160,6 +203,7 @@ test('OF4. dictée mélodique : les notes jouées, retrouvées à part, sont jug
     for (let q = 0; q < 8; q++) {
       const n = await suivante(page, lv === 1 ? 4 : 5);
       const ds = n.map(x => degre(x[0]));
+      for (const d of ds) { expect(d).toBeGreaterThanOrEqual(28); expect(d).toBeLessThanOrEqual(39); }
       expect(ds.length).toBe(lv === 1 ? 4 : 5);
       for (let i = 1; i < ds.length; i++) {
         const p = Math.abs(ds[i] - ds[i - 1]);
@@ -186,6 +230,11 @@ test('OF4. dictée mélodique : les notes jouées, retrouvées à part, sont jug
       for (const d of ds) await expect(fb(page)).toContainText(NOMS[d % 7]);
       await expect(page.locator('#ox-sol .ox-n')).toHaveCount(ds.length);
       if (faux) await expect(page.locator('#ox-staff .ox-n[fill="#b4432c"]')).toHaveCount(1);
+      if (faux && lv === 1) {                                               // le mouvement raté (dernier pas) prend 2
+        const k = ds.length - 1, st = ds[k] - ds[k - 1], cle = 'm:' + (st > 0 ? '+' : '-') + Math.abs(st);
+        // @ts-ignore
+        expect(await page.evaluate(() => JSON.parse(localStorage.getItem(LS)).stats.ow)).toEqual({ [cle]: 2 });
+      }
     }
     if (lv === 2) test.info().annotations.push({ type: 'sauts de quinte', description: String(sauts) });
   }
@@ -205,11 +254,15 @@ test('OF5. points faibles : +2 par erreur, −1 par réussite, plafond 12 ; un i
   // @ts-ignore
   await page.evaluate(k => { for (let i = 0; i < 10; i++) oxWAdd([k], false); oxWAdd([k], true); saveStats(); }, 'i' + s);
   expect(await ow()).toEqual({ ['i' + s]: 11 });
-  // Tirage : quinte au plafond (12), niveau 1 (6 écarts possibles). Part attendue de la quinte : 4 / (4 + 5) ≈ 44 % ; les autres sortent toutes.
+  // Tirage : quinte au plafond (12), niveau 1. Les 4 noms ont chacun 2 places (2de m/M, 3ce m/M, 5te ×2, 8ve ×2) :
+  // part attendue de la quinte = 2 × 4 / (2 × 4 + 6) ≈ 57 % ; sans point faible, 25 % ; les autres sortent toutes.
   // @ts-ignore
   const n = await page.evaluate(() => { S.stats.ow = { i7: 12 }; const c = {}; for (let i = 0; i < 3000; i++) { oxNew(false); c[OX.cur.s] = (c[OX.cur.s] || 0) + 1; } return c; });
   expect(Object.keys(n).map(Number).sort((x, y) => x - y)).toEqual([1, 2, 3, 4, 7, 12]);
-  expect(n[7] / 3000).toBeGreaterThan(0.38); expect(n[7] / 3000).toBeLessThan(0.50);
+  expect(n[7] / 3000).toBeGreaterThan(0.51); expect(n[7] / 3000).toBeLessThan(0.63);
+  // @ts-ignore
+  const m = await page.evaluate(() => { S.stats.ow = {}; const c = { S: 0, T: 0, Q: 0, O: 0 }; for (let i = 0; i < 4000; i++) { oxNew(false); const s = OX.cur.s; c[s <= 2 ? 'S' : s <= 4 ? 'T' : s === 7 ? 'Q' : 'O']++; } return c; });
+  for (const k of ['S', 'T', 'Q', 'O']) { expect(m[k] / 4000).toBeGreaterThan(0.21); expect(m[k] / 4000).toBeLessThan(0.29); }   // les 4 noms aussi souvent
 });
 
 test('OF6. données : clés propres gardées, valeurs abîmées rejetées ; sauvegarde, fusion à l’import et signature inchangée sans points faibles', async ({ page }) => {
@@ -233,6 +286,15 @@ test('OF6. données : clés propres gardées, valeurs abîmées rejetées ; sauv
   await page.evaluate(() => mergeInto(cleanData({ seances: [], stats: { lecture: {}, oreille: { int2: { ok: 1, ko: 7 } }, ow: { i7: 2, 'm:+2': 6, x: 3 } } }), ['stats']));
   // @ts-ignore
   expect(await page.evaluate(() => [S.stats.ow, S.stats.oreille.int2])).toEqual([{ i7: 5, 'r:n0.5': 3, 'm:+2': 6 }, { ok: 3, ko: 7 }]);
+  // Import par l'interface (fichier de sauvegarde) : fusion des points faibles
+  await page.goto('./#journal');
+  await page.locator('#bk-file').setInputFiles({ name: 'la-vestale.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'la-vestale', version: 1, exported: '2026-11-16T10:00:00Z',
+    data: { seances: [], stats: { lecture: {}, oreille: { mel2: { ok: 2, ko: 2 } }, ow: { i5: 4, 'm:-4': 99 } } } })) });
+  await page.locator('#dlg-ok').click();
+  await expect(page.locator('.toast', { hasText: 'Import réussi' })).toBeVisible();
+  // @ts-ignore
+  expect(await page.evaluate(() => [S.stats.ow, S.stats.oreille.mel2])).toEqual([{ i7: 5, 'r:n0.5': 3, 'm:+2': 6, i5: 4 }, { ok: 2, ko: 2 }]);
+  await page.goto('./#oreille');
   // Sans points faibles : même signature qu'avant (pas de fausse alerte « à sauvegarder » après la mise à jour)
   // @ts-ignore
   expect(await page.evaluate(() => backupSignature({ seances: [], stats: { lecture: {}, oreille: {} } }) === backupSignature({ seances: [], stats: { lecture: {}, oreille: {}, ow: {} } }))).toBe(true);
@@ -246,6 +308,8 @@ test('OF7. séance du jour : le bloc « Oreille » ouvre directement les interva
   await page.goto('./#oreille');
   await mode(page, 'mel');
   await page.goto('./#seance');
+  // @ts-ignore
+  expect(await page.evaluate(() => OX.x)).toBe('mel');                       // même page : le lien doit vraiment changer le mode
   const li = page.locator('#blocks li', { hasText: 'Oreille' });
   await expect(li).toContainText('une série courte d’intervalles');
   await li.locator('a').click();
