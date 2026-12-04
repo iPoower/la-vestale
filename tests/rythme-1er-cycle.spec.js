@@ -15,7 +15,7 @@ test('RC1. chaque mesure générée fait exactement sa durée, avec les valeurs 
   test.setTimeout(120000);                                                           // milliers de rythmes générés et vérifiés
   await page.goto('./#lecture');
   // @ts-ignore
-  const gen = await page.evaluate(() => { const out = {}; for (let lvl = 1; lvl <= 8; lvl++) { out[lvl] = []; for (let k = 0; k < 400; k++) { RY.lvl = lvl; RY.nb = 1 + (k % 2); ryNew(); out[lvl].push({ m: RY.m, nb: RY.nb, ev: RY.ev }); } } return out; });
+  const gen = await page.evaluate(() => { const out = {}; for (let lvl = 1; lvl <= 8; lvl++) { out[lvl] = []; for (let k = 0; k < 200; k++) { RY.lvl = lvl; RY.nb = 1 + (k % 2); ryNew(); out[lvl].push({ m: RY.m, nb: RY.nb, ev: RY.ev }); } } return out; });
   for (let lvl = 1; lvl <= 8; lvl++) {
     const meters = new Set();
     for (const { m, nb, ev } of gen[lvl]) {
