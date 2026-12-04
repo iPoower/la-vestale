@@ -26,7 +26,8 @@ test('D1. carte d’identité : tonalité et armure, mesure, mesures identiques,
   await expect(id).toContainText('Sol majeur · armure : 1 dièse (Fa♯) : cette note est altérée partout.');
   await expect(page.locator('#wk-pos')).toHaveText(/Mesure 1\//);
   await page.locator('#dc-piece').selectOption('alkan8');
-  await expect(id).toContainText('Mi♭ mineur · armure : 6 bémols (Si♭, Mi♭, La♭, Ré♭, Sol♭, Do♭)');
+  await expect(id).toContainText('La♭ mineur · armure : 6 bémols (Si♭, Mi♭, La♭, Ré♭, Sol♭, Do♭)');
+  await expect(id).toContainText('le 7e, Fa♭, devant la note');
   await expect(id).toContainText('6/8 : 2 grands temps par mesure');
   await expect(id).toContainText('Alkan');                                     // la source et sa licence restent visibles
   await page.locator('#dc-piece').selectOption('arabesqueb');
