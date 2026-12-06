@@ -20,6 +20,9 @@ for (const bouton of ['Commencer ma séance', 'Démarrer']) {
       const accueil = page.locator('#go-seance');
       await expect(accueil).toHaveText(`▶ Commencer ma séance · ${format.minutes} min`);
       await expect(page.locator('#blocks .m')).toHaveText(format.blocs.map(min => `${min}′`));
+      await expect(page.locator('#today-title')).toHaveText('Hymne à la joie');
+      await expect(page.locator('#today-desc')).toContainText('mesures 1 et 2');
+      await expect(page.locator('#blocks li').nth(1)).toContainText('Hymne à la joie : mesures 1 et 2');
 
       const depuisAccueil = bouton === 'Commencer ma séance';
       await (depuisAccueil ? accueil : page.locator('#t-start')).click();
@@ -85,6 +88,8 @@ test('la reprise de 30 minutes garde le programme démarré si le prochain morce
   await page.locator('#t-start').click();
   await page.locator('#today-piece').selectOption('hymne');
   await page.reload();
+  await expect(page.locator('#today-title')).toHaveText('Cancan (travail préparatoire)');
+  await expect(page.locator('#today-desc')).toContainText('mesures 1 et 2');
   await expect(page.locator('#rb-sub')).toContainText('Cancan');
   await expect(page.locator('#blocks .m')).toHaveText(['4′', '6′', '16′', '2′', '2′']);
 });

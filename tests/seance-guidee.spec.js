@@ -4,23 +4,31 @@
 const { test, expect } = require('@playwright/test');
 const { attendreStable } = require('./stable');
 
-test('SG1. mercredi (Cancan) : accès direct au Coach ; choix du morceau du jour gardé et appliqué à toute la séance', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-11-25T10:00:00')); // un mercredi
-  await page.goto('./#seance');
-  await expect(page.locator('#today-title')).toHaveText('Cancan, tout détaché');
+test('SG1. le dimanche, l’accueil et la séance guidée indiquent le même morceau et les mêmes mesures', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-06T10:00:00'));
+  await page.goto('./');
+  const passage = page.locator('#blocks li', { hasText: 'Déchiffrer 2 mesures' });
+  await expect(page.locator('#today-title')).toHaveText('Hymne à la joie');
+  await expect(page.locator('#today-desc')).toContainText('mesures 1 et 2');
+  await expect(passage).toContainText('Hymne à la joie : mesures 1 et 2');
   const coachBtn = page.locator('#today-actions a', { hasText: 'Travailler au Coach' });
-  await expect(coachBtn).toHaveCount(1);
   await coachBtn.click();
-  await expect(page.locator('#v-coach')).toBeVisible();
-  await expect(page.locator('#wk-piece')).toHaveValue('cancan');
+  await attendreStable(page);
+  await expect(page).toHaveURL(/#coach$/);
+  await expect(page.locator('#wk-piece')).toHaveValue('hymne');
+  await expect(page.locator('#wk-pos')).toHaveText('Mesure 1/16');
+  await expect(page.locator('#wk-span button[data-n="2"]')).toHaveClass(/\bon\b/);
 
   await page.goto('./#seance');
   await page.locator('#today-piece').selectOption('cancan');
+  await expect(page.locator('#today-title')).toHaveText('Cancan (travail préparatoire)');
+  await expect(page.locator('#today-desc')).toContainText('mesures 1 et 2');
   await expect(page.locator('#jour-why')).toContainText('Cancan');
-  await expect(page.locator('#blocks li').nth(1)).toContainText('Cancan (travail préparatoire) : mesures 1 et 2');
+  await expect(passage).toContainText('Cancan (travail préparatoire) : mesures 1 et 2');
   await page.reload();
   await expect(page.locator('#today-piece')).toHaveValue('cancan');
-  await expect(page.locator('#blocks li').nth(1)).toContainText('Cancan (travail préparatoire) : mesures 1 et 2');
+  await expect(page.locator('#today-title')).toHaveText('Cancan (travail préparatoire)');
+  await expect(passage).toContainText('Cancan (travail préparatoire) : mesures 1 et 2');
 });
 
 test('SG2. bloc 1 « Échauffement main gauche » : vrai exercice #gauche mis en valeur et consigne visible dans #run-bar', async ({ page }) => {

@@ -66,11 +66,13 @@ test('C5. répertoire : cible imprimée unique, conseils et nouvelles questions'
   await expect(page.locator('#q-list')).toContainText('una corda');
 });
 
-test('C6. plan du mercredi : devoir du Cancan par cœur', async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-11-11T10:00:00') }); // un mercredi
-  await page.goto('./#seance');
-  await expect(page.locator('#today-title')).toHaveText('Cancan, tout détaché');
-  await expect(page.locator('#today-desc')).toContainText('par cœur');
+test('C6. répertoire : objectif du Cancan par cœur et tout détaché', async ({ page }) => {
+  await page.goto('./#morceaux');
+  await niveaux(page);
+  const card = page.locator('article.piece', { has: page.getByRole('heading', { name: /^Cancan\b/ }) });
+  await expect(card).toContainText('Tout détaché');
+  await card.getByText('Objectif, piège, tempo', { exact: true }).click();
+  await expect(card.getByText(/La mélodie par cœur/)).toBeVisible();
 });
 
 test('C7. grilles des chansons du cours : accords connus, lecture sans erreur', async ({ page }) => {

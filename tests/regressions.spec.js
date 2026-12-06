@@ -199,16 +199,21 @@ test('R8. Morceaux → Mélodie : la carte Mélodies est à l’écran avec la b
   await expect.poll(async () => { const b = await page.locator('#mel-sel').boundingBox(); return b && b.y > 0 && b.y + b.height < 844; }).toBe(true);
 });
 
-test('R8 bis. plan du lundi « Mélodie pas à pas » lance le pas à pas', async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-11-09T10:00:00') }); // un lundi
+test('R8 bis. les mesures déjà déchiffrées font avancer le passage proposé et ouvert au Coach', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-09T10:00:00'));
+  await page.addInitScript(key => localStorage.setItem(key, JSON.stringify({
+    coach: { hymne: { d: { 0: 1, 1: 1 } } },
+  })), LS);
   await page.goto('./#seance');
-  await page.locator('#today-actions a', { hasText: 'Mélodie pas à pas' }).click();
+  await expect(page.locator('#today-title')).toHaveText('Hymne à la joie');
+  await expect(page.locator('#today-desc')).toContainText('mesures 3 et 4');
+  await expect(page.locator('#blocks li', { hasText: 'Déchiffrer 2 mesures' })).toContainText('Hymne à la joie : mesures 3 et 4');
+  await page.getByRole('link', { name: 'Travailler au Coach' }).click();
   await attendreStable(page);
-  await page.clock.runFor(1000);
-  await expect(page.locator('#v-clavier')).toBeVisible();
-  await expect(page.locator('#mel-sel button.on')).toHaveText('À la claire fontaine');
-  await expect(page.locator('#kb-main .key.next')).toHaveCount(1);
-  await expect(page.locator('#mel-next')).toHaveText(/^Joue : Sol4/);
+  await expect(page).toHaveURL(/#coach$/);
+  await expect(page.locator('#wk-piece')).toHaveValue('hymne');
+  await expect(page.locator('#wk-pos')).toHaveText('Mesure 3/16');
+  await expect(page.locator('#wk-span button[data-n="2"]')).toHaveClass(/\bon\b/);
 });
 
 test('R9. lecture : passer en noms anglais garde la question déjà répondue verrouillée', async ({ page }) => {
