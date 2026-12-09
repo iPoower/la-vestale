@@ -1,6 +1,8 @@
 // @ts-check
 // Son de piano échantillonné (Steinway & Sons modèle B, University of Iowa) : chargement, lecture, secours, hors ligne.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 
 /** Attend que les 29 enregistrements soient décodés (le chargement démarre au premier toucher). */
 const ready = async page => {

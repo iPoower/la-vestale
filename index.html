@@ -64,6 +64,7 @@ ol.blocks li>div,.pf-item,#pf-hist,#pf-bilan,#pf-today,#pf-done,#rb-sub{min-widt
 .rb-sub{flex:1 0 100%;font-size:.78rem;color:var(--muted);line-height:1.35;padding-top:4px;border-top:1px solid rgba(255,255,255,.07)}
 .rb-sub .rb-ok{color:var(--ok);font-weight:700}.rb-sub .rb-due{color:var(--laiton);font-weight:700}
 .today-pick{margin-top:2px}.today-pick select{font-size:16px;min-height:44px}
+.wk-resume{margin-top:8px;width:100%;justify-content:flex-start;text-align:left}.wk-resume[hidden]{display:none}
 .ex-pick{border-color:var(--laiton)!important;background:#2a2219}
 .tour{border-color:var(--laiton)}.tour h2{margin:6px 0}.go-big{width:100%;font-size:1.1rem;min-height:54px;margin:6px 0 4px}
 nav a.on{background:var(--laiton);color:#1a140c}
@@ -388,6 +389,7 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
   <div class="card" id="wk-card">
     <div class="row between"><h2>Travailler un morceau</h2><span class="tag" id="wk-pos">Mesure 1</span></div>
     <select id="wk-piece" aria-label="Morceau à travailler"></select>
+    <button class="btn ghost wk-resume" id="wk-resume" type="button" hidden></button>
     <p class="small muted" id="wk-src"></p>
     <p class="small" id="wk-pdf"></p>
     <div class="seg" id="wk-hands"><button data-h="rh">Main droite</button><button data-h="lh">Main gauche</button><button data-h="both" class="on">Deux mains</button></div>
@@ -1613,7 +1615,7 @@ function wkEvLabel(e,hand){if(!e[0])return 'silence ('+durName(e[1])+')';
   return (e[3]&&e[0].length>1?(hand==='lh'&&LHNAME[e[3]]||'accord '+e[3])+' : ':'')+notes+fg+' ('+durName(e[1])+')';}
 function wkJoin(evs,hand){const out=[];evs.map(e=>wkEvLabel(e,hand)).forEach(s=>{const l=out[out.length-1];if(l&&l.s===s)l.n++;else out.push({s,n:1});});return out.map(o=>esc(o.s)+(o.n>1?' ×'+o.n:'')).join(' · ');}
 function wkScroll(){if(!WKKB)return;const b=workBars(WK.id)[WK.bar];const ms=[];if(WK.hands!=='lh')b.rh.forEach(e=>e[0]&&ms.push(...e[0]));if(WK.hands!=='rh')b.lh.forEach(e=>e[0]&&ms.push(...e[0]));if(ms.length)WKKB.scrollTo(Math.round((Math.min(...ms)+Math.max(...ms))/2));}
-function renderWork(){const w=WORK[WK.id],bars=workBars(WK.id);WK.bar=Math.max(0,Math.min(bars.length-1,WK.bar));const b=bars[WK.bar];
+function renderWork(){wkResume();const w=WORK[WK.id],bars=workBars(WK.id);WK.bar=Math.max(0,Math.min(bars.length-1,WK.bar));const b=bars[WK.bar];
   $('#wk-pos').textContent=`Mesure ${WK.bar+1}/${bars.length}`;$('#wk-src').textContent=w.src;$('#wk-pdf').innerHTML=PDF[WK.id]?pdfLink(WK.id):'';
   $$('#wk-hands button').forEach(x=>x.classList.toggle('on',x.dataset.h===WK.hands));
   WKKB.clear();WKKB.el.querySelectorAll('.fg').forEach(e=>e.parentNode.removeChild(e));WKKB.el.querySelectorAll('.accd').forEach(k=>k.classList.remove('accd'));
@@ -1652,6 +1654,10 @@ function wkSelect(id){if(!WORK[id])return;stopBus();WK.playing=false;WK.step=0;W
   // La main choisie n'a aucune note dans ce morceau (ex. exercice main gauche → mélodie main droite) : on prend celle qui joue.
   if(WK.hands==='rh'||WK.hands==='lh'){const bs=workBars(id),has=h=>bs.some(b=>b[h].some(e=>e[0]));if(!has(WK.hands)){const o=WK.hands==='rh'?'lh':'rh';WK.hands=has(o)?o:'both';}}
   wkBuild();renderWork();}
+// « Reprendre » : le dernier morceau travaillé au Coach, s'il n'est pas celui affiché (ex. Hymne la veille, Cancan au plan du jour).
+function wkResume(){const b=$('#wk-resume');if(!b)return;const id=coachAutoFocus(),w=WORK[id];
+  if(!w||w.ex||id===WK.id){b.hidden=true;return;}
+  const m=(S.rep[id]&&S.rep[id].m)||0;b.textContent=`↩ Reprendre ${w.t} · mesure ${m+1}`;b.dataset.id=id;b.hidden=false;}
 // Mesures jouées : la mesure courante, ou elle et la suivante (« 2 mesures »).
 // Durée de la levée si l'écoute commence par la 1re mesure d'un morceau à anacrouse, sinon 0.
 function wkPickup(){const w=WORK[WK.id],i0=WK.range?WK.range[0]:WK.span===0?0:WK.bar;return w&&w.pickup&&i0===0?w.pickup:0;}
@@ -2969,9 +2975,12 @@ function dcDone(){const clean=!DC.err,bars=workBars(WK.id),last=WK.bar>=bars.len
   renderDc();pzAfterRead(clean);}
 
 /* ---------- Séance du jour (30 min) ---------- */
-// Morceau en cours : choix manuel dans Aujourd'hui, sinon dernier travaillé au Coach, sinon morceau ouvert.
+// Morceau de la séance : choix manuel dans Aujourd'hui, sinon consigne du prof, sinon morceau du plan du jour
+// (s'il a sa partition dans l'app), sinon dernier travaillé au Coach, sinon morceau ouvert.
+// Une seule source : le titre du jour, le sélecteur, le programme et la carte « Travailler un morceau » l'utilisent tous.
+function planPiece(){const id=today().piece;return WORK[id]&&!WORK[id].ex?id:null;}
 function coachAutoFocus(){let best=null,bt=0;Object.entries(S.coach||{}).forEach(([id,c])=>{if(WORK[id]&&!WORK[id].ex&&(c.t||0)>bt){bt=c.t;best=id;}});return best||WK.id;}
-function coachFocus(){if(S.meta&&S.meta.focus&&WORK[S.meta.focus]&&!WORK[S.meta.focus].ex)return S.meta.focus;return profPiece()||coachAutoFocus();}
+function coachFocus(){if(S.meta&&S.meta.focus&&WORK[S.meta.focus]&&!WORK[S.meta.focus].ex)return S.meta.focus;return profPiece()||planPiece()||coachAutoFocus();}
 function hardBars(id,skip){const c=S.coach&&S.coach[id];if(!c)return [];const n=workBars(id).length;
   return Object.entries(c.b).map(([b,r])=>({b:+b,sc:r[0]+r[3]-2*r[1]})).filter(x=>x.sc>0&&x.b<n&&!skip.has(x.b)).sort((p,q)=>q.sc-p.sc||p.b-q.b).slice(0,3).map(x=>x.b);}
 const listBars=bs=>bs.length>1?'mesures '+bs.slice(0,-1).map(b=>b+1).join(', ')+' et '+(bs[bs.length-1]+1):'mesure '+(bs[0]+1);
@@ -3348,15 +3357,15 @@ const PLAN={
 function today(){return PLAN[new Date().getDay()];}
 function renderToday(){const d=new Date(),p=today();$('#today-date').textContent=`${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}`;$('#today-title').textContent=p.t;$('#today-desc').textContent=p.d;
   const tp=$('#today-piece');
-  if(tp){const autoId=coachAutoFocus(),wids=Object.keys(WORK).filter(k=>!WORK[k].ex&&!WORK[k].mine);
+  if(tp){const autoId=planPiece()||coachAutoFocus(),wids=Object.keys(WORK).filter(k=>!WORK[k].ex&&!WORK[k].mine);
     const mine=S.mine.filter(x=>WORK[x.id]).map(x=>`<option value="${x.id}">${esc(x.t)}</option>`).join('');
     const pp=profPiece();
-    tp.innerHTML=(pp?`<option value="">Consigne du prof (${esc(WORK[pp].t)})</option>`:`<option value="">Automatique (${esc(WORK[autoId]?WORK[autoId].t:autoId)})</option>`)+
+    tp.innerHTML=(pp?`<option value="">Consigne du prof (${esc(WORK[pp].t)})</option>`:`<option value="">Auto · ${esc(WORK[autoId]?WORK[autoId].t:autoId)}</option>`)+
       grouped(wids).map(([g,ks])=>`<optgroup label="${esc(g)}">${ks.map(k=>`<option value="${k}">${esc(WORK[k].t)}</option>`).join('')}</optgroup>`).join('')+
       (mine?`<optgroup label="Mes partitions">${mine}</optgroup>`:'');
     tp.value=S.meta&&S.meta.focus&&WORK[S.meta.focus]?S.meta.focus:'';}
   $('#today-actions').innerHTML=`<a class="btn" style="text-decoration:none" href="#seance" data-extra="jour">Voir le programme</a>`+p.go.map(g=>`<a class="btn" style="text-decoration:none" href="${g[1]}" data-extra="${g[2]||''}">${esc(g[0])}</a>`).join('');
-  renderProf();
+  renderProf();wkResume();
   const w=weekMinutes();$('#k-week').textContent=w;$('#k-week-bar').style.width=Math.min(100,w/180*100)+'%';$('#k-streak').textContent=streak();$('#k-total').textContent=S.seances.length;}
 
 /* ---------- Séance guidée ---------- */
@@ -3984,7 +3993,7 @@ function init(){
   KB=makeKeyboard($('#kb-main'),48,84,{onKey:onMainKey,fit:'auto'});
   MINI=makeKeyboard($('#kb-mini'),36,84,{small:true,fit:'auto'});
   MGKB=makeKeyboard($('#kb-mg'),40,72,{fit:'auto'});
-  mineSync();$('#wk-piece').innerHTML=wkOptions();wkSelect('hymne');
+  mineSync();$('#wk-piece').innerHTML=wkOptions();wkSelect(WORK[coachFocus()]?coachFocus():'hymne');
   renderMine();$('#my-new').onclick=myNew;$('#my-done').onclick=()=>{MY.id=null;$('#my-ed').classList.add('hidden');mySave();renderMine();$('#my-card').scrollIntoView();};
   $('#my-list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.myw)myWork(d.myw);else if(d.mye)myOpen(d.mye);else if(d.myl)myPlayAll(d.myl);else if(d.mys)stopBus();else if(d.myd)myDelete(d.myd);});
   $('#my-dur').addEventListener('click',e=>{const b=e.target.closest('button[data-myd-d]');if(!b||b.disabled)return;MY.d=+b.dataset.mydD;myRender();});
@@ -3995,6 +4004,7 @@ function init(){
   $('#my-add').onclick=()=>{const x=myCur();if(!x||x.bars.length>=MY_BARS)return;x.bars.splice(MY.bar+1,0,[]);MY.bar++;mySave();myRender();};
   $('#my-delbar').onclick=()=>{const x=myCur();if(!x)return;if(x.bars[MY.bar].length)x.bars[MY.bar]=[];else if(x.bars.length>1)x.bars.splice(MY.bar,1);mySave();myRender();};
   $('#wk-piece').addEventListener('change',e=>wkSelect(e.target.value));
+  $('#wk-resume').onclick=e=>{const id=e.currentTarget.dataset.id;if(WORK[id])wkSelect(id);};
   $('#ec-go').onclick=()=>{WK.thru=null;EC.on&&EC.mode==='play'?ecStop():ecStart('play');};
   $('#wk-thru').onclick=()=>{if(WK.bar<1)return;const upto=WK.bar;PZ.live=null;wkStop();dcStop();WK.thru={id:WK.id,upto,ok:0,ko:[]};wkGo(0);ecStart('play');const c=$('#ec-box'),nav=$('nav');if(c)window.scrollTo(0,c.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);};$('#ec-skip').onclick=()=>{if(EC.on&&EC.mode==='play'){const x=EC.seq[EC.i];if(x&&x.ms.length>1&&EC.cf){EC.bErr=Math.max(0,(EC.bErr||0)-EC.cf);EC.cf=0;}ecFb('Note passée.','');EC.armed=false;ecAdvance();}};
   $('#ec-cal-go').onclick=()=>{EC.on&&EC.mode==='cal'?ecStop():ecStart('cal');};$('#ec-cal-reset').onclick=()=>{if(S.meta)delete S.meta.a4;saveLocal();ecCalMsg();};ecCalMsg();
@@ -4135,7 +4145,7 @@ function init(){
   $('#f-save').onclick=saveLog;$('#f-cancel').onclick=()=>$('#logform').classList.add('hidden');
   $('#go-seance').onclick=goSeance;$('#rb-open').onclick=runOpen;$('#rb-next').onclick=runNext;$('#rb-pause').onclick=runToggle;
   $('#today-piece').addEventListener('change',e=>{const v=e.target.value;if(v&&WORK[v]&&!WORK[v].ex)S.meta=Object.assign({},S.meta,{focus:v});else if(S.meta)delete S.meta.focus;saveLocal();
-    if(!runActive()){DAYPLAN=null;renderBlocks();}renderToday();
+    if(!runActive()){DAYPLAN=null;renderBlocks();if(WK.id!==coachFocus())wkSelect(coachFocus());}renderToday();
     toast(v&&WORK[v]?`Séance : ${pieceT(v)}`:'Séance en mode automatique');});
   $('#tour-next').onclick=()=>{if(TOUR_I<TOUR.length-1){TOUR_I++;renderTour();}else tourEnd();};$('#tour-skip').onclick=tourEnd;
   $('#tour-again').onclick=()=>{S.meta=Object.assign({},S.meta,{tour:0});saveLocal();TOUR_I=0;renderTour();location.hash='#seance';};

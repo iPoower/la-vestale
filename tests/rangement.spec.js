@@ -1,6 +1,8 @@
 // @ts-check
 // Titres rangés partout (même ordre) et aide au solfège : la mesure sur la portée, noms et comptage.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 
 test('R1. Séance : morceaux rangés par groupes, titres harmonisés, exercices et partitions à part', async ({ page }) => {
   await page.goto('./#seance');

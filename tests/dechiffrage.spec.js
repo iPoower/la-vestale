@@ -1,6 +1,8 @@
 // @ts-check
 // Coach › « 1. Déchiffrer » : carte d'identité du morceau, lecture guidée note par note, puis on joue 2 à 4 mesures.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 
 const MIC = () => {
   // @ts-ignore

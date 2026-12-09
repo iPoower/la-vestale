@@ -1,6 +1,8 @@
 // @ts-check
 // Rythme au micro : décompte, début de chaque note situé dans le signal, à l’heure / un peu / faute, bilan de mesure.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 
 // Son de piano de synthèse (côté test seulement) : partiels un peu inharmoniques, deux cordes à 3 cents, bruit de fond.
 const PIANO = () => {

@@ -1,6 +1,8 @@
 // @ts-check
 // « Mon morceau, de A à Z » : étapes par sections, bon outil à la bonne mesure, micro, mains ensemble, validation, fin.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 
 // Son de piano de synthèse (côté test seulement) : partiels un peu inharmoniques, deux cordes à 3 cents, bruit de fond.
 const PIANO = () => {

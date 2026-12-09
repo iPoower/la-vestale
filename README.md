@@ -127,6 +127,8 @@ Dans Aujourd’hui, « Voir le programme » permet de choisir 15, 30 ou 35 minut
 
 « Du jour · 30 min » compose la séance à partir du suivi. Elle comprend l’échauffement main gauche (4 min, un exercice différent chaque jour), la révision espacée (5 min), les mesures difficiles (6 min), le déchiffrage de 2 mesures (6 min), le jeu des mesures lues (5 min), l’oreille ou le solfège ou les accords (2 min) et un morceau pour le plaisir (2 min). Un bloc sans objet cède son temps à « Jouer ». Chaque bloc ouvre la bonne mesure au Coach.
 
+Un seul morceau du jour, partout (titre du jour, « Morceau de ta séance du jour », programme et carte « Travailler un morceau ») : le choix fait à la main, sinon la consigne du prof, sinon le morceau du plan du jour s’il a sa partition dans l’app (lundi et vendredi À la claire fontaine, mardi Hymne à la joie, mercredi Cancan), sinon le dernier morceau travaillé au Coach. Si ce dernier est un autre morceau, la carte propose « ↩ Reprendre … · mesure n » sans changer le morceau du jour.
+
 Révision espacée : une mesure jouée propre au micro revient le lendemain ; propre du premier coup, elle revient à 3 jours, puis 7, 14 et 30 ; ratée, elle revient le lendemain. Seul le premier passage du jour compte.
 
 En fin de séance, la note proposée reprend le temps réellement passé (au moins 1 min) et la barre de séance disparaît ; « Commencer ma séance » repart alors de zéro. « Pour le plaisir » ouvre un morceau déjà bien avancé (étape « Mémoire » ou plus), sinon le morceau en cours.

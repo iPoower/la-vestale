@@ -7,6 +7,8 @@
 // 5. Flash accords : anti double-clic rapide sur « ✓ Plaqué au piano » + changement de langue après 10/10
 // 6. Bilan de fin de séance guidée inclut les accords travaillés en Flash accords + boutons Stop sur Main gauche & Mes partitions.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 const { attendreStable } = require('./stable');
 
 test('AU1. interruption audio et changement d’onglet : Coach déverrouillé, pas de faux « ■ Stop » ni de fuite audio', async ({ page }) => {

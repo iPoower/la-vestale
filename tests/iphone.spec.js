@@ -1,6 +1,8 @@
 // @ts-check
 // iPhone 11 Pro Max (414 × 896, tactile) : confort au doigt, pas de zoom de Safari, onglet Astuces.
 const { test, expect, devices } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 
 const { defaultBrowserType, ...iphone } = devices['iPhone 11 Pro Max'];
 test.use(iphone);
