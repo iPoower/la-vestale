@@ -36,7 +36,8 @@ test('CC2. Morceaux : « Mesure par mesure » ouvre le Cancan ; plus de « Pas d
   await expect(page.locator('#wk-src')).toContainText('Au crayon');
 });
 
-test('CC3. le Cancan travaillé devient le morceau de la séance du jour', async ({ page }) => {
+test('CC3. un jeudi (morceau du plan absent de l’app), le Cancan travaillé devient le morceau de la séance du jour', async ({ page }) => {
+  await page.clock.setSystemTime(new Date('2026-12-10T10:00:00'));             // jeudi : Divertissement, sans partition dans l'app
   await page.goto('./#coach');
   await page.locator('#dc-piece').selectOption('cancan');
   // @ts-ignore
