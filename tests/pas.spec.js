@@ -27,7 +27,7 @@ test('PA1. Alkan, mesure 4 : 7 accords ; seul l’accord en cours est allumé ; 
 });
 
 test('PA2. pendant l’écoute, rien d’allumé en fixe (seule la note jouée) ; à l’arrêt, l’accord en cours revient', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#wk-play').click();
   // @ts-ignore
   expect(await page.evaluate(() => WK.playing)).toBe(true);

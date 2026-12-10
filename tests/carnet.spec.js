@@ -40,7 +40,7 @@ test.describe('Carnet du prof', () => {
   test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(MERCREDI); });
 
   test('CP1. un cours et sa consigne se notent au doigt, restent après rechargement et s’affichent sur Aujourd’hui', async ({ page }) => {
-    await page.goto('./');
+    await page.goto('./#programme');
     await expect(page.locator('#pf-today')).toBeHidden();
     await noterCours(page);
     await ajouterConsigne(page);
@@ -52,7 +52,7 @@ test.describe('Carnet du prof', () => {
     await expect(page.locator('#pf-hist')).toContainText('Cours du mercredi 7 janvier');
     await expect(page.locator('#pf-hist')).toContainText('Poignet trop haut mesure 3');
     await page.reload();
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await expect(page.locator('#pf-today')).toBeVisible();
     await expect(page.locator('#pf-today-list')).toContainText('À la claire fontaine');
     await expect(page.locator('#pf-today-next')).toContainText('mercredi 14 janvier');
@@ -64,13 +64,13 @@ test.describe('Carnet du prof', () => {
   });
 
   test('CP2. la consigne du prof passe avant le choix automatique ; un nouveau choix manuel reste respecté', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     // Un ancien choix manuel (Hymne) : la nouvelle consigne du prof le remplace.
     await page.locator('#today-piece').selectOption('hymne');
     await noterCours(page);
     await ajouterConsigne(page);
     await expect(page.locator('.toast', { hasText: 'la consigne du prof passe en premier' })).toBeVisible();
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await expect(page.locator('#today-piece')).toHaveValue('');
     await expect(page.locator('#today-piece option').first()).toHaveText('Consigne du prof (À la claire fontaine)');
     const blocs = page.locator('#blocks li');
@@ -86,10 +86,10 @@ test.describe('Carnet du prof', () => {
   });
 
   test('CP3. technique sans morceau : elle remplace l’échauffement ; formats 15 et 35 minutes : le passage du jour devient la consigne', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await noterCours(page);
     await ajouterConsigne(page, { piece: '', a: '', b: '', bpm: '60', asp: ['Technique'], t: 'Gamme de Do, deux octaves, mains séparées' });
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     const premier = page.locator('#blocks li').first();
     await expect(premier).toContainText('Technique (consigne du prof)');
     await expect(premier).toContainText('Gamme de Do, deux octaves, mains séparées Noire = 60.');
@@ -101,7 +101,7 @@ test.describe('Carnet du prof', () => {
   });
 
   test('CP4. progression calculée depuis le Coach et les tempos notés ; « prête » puis validée en cours, gardée dans l’historique', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     // Avant la consigne, des passages déjà joués : ils ne comptent pas.
     await page.evaluate(() => { S.coach.fontaine = { b: { 2: [0, 5, 5, 0] }, c: {} }; saveLocal(); });
     await noterCours(page);
@@ -126,7 +126,7 @@ test.describe('Carnet du prof', () => {
   });
 
   test('CP5. export, copie de sécurité et restauration : le carnet suit ; le témoin passe à « à sauvegarder » après une consigne', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await noterCours(page);
     await ajouterConsigne(page);
     const data = await exporter(page);
@@ -149,7 +149,7 @@ test.describe('Carnet du prof', () => {
   });
 
   test('CP6. import : réunion par identifiant, la version la plus récente l’emporte, rien de ce qui est sur le téléphone n’est perdu', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await noterCours(page);
     await ajouterConsigne(page);
     const vieux = await exporter(page);
@@ -175,7 +175,7 @@ test.describe('Carnet du prof', () => {
   });
 
   test('CP7. assainissement : un fichier abîmé ou hostile n’entre pas tel quel, et rien ne s’exécute', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     const bad = { app: 'la-vestale', version: 1, exported: '2026-01-01T00:00:00.000Z', data: { seances: [], prof: {
       cours: [{ id: '<img src=x onerror=alert(1)>', date: '2026-01-01' }, { id: 'pok', date: '2026-01-02', notes: '<b>gras</b>', next: 'demain' }, { id: 'pnodate' }],
       obj: [{ id: 'pg1', piece: 'fontaine', a: 9, b: 2, bpm: 999, asp: ['nuances', 'piratage', 'nuances'], t: '<script>window.PWN=1</script>', st: 7 },
@@ -194,7 +194,7 @@ test.describe('Carnet du prof', () => {
   });
 
   test('CP8. bilan avant le cours : pratique depuis le cours, consignes, questions ouvertes ; la veille, Aujourd’hui y mène', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await noterCours(page, { date: '2026-01-01', next: '2026-01-08' });
     await ajouterConsigne(page);
     await page.evaluate(() => { S.seances.unshift({ id: 'x1', ts: new Date('2026-01-05T18:00:00').getTime(), date: '2026-01-05', piece: 'fontaine', min: 25, pass: '', bpm: null, feel: 3, note: '' }); saveLocal(); renderProf(); });
@@ -204,14 +204,14 @@ test.describe('Carnet du prof', () => {
     await expect(bilan).toContainText('À la claire fontaine · mesures 3 à 6 · tempo cible noire = 72 : « Legato, doigté 1-2-3, piano puis forte » — à travailler');
     await expect(bilan).toContainText('À demander');
     await expect(bilan).toContainText('Prochain cours : jeudi 8 janvier.');
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await expect(page.locator('#pf-today-next')).toContainText('voir le bilan');
     await page.locator('#pf-today-next a').click();
     await expect(page.locator('#v-carnet')).toBeVisible();
   });
 
   test('CP9. supprimer un cours retire ses consignes, après confirmation et copie de sécurité', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await noterCours(page);
     await ajouterConsigne(page);
     await page.locator('#pf-hist button[data-pfcd]').click();
@@ -225,7 +225,7 @@ test.describe('Carnet du prof', () => {
   });
 
   test('CP10. modifier une consigne : le point de départ suit les nouvelles mesures ; saisies invalides refusées', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await noterCours(page);
     await ajouterConsigne(page, { a: '20', b: '22' });
     await expect(page.locator('.toast', { hasText: 'Ce morceau a 12 mesures dans l’app' })).toBeVisible();
@@ -247,20 +247,20 @@ test.describe('Carnet du prof : relecture indépendante', () => {
   test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(MERCREDI); });
 
   test('CR1. un morceau dont l’identifiant a une majuscule (sourireFa) garde sa consigne après rechargement', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await noterCours(page);
     await ajouterConsigne(page, { piece: 'sourireFa', a: '2', b: '2', bpm: '', asp: [], t: '' });
     await expect(page.locator('#pf-list .pf-item')).toContainText('Il y a ton sourire — contrôle du Fa♯');
     await page.reload();
     expect(await page.evaluate(() => S.prof.obj.map(g => [g.piece, g.a]))).toEqual([['sourireFa', 2]]);
     expect(await page.evaluate(() => coachFocus())).toBe('sourireFa');
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await expect(page.locator('#blocks li').first()).toContainText('Échauffement main gauche');   // pas devenue une consigne de technique
     await expect(page.locator('#blocks li').filter({ hasText: 'Consigne du prof' })).toContainText('Il y a ton sourire — contrôle du Fa♯ : mesure 2');
   });
 
   test('CR2. une consigne validée trop vite se rouvre depuis « Consignes acquises », même sans cours noté', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await aller(page, 'carnet');
     await ajouterConsigne(page);                                                        // avant tout cours noté
     await page.locator('#pf-list .pf-item button[data-pfv]').click();
@@ -279,12 +279,12 @@ test.describe('Carnet du prof : relecture indépendante', () => {
 
   test('CR3. une adresse ou un mot très long ne fait jamais défiler la page de côté (390 px)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     const long = 'https://www.youtube.com/watch?v=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
     await noterCours(page, { notes: long });
     await ajouterConsigne(page, { t: long });
     await ajouterConsigne(page, { piece: '', a: '', b: '', bpm: '', asp: [], t: long });
-    for (const v of ['carnet', 'seance']) {
+    for (const v of ['carnet', 'seance', 'programme']) {
       await page.goto('./#' + v);
       await page.waitForTimeout(200);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -292,7 +292,7 @@ test.describe('Carnet du prof : relecture indépendante', () => {
   });
 
   test('CR4. dates impossibles refusées à l’import ; modifier une consigne disparue ne prétend pas l’enregistrer', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await page.evaluate(() => { S.prof = cleanProf({ cours: [{ id: 'pa', date: '2026-13-45' }, { id: 'pb', date: '2026-02-30' }, { id: 'pc', date: '2026-02-28', next: '2026-02-31' }], obj: [] }); saveLocal(); });
     expect(await page.evaluate(() => S.prof.cours.map(c => [c.id, c.next]))).toEqual([['pc', '']]);
     await aller(page, 'carnet');

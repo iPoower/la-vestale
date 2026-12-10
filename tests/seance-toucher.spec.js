@@ -19,7 +19,7 @@ async function pressDuringTick(page, sel) {
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-25T10:00:00') });          // un mercredi
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#go-seance').click();
   await page.clock.runFor(200);
   await expect(page.locator('#rb-t')).toHaveText(/^1\/\d · /);

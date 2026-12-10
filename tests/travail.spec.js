@@ -10,7 +10,7 @@ const LS = 'vestale-studio-v1';
 const keys = (page, cls) => page.$$eval(`#kb-wk .key.${cls}`, ks => Object.fromEntries(ks.map(k => [k.getAttribute('aria-label'), (k.querySelector('.fg') || {}).textContent || ''])));
 
 test('T1. données : chaque mesure fait juste 4 temps aux deux mains, nombre de mesures attendu', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   const r = await page.evaluate(() => Object.fromEntries(Object.keys(WORK).filter(id => !WORK[id].ex).map(id => {
     // @ts-ignore
@@ -23,7 +23,7 @@ test('T1. données : chaque mesure fait juste 4 temps aux deux mains, nombre de 
 });
 
 test('T2. Hymne, mesure 1 : notes et doigts des deux mains sur le clavier', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 1/16');
   expect(await keys(page, 'hl')).toEqual({ Mi5: '3' });                         // seul le 1er accord est allumé (octave du Do5)
   expect(await keys(page, 'hl2')).toEqual({ Do3: '5', Mi3: '3', Sol3: '1' });
@@ -36,7 +36,7 @@ test('T2. Hymne, mesure 1 : notes et doigts des deux mains sur le clavier', asyn
 });
 
 test('T3. navigation : mesure 12 de l’Hymne (D puis G7), dernière mesure, boutons bornés', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   for (let i = 0; i < 11; i++) await page.locator('#wk-next').click();
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 12/16');
   expect(await keys(page, 'hl2')).toEqual({ 'Ré3': '4', 'Fa♯3': '2' });             // 1er temps : D à gauche, Do5 à droite
@@ -51,7 +51,7 @@ test('T3. navigation : mesure 12 de l’Hymne (D puis G7), dernière mesure, bou
 });
 
 test('T4. mains séparées : seule la main choisie s’allume et s’affiche', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#wk-hands button[data-h="lh"]').click();
   expect(Object.keys(await keys(page, 'hl'))).toEqual([]);
   expect(Object.keys(await keys(page, 'hl2')).length).toBe(3);
@@ -62,7 +62,7 @@ test('T4. mains séparées : seule la main choisie s’allume et s’affiche', a
 });
 
 test('T5. l’app retient la dernière mesure de chaque morceau', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   for (let i = 0; i < 4; i++) await page.locator('#wk-next').click();
   await page.locator('#wk-piece').selectOption('tabac');
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 1/24');
@@ -79,7 +79,7 @@ test('T5. l’app retient la dernière mesure de chaque morceau', async ({ page 
 });
 
 test('T6. écouter la mesure, en boucle : le son revient au tour suivant', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#wk-bpm').fill('100');                              // mesure de 2,4 s
   await page.locator('#wk-loop').check();
   await page.locator('#wk-play').click();
@@ -101,7 +101,7 @@ test('T6. écouter la mesure, en boucle : le son revient au tour suivant', async
 });
 
 test('T7. trois fois « Propre » : conseil d’enchaîner ; « Raté » remet à zéro', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   for (let i = 1; i <= 2; i++) { await page.locator('#wk-ok').click(); await expect(page.locator('#wk-msg')).toHaveText(`${i}/3 fois propre.`); }
   await page.locator('#wk-ok').click();
   await expect(page.locator('#wk-msg')).toContainText('passe à la mesure suivante');
@@ -114,7 +114,7 @@ test('T8. depuis le répertoire, « Mesure par mesure » ouvre le bon morceau da
   await page.goto('./#morceaux');
   await expect(page.locator('article.piece', { hasText: 'Le Petit Poney' }).locator('button[data-act="wk"]')).toHaveCount(0);
   await page.locator('article.piece', { hasText: 'À la claire fontaine' }).locator('button[data-act="wk"]').click();
-  await expect(page.locator('#v-seance')).toBeVisible();
+  await expect(page.locator('#v-programme')).toBeVisible();
   await expect(page.locator('#wk-piece')).toHaveValue('fontaine');
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 1/12');
   expect(await keys(page, 'hl')).toEqual({ Sol4: '1' });                            // 1er accord seulement
@@ -139,7 +139,7 @@ test('T9. Odysseus : au répertoire, métronome à 3/4 et accord Cm, sans notes 
 });
 
 test('T10. les deux mains ne jouent jamais la même touche en même temps', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   const clashes = await page.evaluate(() => Object.keys(WORK).flatMap(id => workBars(id).flatMap((b, i) => {
     const spans = hand => { let t = 0; return b[hand].flatMap(e => { const s = t; t += e[1]; return e[0] ? e[0].map(m => [m, s, t]) : []; }); };

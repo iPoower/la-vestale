@@ -145,7 +145,7 @@ test('6. rechargement hors ligne fonctionnel (serveur réellement arrêté)', as
 
 test('7. cycle complet : noter une séance, Exporter, vider, Importer, séance revenue', async ({ page }, testInfo) => {
   const NOTE = 'Essai automatisé : mesures 1 à 4 au calme';
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#quicklog').click();
   await expect(page.locator('#logform')).toBeVisible();
   await page.locator('#f-piece').selectOption('hymne');
@@ -201,7 +201,7 @@ test('8. navigation par clic dans les 7 onglets', async ({ page }) => {
     await aller(page, v);
     await expect(page).toHaveURL(new RegExp(`#${v}$`));
     await expect(page.locator(`#v-${v}`)).toBeVisible();
-    await expect(page.locator(`#tabs a[data-g="${GROUP[v]}"]`)).toHaveClass(/\bon\b/);
+    if (v !== 'seance') await expect(page.locator(`#tabs a[data-g="${GROUP[v]}"]`)).toHaveClass(/\bon\b/);
     await expect(page.locator('.view:visible')).toHaveCount(1);
   }
   expect(errors).toEqual([]);

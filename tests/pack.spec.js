@@ -8,7 +8,7 @@ const { niveaux } = require('./aller');
 const rhNotes = (page, id, bar) => page.evaluate(([id, bar]) => workBars(id)[bar - 1].rh.map(e => e[0] ? e[0][0] : null), [id, bar]);
 
 test('K1. Au clair de la lune : phrase en Do, pont qui descend (Ré Ré Ré Ré, La La, Ré Do Si La, Sol)', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   expect(await rhNotes(page, 'clair', 1)).toEqual([60, 60, 60, 62]);
   expect(await rhNotes(page, 'clair', 2)).toEqual([64, 62]);
   expect(await rhNotes(page, 'clair', 9)).toEqual([62, 62, 62, 62]);
@@ -19,7 +19,7 @@ test('K1. Au clair de la lune : phrase en Do, pont qui descend (Ré Ré Ré Ré,
 });
 
 test('K2. Frère Jacques : croches de la mesure 5, bourdon Do–Sol à la main gauche', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   const m5 = await page.evaluate(() => workBars('frere')[4].rh.map(e => [e[0][0], e[1]]));
   expect(m5).toEqual([[67, .5], [69, .5], [67, .5], [65, .5], [64, 1], [60, 1]]);
@@ -28,7 +28,7 @@ test('K2. Frère Jacques : croches de la mesure 5, bourdon Do–Sol à la main g
 });
 
 test('K3. Menuet de Bach : levée d’un temps, 28 mesures ensuite, notes tenues non rejouées', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   const r = await page.evaluate(() => { const b = workBars('bach120'); return { n: b.length, levee: b[0].rh.map(e => e[0] && e[0][0]), m4: b[3].rh[0] }; });
   expect(r.n).toBe(29);
@@ -37,7 +37,7 @@ test('K3. Menuet de Bach : levée d’un temps, 28 mesures ensuite, notes tenues
 });
 
 test('K4. Alkan : 45 mesures, noms en bémols (la♭ mineur, 6 bémols à la clé), main gauche tout en bas du piano', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#wk-piece').selectOption('alkan8');
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 1/45');
   await expect(page.locator('#wk-info')).toContainText('Mi♭1 + La♭1');

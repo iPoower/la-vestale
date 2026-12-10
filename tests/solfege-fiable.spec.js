@@ -141,7 +141,7 @@ test('SF4 (LV-004). chrono : un niveau 🔒 ne se lance pas (bouton désactivé,
 });
 
 test('SF5 (LV-005). « jours d’affilée » compte les jours avec au moins 60 s de solfège ; minutes de la semaine inchangées', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await expect(page.locator('#k-streak')).toHaveText('0');
   // @ts-ignore
   await page.evaluate(() => {

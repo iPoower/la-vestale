@@ -115,7 +115,7 @@ test('F4. points faibles : ce qui est raté revient plus souvent ; séance du jo
   expect(j.data.solf.les).toEqual({ sol: 10 });
   // séance du jour, jour pair : 2 min de solfège sur le point faible ; « Ouvrir » amène au chrono réglé
   await page.clock.setFixedTime(new Date('2026-11-17T10:00:00'));
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   const li = page.locator('#blocks li', { hasText: 'Solfège' });
   await expect(li).toContainText('Chrono 1 min : clé de sol (ton point faible).');
   await li.locator('a').click();

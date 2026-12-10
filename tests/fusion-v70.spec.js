@@ -4,7 +4,7 @@ const { test, expect } = require('@playwright/test');
 
 test.describe('Fusion v70 : journal séparé et protections de stockage', () => {
   test('FV1. stockage plein à l’enregistrement d’une séance : les copies cèdent la place, la séance est gardée', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await page.evaluate(() => {
       localStorage.setItem('vestale-copies-v1', JSON.stringify([{ ts: 1, why: 'auto', data: { seances: [] } }]));
       const P = Storage.prototype, orig = P.setItem;
@@ -26,7 +26,7 @@ test.describe('Fusion v70 : journal séparé et protections de stockage', () => 
   });
 
   test('FV2. le journal à clé séparée reste borné à 5000 séances, les plus récentes gardées', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await page.evaluate(() => {
       const a = [];
       for (let i = 0; i < 5003; i++) a.push({ id: 'b' + i, ts: 1700000000000 + i * 1000, date: '2026-01-01', piece: 'libre', min: 5, pass: '', bpm: null, feel: 3, note: '' });
@@ -45,7 +45,7 @@ test.describe('Fusion v70 : journal séparé et protections de stockage', () => 
   });
 
   test('FV3. une sauvegarde d’exercice ne fait pas disparaître la séance notée dans un autre onglet', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     const r = await page.evaluate(() => {
       // Un autre onglet a noté une séance dans le journal : ce onglet-ci ne l'a pas encore lue.
       const other = [{ id: 'autre-onglet', ts: Date.now(), date: dkey(new Date()), piece: 'libre', min: 10, pass: '', bpm: null, feel: 3, note: 'autre onglet' }];

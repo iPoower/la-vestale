@@ -21,14 +21,14 @@ async function renderLa(page, synth) {
 
 test.describe('P0 justesse et données', () => {
   test('P0-1a. la synthèse suit le diapason réglé : La4 = 438 Hz (± 0,1)', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     expect(await page.evaluate(() => { S.meta.a4 = 438; return hz(69); })).toBeCloseTo(438, 6);
     const f = await renderLa(page, true);
     expect(Math.abs(f - 438)).toBeLessThan(0.1);
   });
 
   test('P0-1b. le piano enregistré suit le diapason et sa table de justesse (La4 à 438 Hz, aigus corrigés)', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await page.waitForFunction(() => SMP.state === 2, null, { timeout: 20000 });
     // Le La4 enregistré : sa hauteur fluctue naturellement de ± 1 à 2 cents (battement des trois cordes) ; ± 0,6 Hz ≈ ± 2,4 cents.
     const f = await renderLa(page, false);
@@ -62,7 +62,7 @@ test.describe('P0 justesse et données', () => {
   });
 
   test('P0-3. anacrouse : la levée ne reçoit que ses clics, sans accent ; le décompte la précède', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await page.evaluate(() => ac());
     await page.locator('#wk-piece').selectOption('bach120');
     await page.locator('#wk-click').check();
@@ -112,7 +112,7 @@ test.describe('P0 justesse et données', () => {
   });
 
   test('P0-6a. stockage plein : les copies de sécurité sont purgées et l’état est enregistré', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     const r = await page.evaluate(() => {
       localStorage.setItem('vestale-copies-v1', JSON.stringify([{ ts: 1, why: 'auto', data: { seances: [] } }]));
       const P = Storage.prototype, orig = P.setItem;
@@ -126,7 +126,7 @@ test.describe('P0 justesse et données', () => {
   });
 
   test('P0-6b. stockage plein sans issue : l’app prévient au lieu de se taire', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     const r = await page.evaluate(() => { const P = Storage.prototype, orig = P.setItem;
       P.setItem = function (k, v) { if (k === LS) throw new DOMException('plein', 'QuotaExceededError'); return orig.call(this, k, v); };
       let ret; try { ret = saveLocal(); } finally { P.setItem = orig; }
@@ -136,7 +136,7 @@ test.describe('P0 justesse et données', () => {
   });
 
   test('P0-6c. import : fichier de plus de 5 Mo refusé ; listes bornées à l’assainissement', async ({ page }) => {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     const r = await page.evaluate(async () => {
       let read = false; await importData({ size: 6e6, text: async () => { read = true; return '{}'; } });
       const toast = [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ');

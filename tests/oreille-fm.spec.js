@@ -307,7 +307,7 @@ test('OF7. séance du jour : le bloc « Oreille » ouvre directement les interva
   await page.clock.setFixedTime(new Date('2026-11-16T10:00:00'));          // jour où la séance propose l'oreille
   await page.goto('./#oreille');
   await mode(page, 'mel');
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   expect(await page.evaluate(() => OX.x)).toBe('mel');                       // même page : le lien doit vraiment changer le mode
   const li = page.locator('#blocks li', { hasText: 'Oreille' });

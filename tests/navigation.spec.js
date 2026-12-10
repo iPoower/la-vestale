@@ -1,21 +1,24 @@
 // @ts-check
-// 5 onglets (Aujourd'hui, Jouer, Apprendre, Morceaux, Plus), sous-onglets, « Commencer ma séance » et sa barre, visite guidée.
+// Accueil minimaliste v80 + menu Plus + 5 onglets sur les vues secondaires, séance guidée détaillée (#programme) et visite guidée.
 const { test, expect } = require('@playwright/test');
 const { attendreStable } = require('./stable');
 
-test('N1. 5 onglets ; Apprendre et Plus ont leurs sous-onglets et rouvrent la dernière section ; les adresses directes marchent', async ({ page }) => {
+test('N1. accueil minimaliste + menu Plus ; 5 onglets et sous-onglets sur les outils secondaires ; adresses directes', async ({ page }) => {
   await page.goto('./');
-  await expect(page.locator('#tabs a')).toHaveText(['Aujourd’hui', 'Jouer', 'Apprendre', 'Morceaux', 'Plus']);
-  await expect(page.locator('#tabs a.on')).toHaveText('Aujourd’hui');
+  await expect(page.locator('#v-seance')).toBeVisible();
+  await expect(page.locator('#tabs')).toBeHidden();
   await expect(page.locator('#subtabs')).toBeHidden();
-  await page.locator('#tabs a[data-g="apprendre"]').click();
+  await page.locator('#plus-btn').click();
+  await page.locator('#plus-drawer a[data-plus-v="solfege"]').click();
   await expect(page.locator('#v-solfege')).toBeVisible();
+  await expect(page.locator('#tabs a')).toHaveText(['Aujourd’hui', 'Jouer', 'Apprendre', 'Morceaux', 'Plus']);
+  await expect(page.locator('#tabs a.on')).toHaveText('Apprendre');
   await expect(page.locator('#subtabs a')).toHaveText(['Solfège', 'Lecture', 'Oreille', '4 accords', 'Alkan']);
   await page.locator('#subtabs a[data-v="lecture"]').click();
   await expect(page.locator('#v-lecture')).toBeVisible();
   await expect(page.locator('#subtabs a.on')).toHaveText('Lecture');
   await page.locator('#tabs a[data-g="plus"]').click();
-  await expect(page.locator('#subtabs a')).toHaveText(['Carnet du prof', 'Clavier', 'Tempo', 'Main gauche', 'Astuces', 'Journal']);
+  await expect(page.locator('#subtabs a')).toHaveText(['Séance guidée', 'Carnet du prof', 'Clavier', 'Tempo', 'Main gauche', 'Astuces', 'Journal']);
   await page.locator('#subtabs a[data-v="journal"]').click();
   await page.locator('#tabs a[data-g="apprendre"]').click();
   await expect(page.locator('#v-lecture')).toBeVisible();                          // la dernière section d'Apprendre
@@ -29,8 +32,8 @@ test('N1. 5 onglets ; Apprendre et Plus ont leurs sous-onglets et rouvrent la de
   await expect(page.locator('#subtabs')).toBeHidden();
 });
 
-test('N2. « Commencer ma séance » : la séance démarre, ouvre chaque étape, la barre du haut suit partout jusqu’à « Terminer »', async ({ page }) => {
-  await page.goto('./#seance');
+test('N2. « Commencer ma séance » (#programme) : la séance démarre, ouvre chaque étape, la barre du haut suit partout jusqu’à « Terminer »', async ({ page }) => {
+  await page.goto('./#programme');
   await expect(page.locator('#run-bar')).toBeHidden();
   await page.locator('#fmt button[data-f="jour"]').click();
   await page.locator('#go-seance').click();
@@ -46,23 +49,23 @@ test('N2. « Commencer ma séance » : la séance démarre, ouvre chaque étape,
   await expect(page.locator('#dc-live')).toBeVisible();                            // le déchiffrage est ouvert
   await page.locator('#rb-pause').click();
   await expect(page.locator('#rb-pause')).toHaveText('▶');
-  await page.locator('#tabs a[data-g="aujourdhui"]').click();
+  await page.goto('./#programme');
   await expect(page.locator('#go-seance')).toHaveText('▶ Reprendre ma séance');
   await page.locator('#go-seance').click();
   await attendreStable(page);
   await expect(page.locator('#v-coach')).toBeVisible();
   await expect(page.locator('#rb-pause')).toHaveText('❚❚');
-  // jusqu'à la dernière étape, puis « Terminer » : retour à Aujourd'hui pour noter la séance
+  // jusqu'à la dernière étape, puis « Terminer » : retour à #programme pour noter la séance
   for (let i = 0; i < 6; i++) { if ((await page.locator('#rb-next').textContent()) === 'Terminer') break; await page.locator('#rb-next').click(); await attendreStable(page); }
   await expect(page.locator('#rb-next')).toHaveText('Terminer');
   await page.locator('#rb-next').click();
   await attendreStable(page);
-  await expect(page.locator('#v-seance')).toBeVisible();
+  await expect(page.locator('#v-programme')).toBeVisible();
   await expect(page.locator('#logform')).toBeVisible();
 });
 
-test('N3. visite guidée au premier lancement : 5 étapes, ne revient plus ; « Revoir la visite » dans Plus › Astuces', async ({ page }) => {
-  await page.goto('./');
+test('N3. visite guidée : 5 étapes, ne revient plus ; « Revoir la visite » dans Plus › Astuces', async ({ page }) => {
+  await page.goto('./#programme');
   await expect(page.locator('#tour')).toBeVisible();
   await expect(page.locator('#tour-step')).toHaveText('Visite · 1/5');
   for (let i = 0; i < 4; i++) await page.locator('#tour-next').click();
@@ -74,7 +77,7 @@ test('N3. visite guidée au premier lancement : 5 étapes, ne revient plus ; « 
   await expect(page.locator('#tour')).toBeHidden();
   await page.goto('./#astuces');
   await page.locator('#tour-again').click();
-  await expect(page.locator('#v-seance')).toBeVisible();
+  await expect(page.locator('#v-programme')).toBeVisible();
   await expect(page.locator('#tour-step')).toHaveText('Visite · 1/5');
   await page.locator('#tour-skip').click();
   await expect(page.locator('#tour')).toBeHidden();

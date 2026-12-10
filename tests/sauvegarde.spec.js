@@ -19,7 +19,7 @@ async function seed(page, data, snapList) {
 }
 
 async function noteSeance(page, note) {
-  await aller(page, 'seance');
+  await aller(page, 'programme');
   await page.locator('#quicklog').click();
   await page.locator('#f-note').fill(note);
   await page.locator('#f-save').click();

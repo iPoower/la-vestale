@@ -11,7 +11,7 @@ test('N1. « Les deux » : touches, Séance et réponses de Lecture dans les deu
   await page.locator('#noms button[data-n="both"]').click();
   await expect(page.locator('#kb-main .key[data-m="64"]')).toHaveAttribute('aria-label', 'Mi4 (E4)');
   expect(await page.locator('#kb-main .key[data-m="60"] .kl').evaluate(e => e.textContent)).toBe('Do4\nC4');
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await expect(page.locator('#wk-info')).toContainText('Mi5 (E5)');
   await page.goto('./#lecture');
   await expect(page.locator('#lec-ans button').first()).toHaveText('Do · C');

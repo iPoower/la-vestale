@@ -13,7 +13,7 @@ for (const bouton of ['Commencer ma séance', 'Démarrer']) {
   ]) {
     test(`${bouton} lance le format de ${format.minutes} minutes le jour de cours`, async ({ page }) => {
       await page.clock.install({ time: vendredi });
-      await page.goto('./#seance');
+      await page.goto('./#programme');
       await page.locator(`#fmt button[data-f="${format.id}"]`).click();
       await page.getByRole('link', { name: 'Voir le programme' }).click();
       await page.clock.runFor(200);                                              // laisse partir le défilement vers le programme (50 ms) avant de viser un bouton
@@ -27,7 +27,7 @@ for (const bouton of ['Commencer ma séance', 'Démarrer']) {
       await expect(page.locator('#rb-t')).toHaveText(`1/${format.blocs.length} · ${format.premier}`);
       await expect(page.locator('#rb-pause')).toHaveAccessibleName('Pause');
       const exercice = format.id === 'jour' ? /#gauche$/ : /#clavier$/;
-      await expect(page).toHaveURL(depuisAccueil ? exercice : /#seance$/);
+      await expect(page).toHaveURL(depuisAccueil ? exercice : /#programme$/);
     });
   }
 }
@@ -35,7 +35,8 @@ for (const bouton of ['Commencer ma séance', 'Démarrer']) {
 test('le jour de cours propose 15 minutes et la veille propose 30 minutes', async ({ page }) => {
   for (const [date, duree] of [['2026-01-08', 30], ['2026-01-09', 15]]) {
     await page.clock.setFixedTime(new Date(`${date}T10:00:00`));
-    await page.goto('./');
+    if (date === '2026-01-08') await page.goto('./#programme');
+    else await page.reload();
     await expect(page.locator('#fmt button[aria-pressed="true"]')).toContainText(`${duree} min`);
     await expect(page.locator('#go-seance')).toContainText(`${duree} min`);
   }
@@ -43,7 +44,7 @@ test('le jour de cours propose 15 minutes et la veille propose 30 minutes', asyn
 
 test('une séance de 35 minutes conserve son deuxième bloc et son temps après rechargement', async ({ page }) => {
   await page.clock.install({ time: vendredi });
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#fmt button[data-f="std"]').click();
   await page.locator('#t-start').click();
   await page.locator('#t-skip').click();
@@ -62,7 +63,7 @@ test('une séance de 35 minutes conserve son deuxième bloc et son temps après 
 
 test('une ancienne séance standard du jour de cours reprend ses trois blocs de cinq minutes', async ({ page }) => {
   await page.clock.install({ time: vendredi });
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.evaluate(() => localStorage.setItem('vestale-seance-v1', JSON.stringify({
     day: '2026-01-09', fmt: 'std', plan: null, idx: 1, acc: 320, blockAcc: 20, log: {},
   })));
@@ -77,7 +78,7 @@ test('une ancienne séance standard du jour de cours reprend ses trois blocs de 
 
 test('la reprise de 30 minutes garde le programme démarré si le prochain morceau a changé', async ({ page }) => {
   await page.clock.install({ time: vendredi });
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#fmt button[data-f="jour"]').click();
   await page.locator('#today-piece').selectOption('cancan');
   await page.locator('#t-start').click();
@@ -91,7 +92,7 @@ test('la reprise de 30 minutes garde le programme démarré si le prochain morce
 
 test('le bilan distingue la durée prévue du temps joué et Démarrer relance le même format', async ({ page }) => {
   await page.clock.setFixedTime(vendredi);
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#fmt button[data-f="std"]').click();
   await page.locator('#t-end').click();
   await expect(page.locator('#f-min')).toHaveValue('35');

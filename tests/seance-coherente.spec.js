@@ -32,7 +32,7 @@ const programme = page => page.locator('#blocks li').allTextContents();
 
 test('SC1. mercredi : Cancan partout, du titre à la carte « Travailler un morceau » et au bouton Coach', async ({ page }) => {
   await page.clock.setFixedTime(MERCREDI);
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await expect(page.locator('#today-title')).toHaveText('Cancan, tout détaché');
   await expect(page.locator('#today-focus')).toHaveText('Séance du jour : Cancan (travail préparatoire) · mesures 1 et 2');
   await expect(page.locator('#today-piece')).toHaveValue('');
@@ -53,7 +53,7 @@ test('SC1. mercredi : Cancan partout, du titre à la carte « Travailler un morc
 test('SC2. mercredi, avec une progression ailleurs : Cancan reste le morceau du jour, l’autre se propose en « Reprendre »', async ({ page }) => {
   await avecProgression(page);
   await page.clock.setFixedTime(MERCREDI);
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await expect(page.locator('#today-piece option').first()).toContainText('Cancan');
   await expect(page.locator('#wk-piece')).toHaveValue('cancan');
   const reprendre = page.locator('#wk-resume');
@@ -81,7 +81,7 @@ test('SC3. les 7 jours de la semaine : PLAN préservé et cohérence partout (do
   for (let i = 0; i < jours.length; i++) {
     const j = jours[i];
     await page.clock.setFixedTime(j.date);
-    if (i === 0) await page.goto('./#seance'); else await page.reload();
+    if (i === 0) await page.goto('./#programme'); else await page.reload();
     await expect(page.locator('#today-title')).toHaveText(j.titre);
     await expect(page.locator('#today-focus')).toHaveText(j.focus);
     await expect(page.locator('#wk-piece')).toHaveValue(j.piece);
@@ -103,7 +103,7 @@ test('SC3. les 7 jours de la semaine : PLAN préservé et cohérence partout (do
 
 test('SC4. distinction explicite entre programme du jour (PLAN) et choix manuel ; appliqué aux 3 formats et gardé au rechargement', async ({ page }) => {
   await page.clock.setFixedTime(MERCREDI);
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#today-piece').selectOption('hymne');
   // Le programme pédagogique du mercredi reste visible, tandis que le choix personnel est explicite.
   await expect(page.locator('#today-title')).toHaveText('Cancan, tout détaché');
@@ -123,7 +123,7 @@ test('SC4. distinction explicite entre programme du jour (PLAN) et choix manuel 
   await expect(page.locator('#wk-piece')).toHaveValue('hymne');
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 1/16');
   // Retour au mode automatique : Cancan revient partout.
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#today-piece').selectOption('');
   await expect(page.locator('#today-focus')).toHaveText('Séance du jour : Cancan (travail préparatoire) · mesures 1 et 2');
   await expect(page.locator('#wk-piece')).toHaveValue('cancan');
@@ -141,7 +141,7 @@ test('SC5. consigne du professeur : prime sur le plan du jour dans tous les form
       },
     }));
   }, LS);
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await expect(page.locator('#today-title')).toHaveText('Cancan, tout détaché');
   await expect(page.locator('#today-piece option').first()).toHaveText('Consigne du prof (Deux études — Gurlitt)');
   await expect(page.locator('#today-focus')).toHaveText('Consigne du prof : Deux études — Gurlitt · mesures 1 et 2');
@@ -162,7 +162,7 @@ test('SC5. consigne du professeur : prime sur le plan du jour dans tous les form
 test('SC6. avancement des mesures : 2 mesures, dernière mesure seule, puis « morceau en entier » en mode Depuis le début', async ({ page }) => {
   await page.clock.setFixedTime(MARDI);
   // 1) Mesures 1 et 2 déchiffrées → propose mesures 3 et 4 (empan 2 mesures)
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.evaluate(key => localStorage.setItem(key, JSON.stringify({ coach: { hymne: { d: { 0: 1, 1: 1 } } } })), LS);
   await page.reload();
   await expect(page.locator('#today-focus')).toHaveText('Séance du jour : Hymne à la joie · mesures 3 et 4');
@@ -173,7 +173,7 @@ test('SC6. avancement des mesures : 2 mesures, dernière mesure seule, puis « m
   await expect(page.locator('#wk-span button[data-n="2"]')).toHaveClass(/\bon\b/);
 
   // 2) Mesures 1 à 15 déchiffrées → propose la dernière mesure seule (empan 1 mesure)
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.evaluate(key => {
     const d = {}; for (let i = 0; i < 15; i++) d[i] = 1;
     localStorage.setItem(key, JSON.stringify({ coach: { hymne: { d } } }));
@@ -187,7 +187,7 @@ test('SC6. avancement des mesures : 2 mesures, dernière mesure seule, puis « m
   await expect(page.locator('#wk-span button[data-n="1"]')).toHaveClass(/\bon\b/);
 
   // 3) Toutes les 16 mesures déchiffrées → « morceau en entier » ouvre le Coach en mode « Depuis le début » (1 → 16)
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.evaluate(key => {
     const d = {}; for (let i = 0; i < 16; i++) d[i] = 1;
     localStorage.setItem(key, JSON.stringify({ coach: { hymne: { d } } }));
@@ -210,7 +210,7 @@ for (const cfg of [
 ]) {
   test(`SC7 (${cfg.duree}). reprise après interruption et rechargement garde la séance figée même si le prochain morceau change`, async ({ page }) => {
     await page.clock.install({ time: VENDREDI });
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await page.locator(`#fmt button[data-f="${cfg.fmt}"]`).click();
     await page.locator('#today-piece').selectOption('cancan');
     await page.locator('#t-start').click();
@@ -245,7 +245,7 @@ test.describe('sur iPhone (375×667)', () => {
     await avecProgression(page);
     for (let i = 0; i < 2; i++) {
       await page.clock.setFixedTime(i === 0 ? VENDREDI : LUNDI);
-      if (i === 0) await page.goto('./#seance'); else await page.reload();
+      if (i === 0) await page.goto('./#programme'); else await page.reload();
       await expect(page.locator('#today-focus')).toBeVisible();
       await expect(page.locator('#wk-resume')).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

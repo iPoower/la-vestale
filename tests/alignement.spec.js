@@ -46,7 +46,7 @@ test('AL2. Imagine : C (3 temps), CM7 (1 temps), F (4 temps) × 2', async ({ pag
 });
 
 test('AL3. Hymne m. 10 (crayon séparé de l’imprimé), Fontaine sans date, Poney mesures 4 et 8', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   const r = await page.evaluate(() => {
     const h10 = workBars('hymne')[9].rh;

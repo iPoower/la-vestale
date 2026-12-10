@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 
 test('B1. le badge ouvre les deux choix ; Sauvegarder télécharge et met le badge à jour ; on ferme en touchant ailleurs', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await expect(page.locator('#sync')).toHaveText('à sauvegarder');
   await expect(page.locator('#bk-pop')).toBeHidden();
   await page.locator('#sync').click();

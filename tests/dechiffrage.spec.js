@@ -133,7 +133,7 @@ test('D5. sur iPhone : tout tient dans l’écran, boutons de 44 px, rien ne dé
   expect(r.small).toEqual([]);
   expect(r.keys).toBeGreaterThan(20);
   expect(r.staff).toBeGreaterThan(330);
-  await page.goto('./#seance');                                                  // la carte revient dans Séance avec son titre
+  await page.goto('./#programme');                                                  // la carte revient dans Séance avec son titre
   await expect(page.locator('#wk-card h2')).toHaveText('Travailler un morceau');
   await expect(page.locator('#wk-piece')).toBeVisible();
 });

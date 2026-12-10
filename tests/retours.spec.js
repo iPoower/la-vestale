@@ -8,7 +8,7 @@ const { attendreStable } = require('./stable');
 
 test('RT1. séance de moins d’une minute : 1 min proposée (pas 30) ; la barre disparaît ; « Commencer » repart de zéro', async ({ page }) => {
   await page.clock.install();
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#fmt button[data-f="jour"]').click();
   await page.locator('#go-seance').click();
   await attendreStable(page);
@@ -119,7 +119,7 @@ test('RT5. parcours : « Stop » pendant l’écoute ; « Pour le plaisir » ouv
   expect(await page.evaluate(() => !!BUS)).toBe(false);
   // @ts-ignore
   await page.evaluate(() => { S.rep.fontaine = { stage: 4 }; saveLocal(); DAYPLAN = null; });
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#fmt button[data-f="jour"]').click();
   const li = page.locator('#blocks li', { hasText: 'Pour le plaisir' });
   await expect(li).toContainText('À la claire fontaine en entier');

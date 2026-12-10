@@ -43,9 +43,20 @@ Ils vérifient : le chargement sans erreur ni requête externe, le manifeste et 
 
 Atkinson Hyperlegible, Cormorant Garamond et Noto Music sont distribuées sous SIL Open Font License 1.1 (textes dans `fonts/`). Fichiers issus des paquets Fontsource 5.3.0 (sous-ensemble latin) ; Noto Music est en plus réduite aux deux clés musicales U+1D11E et U+1D122.
 
-## Navigation : 5 onglets
+## Écran principal « Aujourd'hui » et menu « Plus » (v80)
 
-Aujourd'hui (séance du jour), Jouer (Coach), Apprendre (Solfège, Lecture, Oreille, Alkan), Morceaux, Plus (Carnet du prof, Clavier, Tempo, Main gauche, Astuces, Journal). Apprendre et Plus ont des sous-onglets et rouvrent la dernière section visitée ; les adresses (#coach, #lecture…) restent les mêmes. « Commencer ma séance » démarre le programme sélectionné et ouvre chaque étape ; une barre sous les onglets suit la séance partout (Ouvrir, Suivant, pause). Une visite guidée de 5 étapes s'affiche au premier lancement (Plus › Astuces › Revoir la visite).
+À l'ouverture (`./`, `#seance` ou `#aujourdhui`), l'application présente directement l'écran minimaliste **« Aujourd'hui »** : bandeau compact de la semaine (`Lun` à `Dim`) sans défilement horizontal, bouton **« Ma semaine »** pour choisir librement chaque journée (`PIANO`, `SANS PIANO`, `COURS`, réglage neutre par défaut sans aucun planning personnel dans le dépôt), grand bouton doré **« Commencer »** et compteur hebdomadaire discret (`séances réalisées / prévues`, sans double comptage sur une même journée).
+
+- **Jour PIANO (30 min)** : quatre blocs modifiables directement au crayon (`Échauffement accords · 5 min`, `Morceau du moment · 15 min` avec le rappel *« Lentement, mains séparées d'abord. »* et les consignes du dernier cours, `Déchiffrage · 5 min`, `Plaisir · 5 min`).
+- **Jour SANS PIANO (10 min)** : sélecteur simple entre **Solfège** (réutilise les outils existants) et **Écoute active** (liste personnelle modifiable localement, vide par défaut, sans catalogue imposé ni streaming).
+- **Jour COURS** : aucun minuteur ; deux cartes en texte libre — *Avant le cours — Mes questions pour le prof* (reliée au Journal) et *Après le cours — Ce que le prof m'a dit* (enregistrée dans l'historique du Carnet du prof et réaffichée automatiquement dans *Morceau du moment* les jours PIANO suivants).
+- **Minuteur** : réutilise le moteur existant (`vestale-seance-v1`) avec enchaînement automatique des blocs, pause/reprise, `Bloc suivant`, reprise après rechargement ou mise en arrière-plan, et enregistrement unique protégé sur **« Fini »**.
+- **Menu « Plus »** : tous les outils historiques de la v79 restent conservés et accessibles depuis `≡ Plus` (Coach, Déchiffrage, Solfège, Lecture & Rythme, Oreille, 4 accords, Alkan, Morceaux & Mes partitions, Clavier & Accords, Métronome, Main gauche, Carnet du prof, Journal, Enregistrements, Astuces, Sauvegardes, ainsi que la **Séance guidée détaillée** sur `#programme`). Toutes les routes historiques (`#coach`, `#solfege`, `#journal`, `#carnet`, etc.) et la rétrocompatibilité des sauvegardes v79 sont préservées.
+- **Retour arrière** : les données `S.dp` (planning hebdomadaire, textes des blocs, liste d'écoute active) et les notes avant cours sont incluses dans l'export JSON, les copies automatiques et la fusion ; une version antérieure (v79) les ignore sans perdre les séances, le Coach ni le Carnet du prof.
+
+## Navigation secondaire : 5 onglets
+
+Sur tous les outils secondaires, la barre à 5 onglets reste disponible : Aujourd'hui, Jouer (Coach), Apprendre (Solfège, Lecture, Oreille, 4 accords, Alkan), Morceaux, Plus (Séance guidée, Carnet du prof, Clavier, Tempo, Main gauche, Astuces, Journal). Apprendre et Plus ont des sous-onglets et rouvrent la dernière section visitée ; les adresses (`#coach`, `#lecture`, `#programme`…) fonctionnent directement. Une visite guidée de 5 étapes reste accessible via Plus › Astuces › Revoir la visite.
 
 ## Sauvegarde en un toucher
 

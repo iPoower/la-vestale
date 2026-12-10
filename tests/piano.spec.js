@@ -21,7 +21,7 @@ const level = page => page.evaluate(async () => {
 });
 
 test('ST1. les 29 enregistrements se chargent ; chaque note part sans blanc au début', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   await expect.poll(() => page.evaluate(() => SMP.state), { timeout: 15000 }).toBe(2);   // chargés dès l'ouverture, sans toucher
   // @ts-ignore
@@ -75,7 +75,7 @@ test('ST3. sons absents : le son de synthèse joue, sans erreur, et l’app n’
 });
 
 test('ST4. le détecteur du mode écoute reconnaît le vrai Steinway, du La1 au Do7', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await ready(page);
   // @ts-ignore
   const r = await page.evaluate(() => SMP_NOTES.map(n => { const b = SMP.buf[n], x = b.getChannelData(0), out = [n];
@@ -96,7 +96,7 @@ test('ST5. hors ligne : les 29 enregistrements sont dans le cache de la version 
 });
 
 test('ST6. accords du vrai Steinway : justes reconnus, fausses notes repérées', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   await expect.poll(() => page.evaluate(() => SMP.state), { timeout: 15000 }).toBe(2);
   // @ts-ignore

@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du j
 const { defaultBrowserType, ...iphone } = devices['iPhone 11 Pro Max'];
 test.use(iphone);
 
-const VIEWS = ['seance', 'coach', 'clavier', 'oreille', 'lecture', 'solfege', 'tempo', 'morceaux', 'gauche', 'astuces', 'journal'];
+const VIEWS = ['seance', 'programme', 'coach', 'clavier', 'oreille', 'lecture', 'solfege', 'tempo', 'morceaux', 'gauche', 'astuces', 'journal'];
 
 test('I1. aucun champ sous 16 px (zoom de Safari), aucune page qui déborde, marges d’encoche actives', async ({ page }) => {
   for (const v of VIEWS) {
@@ -46,7 +46,7 @@ test('I3. Astuces : astuce du jour (aussi dans Séance), une autre au toucher, s
   await expect(page.locator('#tip-list details[open] li')).toHaveCount(8);
   await page.locator('#routine a', { hasText: 'Main gauche' }).tap();
   await expect(page.locator('#v-gauche')).toBeVisible();
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await expect(page.locator('#tip-mini-t')).toHaveText(tip || '');          // la même astuce toute la journée
   await page.locator('#tip-mini').tap();
   await expect(page.locator('#v-astuces')).toBeVisible();
@@ -61,7 +61,7 @@ test('I4. l’astuce change chaque jour et reste dans la liste', async ({ page }
 });
 
 test('I5. Séance au doigt : mesure suivante, écoute et portée utilisables sur l’iPhone', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#wk-next').tap();
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 2/16');
   await page.locator('#wk-play').tap();

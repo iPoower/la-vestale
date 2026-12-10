@@ -68,7 +68,7 @@ test('C5. répertoire : cible imprimée unique, conseils et nouvelles questions'
 
 test('C6. plan du mercredi : devoir du Cancan par cœur', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-11T10:00:00') }); // un mercredi
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await expect(page.locator('#today-title')).toHaveText('Cancan, tout détaché');
   await expect(page.locator('#today-desc')).toContainText('par cœur');
 });

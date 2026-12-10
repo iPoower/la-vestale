@@ -6,7 +6,7 @@ const { attendreStable } = require('./stable');
 
 test('SG1. mercredi (Cancan) : accès direct au Coach ; choix du morceau du jour gardé et appliqué à toute la séance', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-25T10:00:00')); // un mercredi
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await expect(page.locator('#today-title')).toHaveText('Cancan, tout détaché');
   const coachBtn = page.locator('#today-actions a', { hasText: 'Travailler au Coach' });
   await expect(coachBtn).toHaveCount(1);
@@ -14,7 +14,7 @@ test('SG1. mercredi (Cancan) : accès direct au Coach ; choix du morceau du jour
   await expect(page.locator('#v-coach')).toBeVisible();
   await expect(page.locator('#wk-piece')).toHaveValue('cancan');
 
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#today-piece').selectOption('cancan');
   await expect(page.locator('#jour-why')).toContainText('Cancan');
   await expect(page.locator('#blocks li').nth(1)).toContainText('Cancan (travail préparatoire) : mesures 1 et 2');
@@ -25,7 +25,7 @@ test('SG1. mercredi (Cancan) : accès direct au Coach ; choix du morceau du jour
 
 test('SG2. bloc 1 « Échauffement main gauche » : vrai exercice #gauche mis en valeur et consigne visible dans #run-bar', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-25T10:00:00'));
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#today-piece').selectOption('cancan');
   await page.locator('#go-seance').click();
   await attendreStable(page);
@@ -40,7 +40,7 @@ test('SG2. bloc 1 « Échauffement main gauche » : vrai exercice #gauche mis en
 
 test('SG3. suivi en direct dans #run-bar et minuteur non brutal à 00:00', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-25T10:00:00') });
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#today-piece').selectOption('cancan');
   await page.locator('#go-seance').click();
   await attendreStable(page);
@@ -76,7 +76,7 @@ test('SG3. suivi en direct dans #run-bar et minuteur non brutal à 00:00', async
 
 test('SG4. reprise fiable après rechargement : étape, temps cumulé et barre conservés', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-25T10:00:00') });
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#today-piece').selectOption('hymne');
   await page.locator('#go-seance').click();
   await attendreStable(page);
@@ -91,13 +91,13 @@ test('SG4. reprise fiable après rechargement : étape, temps cumulé et barre c
   await expect(page.locator('#rb-t')).toHaveText(/^2\/\d · Déchiffrer 2 mesures$/);
   await expect(page.locator('#rb-pause')).toHaveText('▶');
   await expect(page.locator('#rb-sub')).toContainText('Hymne à la joie');
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await expect(page.locator('#go-seance')).toHaveText('▶ Reprendre ma séance');
 });
 
 test('SG5. bilan de fin pré-rempli avec le vrai morceau, les mesures travaillées et le tempo', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-25T10:00:00') });
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#today-piece').selectOption('gurlitt');
   await page.locator('#go-seance').click();
   await attendreStable(page);
