@@ -1,6 +1,8 @@
 // @ts-check
 // Séance › Travailler un morceau : mesure par mesure, main droite et main gauche.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 const { niveaux } = require('./aller');
 
 const LS = 'vestale-studio-v1';

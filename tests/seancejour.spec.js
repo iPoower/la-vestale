@@ -2,6 +2,7 @@
 // Séance du jour (30 min) et révision espacée des mesures (J+1, J+3, J+7…).
 const { test, expect } = require('@playwright/test');
 const { attendreStable } = require('./stable');
+const { hymneChoisi } = require('./jour');
 
 // Son de piano de synthèse (côté test seulement) : partiels un peu inharmoniques, deux cordes à 3 cents, bruit de fond.
 const PIANO = () => {
@@ -27,6 +28,8 @@ const PIANO = () => {
   window.__fakeMic = () => window.__setMic(async () => { const d = ac().createMediaStreamDestination(); window.__dest = d; return d.stream; });
 };
 test.beforeEach(async ({ page }) => { await page.addInitScript(PIANO); });
+// Ces séances portent sur l'Hymne, choisi à la main : sinon le plan du jour (lundi : Fontaine) l'emporterait.
+test.beforeEach(async ({ page }) => { await hymneChoisi(page); });
 
 const DAY = d => new Date(`2026-11-${String(d).padStart(2, '0')}T10:00:00`);
 // Les liens « Ouvrir » et « Voir le programme » font défiler la page jusqu'à leur carte un peu plus tard (50 à 170 ms).

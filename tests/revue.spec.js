@@ -1,6 +1,8 @@
 // @ts-check
 // Corrections issues d'une revue externe (musicien et développeur) : un test par constat.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 const { aller, GROUP } = require('./aller');
 
 /** Remplace une fonction globale de l'app par un espion qui note ses appels (puis appelle l'originale). */

@@ -1,6 +1,8 @@
 // @ts-check
 // Écoute au micro : reconnaissance des notes (sons de piano de synthèse), piano désaccordé, déroulé dans Séance, micro coupé.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 const { aller, GROUP } = require('./aller');
 
 // Son de piano de synthèse (côté test seulement) : partiels un peu inharmoniques, deux cordes à 3 cents, bruit de fond.

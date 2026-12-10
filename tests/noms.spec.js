@@ -1,6 +1,8 @@
 // @ts-check
 // Noms des notes : Do Ré Mi, C D E ou les deux ; exercice de traduction dans Lecture.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 const { aller, GROUP } = require('./aller');
 
 test('N1. « Les deux » : touches, Séance et réponses de Lecture dans les deux systèmes ; choix gardé', async ({ page }) => {

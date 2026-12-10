@@ -1,6 +1,8 @@
 // @ts-check
 // Le clavier n'allume que ce qui se joue ensuite (accord par accord), pas toute la mesure.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 const lit = page => page.$$eval('#kb-wk .key.hl, #kb-wk .key.hl2', ks => ks.map(k => k.getAttribute('aria-label') + (k.classList.contains('hl2') ? '·MG' : '')).sort());
 
 test('PA1. Alkan, mesure 4 : 7 accords ; seul l’accord en cours est allumé ; ◀ ▶ bornés', async ({ page }) => {
