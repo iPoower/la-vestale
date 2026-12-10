@@ -1,6 +1,8 @@
 // @ts-check
 // Accords graves au micro : cordes inharmoniques, fondamentale faible (micro d’iPhone), réglage du La, Coach qui ne bloque plus.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 
 // Son de piano de synthèse (côté test seulement) : partiels un peu inharmoniques, deux cordes à 3 cents, bruit de fond.
 const PIANO = () => {

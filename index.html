@@ -64,6 +64,8 @@ ol.blocks li>div,.pf-item,#pf-hist,#pf-bilan,#pf-today,#pf-done,#rb-sub{min-widt
 .rb-sub{flex:1 0 100%;font-size:.78rem;color:var(--muted);line-height:1.35;padding-top:4px;border-top:1px solid rgba(255,255,255,.07)}
 .rb-sub .rb-ok{color:var(--ok);font-weight:700}.rb-sub .rb-due{color:var(--laiton);font-weight:700}
 .today-pick{margin-top:2px}.today-pick select{font-size:16px;min-height:44px}
+.today-focus{margin:2px 0 4px}
+.wk-resume{margin-top:8px;width:100%;justify-content:flex-start;text-align:left}.wk-resume[hidden]{display:none}
 .ex-pick{border-color:var(--laiton)!important;background:#2a2219}
 .tour{border-color:var(--laiton)}.tour h2{margin:6px 0}.go-big{width:100%;font-size:1.1rem;min-height:54px;margin:6px 0 4px}
 nav a.on{background:var(--laiton);color:#1a140c}
@@ -370,7 +372,8 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     <button class="btn primary go-big" id="go-seance" type="button">▶ Commencer ma séance</button>
     <h1 id="today-title">Plan du jour</h1>
     <p id="today-desc" class="muted"></p>
-    <label class="field today-pick">Morceau de ta séance du jour<select id="today-piece" aria-label="Morceau de la séance du jour"></select></label>
+    <p class="small today-focus" id="today-focus"></p>
+    <label class="field today-pick"><span id="today-piece-label">Morceau de ta séance du jour</span><select id="today-piece"></select></label>
     <div class="row" id="today-actions"></div>
   </div>
   <div class="card" id="pf-today" hidden>
@@ -388,6 +391,7 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
   <div class="card" id="wk-card">
     <div class="row between"><h2>Travailler un morceau</h2><span class="tag" id="wk-pos">Mesure 1</span></div>
     <select id="wk-piece" aria-label="Morceau à travailler"></select>
+    <button class="btn ghost wk-resume" id="wk-resume" type="button" hidden></button>
     <p class="small muted" id="wk-src"></p>
     <p class="small" id="wk-pdf"></p>
     <div class="seg" id="wk-hands"><button data-h="rh">Main droite</button><button data-h="lh">Main gauche</button><button data-h="both" class="on">Deux mains</button></div>
@@ -1613,7 +1617,7 @@ function wkEvLabel(e,hand){if(!e[0])return 'silence ('+durName(e[1])+')';
   return (e[3]&&e[0].length>1?(hand==='lh'&&LHNAME[e[3]]||'accord '+e[3])+' : ':'')+notes+fg+' ('+durName(e[1])+')';}
 function wkJoin(evs,hand){const out=[];evs.map(e=>wkEvLabel(e,hand)).forEach(s=>{const l=out[out.length-1];if(l&&l.s===s)l.n++;else out.push({s,n:1});});return out.map(o=>esc(o.s)+(o.n>1?' ×'+o.n:'')).join(' · ');}
 function wkScroll(){if(!WKKB)return;const b=workBars(WK.id)[WK.bar];const ms=[];if(WK.hands!=='lh')b.rh.forEach(e=>e[0]&&ms.push(...e[0]));if(WK.hands!=='rh')b.lh.forEach(e=>e[0]&&ms.push(...e[0]));if(ms.length)WKKB.scrollTo(Math.round((Math.min(...ms)+Math.max(...ms))/2));}
-function renderWork(){const w=WORK[WK.id],bars=workBars(WK.id);WK.bar=Math.max(0,Math.min(bars.length-1,WK.bar));const b=bars[WK.bar];
+function renderWork(){wkResume();const w=WORK[WK.id],bars=workBars(WK.id);WK.bar=Math.max(0,Math.min(bars.length-1,WK.bar));const b=bars[WK.bar];
   $('#wk-pos').textContent=`Mesure ${WK.bar+1}/${bars.length}`;$('#wk-src').textContent=w.src;$('#wk-pdf').innerHTML=PDF[WK.id]?pdfLink(WK.id):'';
   $$('#wk-hands button').forEach(x=>x.classList.toggle('on',x.dataset.h===WK.hands));
   WKKB.clear();WKKB.el.querySelectorAll('.fg').forEach(e=>e.parentNode.removeChild(e));WKKB.el.querySelectorAll('.accd').forEach(k=>k.classList.remove('accd'));
@@ -1652,6 +1656,11 @@ function wkSelect(id){if(!WORK[id])return;stopBus();WK.playing=false;WK.step=0;W
   // La main choisie n'a aucune note dans ce morceau (ex. exercice main gauche → mélodie main droite) : on prend celle qui joue.
   if(WK.hands==='rh'||WK.hands==='lh'){const bs=workBars(id),has=h=>bs.some(b=>b[h].some(e=>e[0]));if(!has(WK.hands)){const o=WK.hands==='rh'?'lh':'rh';WK.hands=has(o)?o:'both';}}
   wkBuild();renderWork();}
+function wkSetSpan(span){WK.span=span;WK.thru=null;$$('#wk-span button').forEach(x=>x.classList.toggle('on',+x.dataset.n===span));}
+// « Reprendre » : le dernier morceau travaillé au Coach, s'il n'est pas celui affiché (ex. Hymne la veille, Cancan au plan du jour).
+function wkResume(){const b=$('#wk-resume');if(!b)return;const id=lastCoachPiece(),w=id&&WORK[id];
+  if(!w||w.ex||id===WK.id){b.hidden=true;return;}
+  const m=(S.rep[id]&&S.rep[id].m)||0;b.textContent=`↩ Reprendre ${w.t} · mesure ${m+1}`;b.dataset.id=id;b.hidden=false;}
 // Mesures jouées : la mesure courante, ou elle et la suivante (« 2 mesures »).
 // Durée de la levée si l'écoute commence par la 1re mesure d'un morceau à anacrouse, sinon 0.
 function wkPickup(){const w=WORK[WK.id],i0=WK.range?WK.range[0]:WK.span===0?0:WK.bar;return w&&w.pickup&&i0===0?w.pickup:0;}
@@ -2969,27 +2978,34 @@ function dcDone(){const clean=!DC.err,bars=workBars(WK.id),last=WK.bar>=bars.len
   renderDc();pzAfterRead(clean);}
 
 /* ---------- Séance du jour (30 min) ---------- */
-// Morceau en cours : choix manuel dans Aujourd'hui, sinon dernier travaillé au Coach, sinon morceau ouvert.
-function coachAutoFocus(){let best=null,bt=0;Object.entries(S.coach||{}).forEach(([id,c])=>{if(WORK[id]&&!WORK[id].ex&&(c.t||0)>bt){bt=c.t;best=id;}});return best||WK.id;}
-function coachFocus(){if(S.meta&&S.meta.focus&&WORK[S.meta.focus]&&!WORK[S.meta.focus].ex)return S.meta.focus;return profPiece()||coachAutoFocus();}
+// Source de vérité unique pour le morceau de la séance : choix manuel dans Aujourd'hui, sinon consigne du prof,
+// sinon morceau du plan du jour (s'il a sa partition dans l'app), sinon dernier travaillé au Coach, sinon morceau ouvert (ou Hymne).
+function planPiece(){const id=today().piece;return WORK[id]&&!WORK[id].ex?id:null;}
+function lastCoachPiece(){let best=null,bt=0;Object.entries(S.coach||{}).forEach(([id,c])=>{if(WORK[id]&&!WORK[id].ex&&(c.t||0)>bt){bt=c.t;best=id;}});return best;}
+function coachAutoFocus(){return lastCoachPiece()||(WORK[WK.id]&&!WORK[WK.id].ex?WK.id:'hymne');}
+function coachFocus(){if(S.meta&&S.meta.focus&&WORK[S.meta.focus]&&!WORK[S.meta.focus].ex)return S.meta.focus;return profPiece()||planPiece()||coachAutoFocus();}
+function coachFocusOrigin(){if(S.meta&&S.meta.focus&&WORK[S.meta.focus]&&!WORK[S.meta.focus].ex)return 'manual';if(profPiece())return 'prof';if(planPiece())return 'plan';return 'auto';}
 function hardBars(id,skip){const c=S.coach&&S.coach[id];if(!c)return [];const n=workBars(id).length;
   return Object.entries(c.b).map(([b,r])=>({b:+b,sc:r[0]+r[3]-2*r[1]})).filter(x=>x.sc>0&&x.b<n&&!skip.has(x.b)).sort((p,q)=>q.sc-p.sc||p.b-q.b).slice(0,3).map(x=>x.b);}
 const listBars=bs=>bs.length>1?'mesures '+bs.slice(0,-1).map(b=>b+1).join(', ')+' et '+(bs[bs.length-1]+1):'mesure '+(bs[0]+1);
+function nextPracticeBars(id){const n=workBars(id).length,d=(S.coach&&S.coach[id]&&S.coach[id].d)||{};let b=0;
+  while(b<n&&d[b])b++;
+  return b===n?[]:b===n-1?[b]:[b,b+1];}
+const practiceText=bars=>bars.length?listBars(bars):'morceau en entier';
+function practiceAction(id,bars){if(!bars.length)return `bar:${id}:${Math.max(0,workBars(id).length-1)}:0`;return `bar:${id}:${bars[0]}:${bars.length}`;}
 // « Pour le plaisir » : un morceau déjà bien avancé (étape 3 ou plus), sinon le morceau en cours.
 function pzPlaisir(){const ok=Object.entries(S.rep||{}).filter(([k,r])=>WORK[k]&&(r.stage||0)>=3).sort((a,b)=>(b[1].stage||0)-(a[1].stage||0)),id=ok.length?ok[0][0]:coachFocus();
   return ['Pour le plaisir',2,`${WORK[id]?WORK[id].t:'Un morceau que tu connais'} en entier, sans t’arrêter, pour le plaisir.`,'#coach',WORK[id]?`bar:${id}:0`:'',{k:'fun',piece:id}];}
-function dayPlan(){const id=coachFocus(),w=WORK[id],n=workBars(id).length,day=dayN();
+function dayPlan(){const id=coachFocus(),w=WORK[id],dcBars=nextPracticeBars(id),day=dayN();
   const lv=GROUPS.findIndex(g=>g[1].includes(id)),pool=lv>=0&&lv<2?EX.slice(0,4):EX.filter(x=>!x.adv),ex=pool[((day%pool.length)+pool.length)%pool.length];
   const due=dueBars().slice(0,4),dueHere=new Set(due.filter(x=>x.id===id).map(x=>x.b)),hard=hardBars(id,dueHere);
-  const d=(S.coach&&S.coach[id]&&S.coach[id].d)||{};let nx=null;for(let b=0;b<n;b++)if(!d[b]){nx=b;break;}
   const tg=profTech(),pb=profBlock(id,6);
   const out=[tg?['Technique (consigne du prof)',4,tg.t+(tg.bpm?` Noire = ${tg.bpm}.`:''),'#tempo','',{k:'tech'}]:['Échauffement main gauche',4,`Exercice « ${ex.t} », lentement, la main souple.`,'#gauche','ex:'+ex.id,{k:'ex',id:ex.id,piece:id}]];let spare=0;
   if(due.length){const by={};due.forEach(x=>{(by[x.id]=by[x.id]||[]).push(x.b);});
     out.push(['Révision espacée',5,Object.entries(by).map(([k,bs])=>`${WORK[k].t} : ${listBars(bs.sort((p,q)=>p-q))}`).join(' · ')+'. Une fois chacune, propre du premier coup.','#coach',`bar:${due[0].id}:${due[0].b}`,{k:'rev',piece:due[0].id,bars:due.filter(x=>x.id===due[0].id).map(x=>x.b)}]);}else spare+=5;
   if(pb)out.push(pb);else if(hard.length)out.push(['Mesures difficiles',6,`${w.t} : ${listBars(hard)}, au Coach jusqu’à ce qu’${hard.length>1?'elles soient propres':'elle soit propre'}.`,'#coach',`bar:${id}:${hard[0]}`,{k:'hard',piece:id,bars:hard}]);else spare+=6;
-  const dcBars=nx!==null?[nx,nx+1].filter(b=>b<n):[];
-  if(nx!==null)out.push(['Déchiffrer 2 mesures',6,`${w.t} : ${listBars(dcBars)}. Nomme les notes, trouve les touches.`,'#coach',`dc:${id}:${nx}`,{k:'dc',piece:id,bars:dcBars}]);else spare+=6;
-  out.push([nx!==null?'Jouer ce que tu as lu':'Enchaîner',5+spare,nx!==null?`${w.t} à partir de la mesure ${nx+1}, avec « Écoute-moi », jusqu’à propre.`:`${w.t} en entier, avec « Écoute-moi », sans t’arrêter.`,'#coach',`bar:${id}:${nx!==null?nx:0}`,{k:'play',piece:id,bars:dcBars}]);
+  if(dcBars.length)out.push([dcBars.length===2?'Déchiffrer 2 mesures':'Déchiffrer 1 mesure',6,`${w.t} : ${listBars(dcBars)}. Nomme les notes, trouve les touches.`,'#coach',`dc:${id}:${dcBars[0]}`,{k:'dc',piece:id,bars:dcBars}]);else spare+=6;
+  out.push([dcBars.length?'Jouer ce que tu as lu':'Enchaîner',5+spare,`${w.t} : ${practiceText(dcBars)}. Joue avec « Écoute-moi ».`,'#coach',practiceAction(id,dcBars),{k:'play',piece:id,bars:dcBars}]);
   const sft=sfWeakType(),sfn=(SF_TYPES.find(x=>x[0]===sft)||[0,'mélange'])[1].toLowerCase(),rot=((day%3)+3)%3;
   const q4Next=(Q4_ORDER.find(([qid])=>q4Prog(qid)[0]<q4Prog(qid)[1])||Q4_ORDER[0])[1];
   const qfKey=q4Next==='do'||q4Next==='sol'?q4Next:'pop';
@@ -3055,7 +3071,6 @@ function profBlock(id,minutes){const g=profOpen().find(x=>x.piece===id);if(!g||!
   const txt=`${WORK[id].t}${bars.length?' : '+profBarsTxt(g):''}${g.bpm?`, vers noire = ${g.bpm}`:''}.${g.t?' '+g.t:''}`;
   return ['Consigne du prof',minutes,txt,'#coach',`bar:${id}:${bars.length?bars[0]:0}`,{k:'prof',piece:id,bars}];}
 function profTech(){return profOpen().find(g=>!g.piece&&g.t)||null;}
-function profPassText(fallback){const g=profOpen().find(x=>!x.piece||profPlayable(x.piece));if(!g)return fallback;return 'Consigne du prof : '+profLine(g)+(g.t?'. '+g.t:'');}
 function profBilan(){const last=profLast(),since=last?new Date(last.date+'T00:00:00').getTime():Date.now()-7*864e5;
   const ss=S.seances.filter(s=>s.ts>=since),min=ss.reduce((a,s)=>a+(+s.min||0),0),open=profOpen();
   const lines=[`Bilan ${last?'depuis le cours du '+fmtDate(last.date):'des 7 derniers jours'}`,`Pratique : ${ss.length} séance${ss.length>1?'s':''} notée${ss.length>1?'s':''}, ${min} min.`];
@@ -3094,7 +3109,7 @@ function renderProf(){const P=profP(),open=profOpen();
       ${c.next?`<div class="meta">Prochain cours : ${esc(fmtDate(c.next))}</div>`:''}${c.notes?`<div class="small">${esc(c.notes)}</div>`:''}
       ${gs.length?`<ul class="small">${gs.map(g=>`<li>${esc(profLine(g))}${g.t?' — '+esc(g.t):''} · <b>${esc(PROF_ST[g.st])}</b>${g.st===2&&g.vts?' le '+esc(fmtDate(dkey(new Date(g.vts)))):''}</li>`).join('')}</ul>`:''}</div>`;}).join(''):'<p class="small muted">Aucun cours noté pour l’instant.</p>';}
 function profSaved(focusReset){saveLocal();updateBackupChip();if(focusReset&&S.meta&&S.meta.focus){delete S.meta.focus;saveLocal();toast(`Séance du jour : la consigne du prof passe en premier (${profPiece()&&WORK[profPiece()]?WORK[profPiece()].t:'morceau du prof'}).`);}
-  if(!runActive()){DAYPLAN=null;renderBlocks();}renderToday();renderProf();renderSnaps();}
+  if(!runActive()){DAYPLAN=null;renderBlocks();if(WK.id!==coachFocus())wkSelect(coachFocus());}renderToday();renderProf();renderSnaps();}
 function profSaveCours(){const date=$('#pf-date').value,next=$('#pf-next').value,notes=$('#pf-notes').value.trim().slice(0,1000);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast('Choisis la date du cours');return;}
   if(next&&next<date){toast('Le prochain cours doit suivre ce cours');return;}
@@ -3341,26 +3356,26 @@ const PLAN={
   2:{t:'Accords C, F, G, Am',d:'Connaître trois notes par accord, écouter la grille de la feuille, puis ton morceau préféré.',piece:'hymne',pass:'Grille C G Em Am Dm F G C, lentement',go:[['Accords','#clavier'],['Oreille','#oreille'],['Travailler au Coach','#coach','bar:hymne:0']]},
   3:{t:'Cancan, tout détaché',d:'Devoir du cours : la mélodie par cœur, avec ses articulations. Position Do, puis position Ré.',piece:'cancan',pass:'La mélodie par cœur, tout détaché',go:[['Travailler au Coach','#coach','bar:cancan:0'],['Métronome','#tempo','preset:cancan']]},
   4:{t:'Divertissement en croches',d:'Une phrase et deux accords, à tempo lent. Compte « 1 et 2 et ».',piece:'divertissement',pass:'Deux mesures main droite, trois fois à pulsation identique',go:[['Métronome croches','#tempo','preset:divertissement']]},
-  5:{t:'Jour de cours',d:'Cours ce soir. Quinze minutes légères : rejoue ce qui a progressé et prépare tes questions.',piece:'fontaine',pass:'Rejouer la meilleure réussite de la semaine',go:[['Questions pour le cours','#journal']],short:true},
+  5:{t:'Jour de cours',d:'Cours ce soir. Quinze minutes légères : rejoue ce qui a progressé et prépare tes questions.',piece:'fontaine',pass:'Rejouer la meilleure réussite de la semaine',go:[['Questions pour le cours','#journal','questions']],short:true},
   6:{t:'Orientale',d:'Une phrase en deux couleurs : piano puis forte, même rythme, même doigté.',piece:'orientale',pass:'Une phrase de deux mesures, p puis f',go:[['Morceaux','#morceaux']]},
   0:{t:'Tambourin, Poney ou Chant modal',d:'Facultatif. Choisis une difficulté et termine sur une réussite.',piece:'tambourin',pass:'Une cellule de croches au tempo qui reste propre',go:[['Métronome','#tempo','preset:tambourin']]}
 };
 function today(){return PLAN[new Date().getDay()];}
 function renderToday(){const d=new Date(),p=today();$('#today-date').textContent=`${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}`;$('#today-title').textContent=p.t;$('#today-desc').textContent=p.d;
   const tp=$('#today-piece');
-  if(tp){const autoId=coachAutoFocus(),wids=Object.keys(WORK).filter(k=>!WORK[k].ex&&!WORK[k].mine);
+  if(tp){const autoId=planPiece()||coachAutoFocus(),wids=Object.keys(WORK).filter(k=>!WORK[k].ex&&!WORK[k].mine);
     const mine=S.mine.filter(x=>WORK[x.id]).map(x=>`<option value="${x.id}">${esc(x.t)}</option>`).join('');
     const pp=profPiece();
-    tp.innerHTML=(pp?`<option value="">Consigne du prof (${esc(WORK[pp].t)})</option>`:`<option value="">Automatique (${esc(WORK[autoId]?WORK[autoId].t:autoId)})</option>`)+
+    tp.innerHTML=(pp?`<option value="">Consigne du prof (${esc(WORK[pp].t)})</option>`:`<option value="">Auto · ${esc(WORK[autoId]?WORK[autoId].t:autoId)}</option>`)+
       grouped(wids).map(([g,ks])=>`<optgroup label="${esc(g)}">${ks.map(k=>`<option value="${k}">${esc(WORK[k].t)}</option>`).join('')}</optgroup>`).join('')+
       (mine?`<optgroup label="Mes partitions">${mine}</optgroup>`:'');
     tp.value=S.meta&&S.meta.focus&&WORK[S.meta.focus]?S.meta.focus:'';}
-  $('#today-actions').innerHTML=`<a class="btn" style="text-decoration:none" href="#seance" data-extra="jour">Voir le programme</a>`+p.go.map(g=>`<a class="btn" style="text-decoration:none" href="${g[1]}" data-extra="${g[2]||''}">${esc(g[0])}</a>`).join('');
-  renderProf();
+  renderProf();wkResume();
   const w=weekMinutes();$('#k-week').textContent=w;$('#k-week-bar').style.width=Math.min(100,w/180*100)+'%';$('#k-streak').textContent=streak();$('#k-total').textContent=S.seances.length;}
 
 /* ---------- Séance guidée ---------- */
 const RUN_LS='vestale-seance-v1';
+const SESSION_MINUTES={jour:30,std:35,court:15};
 let chosenFormat=null,formatDay=null,DAYPLAN=null;
 function chooseFormat(format){
   chosenFormat=format;
@@ -3375,8 +3390,7 @@ const emptyRunLog=()=>({piece:'',read:[],played:[],bpms:[],ex:[],q4:0});
 const runActive=()=>!RUN.done&&(RUN.started||RUN.idx>0);
 function runSave(){try{if(!runActive()){localStorage.removeItem(RUN_LS);return;}
   const bEl=RUN.blockAcc+(RUN.on?(Date.now()-RUN.blockStart)/1000:0);
-  const format=sessionFormat();
-  localStorage.setItem(RUN_LS,JSON.stringify({v:2,day:dkey(new Date()),fmt:format,plan:format==='jour'?DAYPLAN:null,idx:RUN.idx,acc:runElapsed(),blockAcc:bEl,log:RUN.log}));}catch(e){}}
+  localStorage.setItem(RUN_LS,JSON.stringify({v:2,day:dkey(new Date()),fmt:sessionFormat(),plan:DAYPLAN,idx:RUN.idx,acc:runElapsed(),blockAcc:bEl,log:RUN.log}));}catch(e){}}
 function runClear(){try{localStorage.removeItem(RUN_LS);}catch(e){}}
 function validSavedBlock(block){
   if(!Array.isArray(block))return false;
@@ -3391,10 +3405,8 @@ function runRestore(){try{const j=JSON.parse(localStorage.getItem(RUN_LS)||'null
   if(j.v!==2&&!acc&&!idx)return;
   // Jusqu’en v67, le format « std » du jour de cours exécutait le programme court.
   chooseFormat(j.v===undefined && j.fmt==='std' && today().short ? 'court' : j.fmt);
-  if(chosenFormat==='jour'){
-    const valid=Array.isArray(j.plan) && j.plan.every(validSavedBlock) && plannedMinutes(j.plan)===30;
-    DAYPLAN=valid ? j.plan : dayPlan();
-  }
+  const valid=Array.isArray(j.plan) && j.plan.every(validSavedBlock) && plannedMinutes(j.plan)===SESSION_MINUTES[chosenFormat];
+  DAYPLAN=valid ? j.plan : buildSessionPlan(chosenFormat);
   RUN.done=false;RUN.on=false;RUN.started=true;RUN.acc=acc;RUN.blockAcc=Math.max(0,+j.blockAcc||0);RUN.chimed=-1;
   RUN.idx=Math.min(idx,blocks().length-1);
   const lg=isObj(j.log)?j.log:{};
@@ -3404,6 +3416,7 @@ function runRestore(){try{const j=JSON.parse(localStorage.getItem(RUN_LS)||'null
     bpms:Array.isArray(lg.bpms)?lg.bpms.map(Number).filter(n=>n>=20&&n<=240).slice(-40):[],
     ex:Array.isArray(lg.ex)?lg.ex.filter(x=>typeof x==='string').slice(-20):[],
     q4:intIn(lg.q4,0,500)||0};
+  const sp=sessionPractice(blocks()).piece;if(WORK[sp]&&WK.id!==sp)wkSelect(sp);
   $('#t-start').textContent='Reprendre';renderBlocks();tick();}catch(e){}}
 function runLog(kind,val){if(!runActive())return;const lg=RUN.log;
   if(kind==='ex'){if(!lg.ex.includes(val))lg.ex.push(val);}
@@ -3418,8 +3431,8 @@ function runGoalDone(b){const m=b&&b[5];if(!m)return '';
   if(m.k==='prof'&&m.piece){const n=RUN.log.played.filter(x=>x.id===m.piece&&(!m.bars||!m.bars.length||m.bars.includes(x.b))).length;return n?`${n} mesure${n>1?'s':''} de la consigne propre${n>1?'s':''} ✓`:'';}
   if((m.k==='play'||m.k==='hard'||m.k==='rev')&&m.piece){const n=RUN.log.played.filter(x=>x.id===m.piece).length;return n?`${n} mesure${n>1?'s':''} jouée${n>1?'s':''} propre${n>1?'s':''} ✓`:'';}
   return '';}
-function runSummary(){const focus=DAYPLAN?.find(b=>b&&b[5]&&b[5].piece)?.[5].piece||coachFocus();
-  const pid=journalPiece(RUN.log.piece)?RUN.log.piece:(sessionFormat()==='jour'&&journalPiece(focus)?focus:today().piece);
+function runSummary(){const focus=sessionPractice(blocks()).piece;
+  const pid=journalPiece(RUN.log.piece)?RUN.log.piece:(journalPiece(focus)?focus:'libre');
   const rd=RUN.log.read.filter(x=>x.id===pid).map(x=>x.b),pl=RUN.log.played.filter(x=>x.id===pid).map(x=>x.b);
   const all=[...new Set([...rd,...pl])].sort((a,b)=>a-b);
   const parts=[];if(rd.length)parts.push(`${rd.length} mesure${rd.length>1?'s':''} déchiffrée${rd.length>1?'s':''}`);
@@ -3441,9 +3454,20 @@ function renderRunBar(bs=blocks()){const bar=$('#run-bar');if(!bar)return;const 
   setTxt($('#rb-next'),last?'Terminer':'Suivant ›');$('#rb-next').classList.toggle('due',left<=0||!!done);
   setHtml($('#rb-sub'),(done?`<span class="rb-ok">${esc(done)}</span> · `:(left<=0?`<span class="rb-due">Temps écoulé — finis ta mesure puis touche « ${last?'Terminer':'Suivant ›'} ».</span> `:''))+esc(b[2]));}
 function runNext(){const bs=blocks();if(RUN.idx>=bs.length-1){runEnd(false);return;}runSkip();runOpen();}
-// La séance du jour est composée au démarrage, puis figée tant qu'elle tourne (les blocs ne bougent pas en cours de route).
-function blocks(){const format=sessionFormat();if(format==='jour'){if(!DAYPLAN||!runActive())DAYPLAN=dayPlan();return DAYPLAN;}const p=today();if(format==='court')return [['Repères',5,'Do central, Sol4, C et G7','#clavier'],['Un passage',5,profPassText(p.pass),'#tempo'],['Pour le plaisir',5,'Ton morceau préféré, sans t’arrêter','#morceaux']];
-  return [['Repères',5,'Notes, C / G7, une écoute de la grille','#clavier'],['Passage difficile',10,profPassText(p.pass),'#tempo'],['Deux morceaux',10,'Deux morceaux de ton choix, en entier','#morceaux'],['Jouer librement',10,'Improvise avec C, F, G, Am. Écoute','#clavier']];}
+function buildSessionPlan(format){if(format==='jour')return dayPlan();
+  const piece=coachFocus(),bars=nextPracticeBars(piece);
+  const g=profOpen().find(x=>!x.piece||x.piece===piece);
+  const consigne=g?` Consigne du prof : ${profLine(g)}${g.t?'. '+g.t:''}`:'';
+  const txt=`${WORK[piece].t} : ${practiceText(bars)}. Travaille à tempo lent.${consigne}`;
+  const preset=PRESETS.some(p=>p.id===piece)?`preset:${piece}`:'';
+  const passage=(title,minutes)=>[title,minutes,txt,'#tempo',preset,{k:'play',piece,bars}];
+  if(format==='court')return [['Repères',5,'Do central, Sol4, C et G7','#clavier'],passage('Un passage',5),['Pour le plaisir',5,'Ton morceau préféré, sans t’arrêter','#morceaux']];
+  return [['Repères',5,'Notes, C / G7, une écoute de la grille','#clavier'],passage('Passage difficile',10),['Deux morceaux',10,'Deux morceaux de ton choix, en entier','#morceaux'],['Jouer librement',10,'Improvise avec C, F, G, Am. Écoute','#clavier']];}
+// Le programme reste figé pendant la séance (15, 30 ou 35 min), y compris après une pause ou un rechargement.
+function blocks(){if(!DAYPLAN||!runActive())DAYPLAN=buildSessionPlan(sessionFormat());return DAYPLAN;}
+function sessionPractice(bs){const goal=bs.find(b=>b[5]&&b[5].k==='play');const m=goal&&goal[5];
+  if(m&&WORK[m.piece]&&Array.isArray(m.bars))return m;
+  const piece=coachFocus();return {piece,bars:nextPracticeBars(piece)};}
 const RUN={on:false,started:false,done:false,idx:0,start:0,acc:0,blockStart:0,blockAcc:0,iv:null,total:0,chimed:-1,lastSave:0,log:emptyRunLog()};
 function renderBlocks(){const bs=blocks();$('#blocks').innerHTML=bs.map((b,i)=>`<li class="${i===RUN.idx&&(RUN.on||RUN.acc)?'cur':''}${i<RUN.idx?' done':''}"><span class="m">${b[1]}′</span><div><b>${esc(b[0])}</b><div class="small muted">${esc(b[2])}</div></div><a href="${b[3]}" data-extra="${esc(b[4]||'')}">Ouvrir</a></li>`).join('');
   const format=sessionFormat();
@@ -3452,7 +3476,13 @@ function renderBlocks(){const bs=blocks();$('#blocks').innerHTML=bs.map((b,i)=>`
     button.classList.toggle('on',selected);
     button.setAttribute('aria-pressed',String(selected));
   }
-  const w=$('#jour-why');if(w)w.textContent=format==='jour'?`Composée pour toi autour de « ${WORK[coachFocus()]?WORK[coachFocus()].t:coachFocus()} » : échauffement, révisions dues, mesures où tu bloques et suite du morceau.`:'';
+  const {piece,bars}=sessionPractice(bs),title=WORK[piece].t,p=today();
+  const orig=runActive()?'Séance en cours':({manual:'Ton choix',prof:'Consigne du prof',plan:'Séance du jour',auto:'Séance du jour (reprise auto)'})[coachFocusOrigin()];
+  setHtml($('#today-focus'),`${esc(orig)} : <b>${esc(title)}</b> · ${esc(practiceText(bars))}`);
+  setTxt($('#today-piece-label'),runActive()?'Morceau de la prochaine séance':'Morceau de ta séance du jour');
+  const actions=[['Voir le programme','#seance','jour'],['Travailler au Coach','#coach',practiceAction(piece,bars)],...p.go.filter(g=>g[0]!=='Travailler au Coach')];
+  setHtml($('#today-actions'),actions.map(g=>`<a class="btn" style="text-decoration:none" href="${g[1]}" data-extra="${esc(g[2]||'')}">${esc(g[0])}</a>`).join(''));
+  setTxt($('#jour-why'),format==='jour'?`Composée pour toi autour de « ${title} » : échauffement, révisions dues, mesures où tu bloques et suite du morceau.`:'');
   renderRunBar(bs);}
 const fmt=s=>`${pad(Math.floor(s/60))}:${pad(Math.floor(s%60))}`;
 function tick(){const bs=blocks();renderRunBar(bs);const now=Date.now();const bEl=RUN.blockAcc+(RUN.on?(now-RUN.blockStart)/1000:0);const lim=bs[RUN.idx][1]*60;const left=Math.max(0,lim-bEl);
@@ -3464,15 +3494,15 @@ function runToggle(){if(RUN.done)runReset();ac();if(RUN.on){RUN.on=false;awake('
 function runSkip(){const bs=blocks();if(RUN.idx<bs.length-1){RUN.idx++;RUN.blockAcc=0;RUN.blockStart=Date.now();RUN.chimed=-1;runSave();renderBlocks();tick();}}
 function runElapsed(){return RUN.acc+(RUN.on?(Date.now()-RUN.start)/1000:0);}
 function runEnd(auto){const el=runElapsed(),minutes=RUN.started?Math.max(1,Math.round(el/60)):plannedMinutes(blocks()),sum=runSummary();awake('seance',false);if(RUN.on){RUN.acc=el;RUN.on=false;}clearInterval(RUN.iv);RUN.iv=null;$('#t-start').textContent='Démarrer';
-  RUN.done=true;runClear();   // séance finie : la barre disparaît, « Commencer » repart de zéro
+  RUN.done=true;runClear();DAYPLAN=null;   // séance finie : la barre disparaît, « Commencer » repart de zéro
   const go=()=>openLog(minutes,sum);if(location.hash&&location.hash!=='#seance'){location.hash='#seance';setTimeout(go,80);}else go();
-  if(auto)toast('Séance terminée. Note ce qui a progressé.');renderRunBar();}
-function runReset(){RUN.done=false;RUN.on=false;RUN.started=false;awake('seance',false);RUN.idx=0;RUN.acc=0;RUN.blockAcc=0;RUN.chimed=-1;RUN.lastSave=0;RUN.log=emptyRunLog();clearInterval(RUN.iv);RUN.iv=null;runClear();$('#t-start').textContent='Démarrer';$('#t-clock').textContent='00:00';$('#t-label').textContent='Prêt quand tu l’es';renderBlocks();}
+  if(auto)toast('Séance terminée. Note ce qui a progressé.');renderBlocks();if(WK.id!==coachFocus())wkSelect(coachFocus());}
+function runReset(){RUN.done=false;RUN.on=false;RUN.started=false;awake('seance',false);RUN.idx=0;RUN.acc=0;RUN.blockAcc=0;RUN.chimed=-1;RUN.lastSave=0;RUN.log=emptyRunLog();clearInterval(RUN.iv);RUN.iv=null;runClear();DAYPLAN=null;$('#t-start').textContent='Démarrer';$('#t-clock').textContent='00:00';$('#t-label').textContent='Prêt quand tu l’es';renderBlocks();if(WK.id!==coachFocus())wkSelect(coachFocus());}
 let FEEL=3;
 function openLog(min,sum){const option=id=>`<option value="${esc(id)}">${esc(pieceT(id))}</option>`;
   const personal=S.mine.length?`<optgroup label="Mes partitions">${S.mine.map(p=>option(p.id)).join('')}</optgroup>`:'';
   $('#f-piece').innerHTML=grouped(PIECES.map(p=>p.id)).map(([g,ks])=>`<optgroup label="${esc(g)}">${ks.map(option).join('')}</optgroup>`).join('')+personal+'<option value="accords">Accords et grille</option><option value="libre">Jeu libre</option>';
-  const pid=sum&&journalPiece(sum.piece)?sum.piece:(journalPiece(S.meta.focus)?S.meta.focus:today().piece);
+  const focus=sessionPractice(blocks()).piece,pid=sum&&journalPiece(sum.piece)?sum.piece:(journalPiece(focus)?focus:'libre');
   $('#f-piece').value=pid;$('#f-min').value=min||30;$('#f-pass').value=(sum&&sum.pass)||'';$('#f-bpm').value=(sum&&sum.bpm)?sum.bpm:(MT.preset===pid?MT.bpm:'');$('#f-note').value=(sum&&sum.note)||'';
   $('#logform').classList.remove('hidden');$('#logform').scrollIntoView({behavior:'smooth',block:'start'});}
 async function saveLog(){
@@ -3949,7 +3979,7 @@ function route(){let v=(location.hash||'').slice(1);if(!VIEWS.includes(v))v='sea
   if(v==='alkan')renderAlkan();
   if(v==='accords4'){renderQ4();qfInit();}
   window.scrollTo(0,0);}
-function handleExtra(x){if(!x)return;const [k,v,w]=x.split(':');const goTo=el=>setTimeout(()=>{const nav=$('nav');if(el)window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);},120);
+function handleExtra(x){if(!x)return;const [k,v,w,span]=x.split(':');const goTo=el=>setTimeout(()=>{const nav=$('nav');if(el)window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);},120);
   if(k==='les'||k==='cul'){const d=$(`${k==='les'?'#sf-lessons':'#sf-cult'} details[data-id="${v}"]`);if(d){d.open=true;goTo(d);}}
   if(k==='ox'&&OX_LV[v]){oxSetMode(v);goTo($('#ox-card'));}
   if(k==='ry'){const l=intIn(v,1,8);if(l&&RY.lvl<l){RY.lvl=l;RY.run=0;ryRender();ryNew();}goTo($('#ry-card'));}   // affiche le niveau sans l'enregistrer
@@ -3957,7 +3987,8 @@ function handleExtra(x){if(!x)return;const [k,v,w]=x.split(':');const goTo=el=>s
   if(k==='sf'&&SF_GEN[v]||k==='sf'&&v==='mix'){$$('#sf-dur button').forEach(b=>b.classList.toggle('on',b.dataset.d==='1'));sfSelType(v);
     setTimeout(()=>{const c=$('#sf-chrono'),nav=$('nav');window.scrollTo(0,c.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);},120);}
   if(k==='jour'){const c=$('#blocks').closest('.card'),nav=$('nav');window.scrollTo(0,c.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);}
-  if((k==='bar'||k==='dc'||k==='pz')&&WORK[v]){if(WK.id!==v)wkSelect(v);wkGo(Math.max(0,Math.min(workBars(v).length-1,+w||0)));if(k==='dc')dcStart();
+  if(k==='questions'){const c=$('#q-list')&&$('#q-list').closest('.card');if(c)goTo(c);}
+  if((k==='bar'||k==='dc'||k==='pz')&&WORK[v]){if(WK.id!==v)wkSelect(v);if(k==='bar'&&(span==='0'||span==='1'||span==='2'))wkSetSpan(+span);wkGo(Math.max(0,Math.min(workBars(v).length-1,+w||0)));if(k==='dc')dcStart();
     setTimeout(()=>{const card=$(k==='dc'?'#dc-card':k==='pz'?'#pz-card':'#wk-card'),nav=$('nav');if(card)window.scrollTo(0,card.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);},120);}
   if(k==='qf'){if(QF_SETS[v]){QF.set=v;$$('#qf-set button').forEach(b=>b.classList.toggle('on',b.dataset.s===v));qfInit();qfReset();}
     setTimeout(()=>{const card=$('#qf-card'),nav=$('nav');if(card)window.scrollTo(0,card.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);},120);}
@@ -3979,12 +4010,12 @@ function renderAll(){renderTips();renderMine();renderToday();renderBlocks();rend
 
 function init(){
   loadLocal();
-  if([0,1,2].includes(S.meta.span)){WK.span=S.meta.span;$$('#wk-span button').forEach(x=>x.classList.toggle('on',+x.dataset.n===WK.span));}
+  if([0,1,2].includes(S.meta.span))wkSetSpan(S.meta.span);
   snapshot('auto');
   KB=makeKeyboard($('#kb-main'),48,84,{onKey:onMainKey,fit:'auto'});
   MINI=makeKeyboard($('#kb-mini'),36,84,{small:true,fit:'auto'});
   MGKB=makeKeyboard($('#kb-mg'),40,72,{fit:'auto'});
-  mineSync();$('#wk-piece').innerHTML=wkOptions();wkSelect('hymne');
+  mineSync();$('#wk-piece').innerHTML=wkOptions();wkSelect(WORK[coachFocus()]?coachFocus():'hymne');
   renderMine();$('#my-new').onclick=myNew;$('#my-done').onclick=()=>{MY.id=null;$('#my-ed').classList.add('hidden');mySave();renderMine();$('#my-card').scrollIntoView();};
   $('#my-list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.myw)myWork(d.myw);else if(d.mye)myOpen(d.mye);else if(d.myl)myPlayAll(d.myl);else if(d.mys)stopBus();else if(d.myd)myDelete(d.myd);});
   $('#my-dur').addEventListener('click',e=>{const b=e.target.closest('button[data-myd-d]');if(!b||b.disabled)return;MY.d=+b.dataset.mydD;myRender();});
@@ -3994,7 +4025,8 @@ function init(){
   $('#my-next').onclick=()=>{const x=myCur();if(!x)return;if(MY.bar===x.bars.length-1){if(x.bars.length>=MY_BARS)return;x.bars.push([]);mySave();}MY.bar++;myRender();};
   $('#my-add').onclick=()=>{const x=myCur();if(!x||x.bars.length>=MY_BARS)return;x.bars.splice(MY.bar+1,0,[]);MY.bar++;mySave();myRender();};
   $('#my-delbar').onclick=()=>{const x=myCur();if(!x)return;if(x.bars[MY.bar].length)x.bars[MY.bar]=[];else if(x.bars.length>1)x.bars.splice(MY.bar,1);mySave();myRender();};
-  $('#wk-piece').addEventListener('change',e=>wkSelect(e.target.value));
+  $('#wk-piece').addEventListener('change',e=>{wkSelect(e.target.value);if($('#v-seance').classList.contains('on')&&!runActive()){renderToday();renderBlocks();}});
+  $('#wk-resume').onclick=e=>{const id=e.currentTarget.dataset.id;if(WORK[id])wkSelect(id);};
   $('#ec-go').onclick=()=>{WK.thru=null;EC.on&&EC.mode==='play'?ecStop():ecStart('play');};
   $('#wk-thru').onclick=()=>{if(WK.bar<1)return;const upto=WK.bar;PZ.live=null;wkStop();dcStop();WK.thru={id:WK.id,upto,ok:0,ko:[]};wkGo(0);ecStart('play');const c=$('#ec-box'),nav=$('nav');if(c)window.scrollTo(0,c.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);};$('#ec-skip').onclick=()=>{if(EC.on&&EC.mode==='play'){const x=EC.seq[EC.i];if(x&&x.ms.length>1&&EC.cf){EC.bErr=Math.max(0,(EC.bErr||0)-EC.cf);EC.cf=0;}ecFb('Note passée.','');EC.armed=false;ecAdvance();}};
   $('#ec-cal-go').onclick=()=>{EC.on&&EC.mode==='cal'?ecStop():ecStart('cal');};$('#ec-cal-reset').onclick=()=>{if(S.meta)delete S.meta.a4;saveLocal();ecCalMsg();};ecCalMsg();
@@ -4050,7 +4082,7 @@ function init(){
   $('#co-reset').onclick=async()=>{if(!(await ask(`Effacer le suivi de « ${WORK[WK.id].t} » (parcours compris) ?`)))return;if(S.coach)delete S.coach[WK.id];saveLocal();renderCoach();renderDc();renderPz();};
   renderEx();renderTips();$('#tip-next').onclick=()=>{tipShift++;renderTips();};
   $('#ex-list').addEventListener('click',e=>{const b=e.target.closest('button[data-ex]');if(b){openEx(b.dataset.ex);return;}const l=e.target.closest('button[data-exl]');if(l){playEx(l.dataset.exl);return;}if(e.target.closest('button[data-exs]'))stopBus();});
-  $('#wk-span').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b)return;WK.span=+b.dataset.n;WK.thru=null;S.meta=Object.assign({},S.meta,{span:WK.span});saveLocal();$$('#wk-span button').forEach(x=>x.classList.toggle('on',x===b));wkStop();renderWork();});
+  $('#wk-span').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b)return;wkSetSpan(+b.dataset.n);S.meta=Object.assign({},S.meta,{span:WK.span});saveLocal();wkStop();renderWork();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)lockSync();});
   $('#wk-hands').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b)return;WK.hands=b.dataset.h;wkStop();renderWork();});
   $('#wk-step-prev').onclick=()=>{WK.step--;wkMarkStep();};$('#wk-step-next').onclick=()=>{WK.step++;wkMarkStep();};
@@ -4135,7 +4167,7 @@ function init(){
   $('#f-save').onclick=saveLog;$('#f-cancel').onclick=()=>$('#logform').classList.add('hidden');
   $('#go-seance').onclick=goSeance;$('#rb-open').onclick=runOpen;$('#rb-next').onclick=runNext;$('#rb-pause').onclick=runToggle;
   $('#today-piece').addEventListener('change',e=>{const v=e.target.value;if(v&&WORK[v]&&!WORK[v].ex)S.meta=Object.assign({},S.meta,{focus:v});else if(S.meta)delete S.meta.focus;saveLocal();
-    if(!runActive()){DAYPLAN=null;renderBlocks();}renderToday();
+    if(!runActive()){DAYPLAN=null;renderBlocks();if(WK.id!==coachFocus())wkSelect(coachFocus());}renderToday();
     toast(v&&WORK[v]?`Séance : ${pieceT(v)}`:'Séance en mode automatique');});
   $('#tour-next').onclick=()=>{if(TOUR_I<TOUR.length-1){TOUR_I++;renderTour();}else tourEnd();};$('#tour-skip').onclick=tourEnd;
   $('#tour-again').onclick=()=>{S.meta=Object.assign({},S.meta,{tour:0});saveLocal();TOUR_I=0;renderTour();location.hash='#seance';};

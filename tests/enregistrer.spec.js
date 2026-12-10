@@ -1,6 +1,8 @@
 // @ts-check
 // S'enregistrer et se réécouter : sur l'appareil seulement (IndexedDB), 12 derniers gardés, ★, modèle, téléchargement.
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 
 // Micro simulé qui « joue » un La (oscillateur) : l'enregistrement contient du son.
 const MIC = () => {

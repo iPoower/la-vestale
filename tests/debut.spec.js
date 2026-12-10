@@ -2,6 +2,8 @@
 // « Depuis le début » : les mesures déjà vues restent sur la portée, « Écouter » les joue d'un coup,
 // et le micro peut les faire rejouer d'affilée (pas d'arrêt sur une faute, bilan à la fin).
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 
 const PIANO = () => {
   // @ts-ignore

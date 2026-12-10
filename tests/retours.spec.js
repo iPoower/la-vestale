@@ -2,6 +2,8 @@
 // Retours du test sur PC (Claude, Chrome 157, Windows) : durée de séance, déchiffrage sans saut de page,
 // main qui suit l'étape du parcours, Morceaux plus court et plus sûr, Stop pendant l'écoute, « Pour le plaisir ».
 const { test, expect } = require('@playwright/test');
+const { unMardi } = require('./jour');
+test.beforeEach(async ({ page }) => { await unMardi(page); });   // morceau du jour : l'Hymne (voir jour.js)
 const { attendreStable } = require('./stable');
 
 test('RT1. séance de moins d’une minute : 1 min proposée (pas 30) ; la barre disparaît ; « Commencer » repart de zéro', async ({ page }) => {

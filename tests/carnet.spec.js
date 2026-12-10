@@ -121,8 +121,8 @@ test.describe('Carnet du prof', () => {
     await expect(page.locator('#pf-list .pf-item')).toHaveCount(0);
     await expect(page.locator('#pf-hist')).toContainText('Acquis le mercredi 7 janvier');
     await expect(page.locator('#pf-bilan')).toContainText('Validé en cours depuis');
-    // Plus de consigne ouverte : la séance du jour redevient automatique.
-    expect(await page.evaluate(() => [profPiece(), coachFocus()])).toEqual([null, 'hymne']);
+    // Plus de consigne ouverte : la séance du jour redevient automatique, sur le morceau du plan (mercredi : Cancan).
+    expect(await page.evaluate(() => [profPiece(), coachFocus()])).toEqual([null, 'cancan']);
   });
 
   test('CP5. export, copie de sécurité et restauration : le carnet suit ; le témoin passe à « à sauvegarder » après une consigne', async ({ page }) => {
