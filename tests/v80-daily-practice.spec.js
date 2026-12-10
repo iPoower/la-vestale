@@ -181,7 +181,7 @@ test('V80-4. Jour COURS : pas de minuteur, 2 cartes texte libre, historique pré
   await expect(page.locator('#q-note-box')).toContainText(qTxt);
 });
 
-test('V80-5. Ma semaine : modifiable 7 jours, non rétroactif sur les séances passées, compteur hebdomadaire sans double comptage', async ({ page }) => {
+test('V80-5. Ma semaine & Option B : modifiable 7 jours, cours validable sans minuteur, aucune perte de journée accomplie après changement de planning', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 4, 13, 10, 0, 0) }); // mercredi 13 mai 2026
   await page.goto('./');
 
@@ -197,34 +197,42 @@ test('V80-5. Ma semaine : modifiable 7 jours, non rétroactif sur les séances p
     renderAll();
   });
 
-  // Par défaut 7 jours PIANO : 2 journées uniques accomplies (lun, mar) malgré 3 séances
+  // 2 journées uniques accomplies (lun, mar) malgré 3 séances
   await expect(page.locator('#dp-week-count')).toHaveText('2/7 séances');
 
-  // Modifier les 7 jours dans Ma semaine : 4 PIANO, 2 SANS PIANO, 1 COURS (vendredi) -> 6 séances prévues
+  // Modifier les 7 jours dans Ma semaine : mercredi = COURS, mardi/jeudi = SANS PIANO, autres = PIANO
   await page.locator('#dp-week-btn').click();
   await page.locator('#week-rows .week-row[data-wdow="1"] button[data-wtype="piano"]').click();
   await page.locator('#week-rows .week-row[data-wdow="2"] button[data-wtype="sans"]').click();
-  await page.locator('#week-rows .week-row[data-wdow="3"] button[data-wtype="piano"]').click();
+  await page.locator('#week-rows .week-row[data-wdow="3"] button[data-wtype="cours"]').click();
   await page.locator('#week-rows .week-row[data-wdow="4"] button[data-wtype="sans"]').click();
-  await page.locator('#week-rows .week-row[data-wdow="5"] button[data-wtype="cours"]').click();
+  await page.locator('#week-rows .week-row[data-wdow="5"] button[data-wtype="piano"]').click();
   await page.locator('#week-rows .week-row[data-wdow="6"] button[data-wtype="piano"]').click();
   await page.locator('#week-rows .week-row[data-wdow="0"] button[data-wtype="piano"]').click();
   await page.locator('#week-done').click();
 
-  await expect(page.locator('#dp-week-count')).toHaveText('2/6 séances');
+  await expect(page.locator('#dp-week-count')).toHaveText('2/7 séances');
 
-  // Persistance après rechargement + séances passées intactes (3 séances conservées dans le Journal)
-  await page.reload();
-  await expect(page.locator('#dp-week-count')).toHaveText('2/6 séances');
+  // Valider le Jour COURS (mercredi) via « Enregistrer mon cours » (même sans note) -> 3/7 séances, sans doublon
+  await page.locator('#dp-prof-save').click();
+  await expect(page.locator('#dp-week-count')).toHaveText('3/7 séances');
+  await page.locator('#dp-prof-save').click();
+  await expect(page.locator('#dp-week-count')).toHaveText('3/7 séances');
   // @ts-ignore
-  const savedCount = await page.evaluate(() => S.seances.length);
-  expect(savedCount).toBe(3);
+  expect(await page.evaluate(() => S.prof.cours.filter(c => c.date === '2026-05-13').length)).toBe(1);
 
-  // Changer lundi en COURS ne supprime ni ne modifie les séances déjà enregistrées lundi
+  // Persistance après rechargement + 3 séances conservées dans le Journal
+  await page.reload();
+  await expect(page.locator('#dp-week-count')).toHaveText('3/7 séances');
+  // @ts-ignore
+  expect(await page.evaluate(() => S.seances.length)).toBe(3);
+
+  // Changer lundi en COURS et mercredi en PIANO ne retire JAMAIS les journées déjà accomplies et n'altère pas les séances
   await page.locator('#dp-week-btn').click();
   await page.locator('#week-rows .week-row[data-wdow="1"] button[data-wtype="cours"]').click();
+  await page.locator('#week-rows .week-row[data-wdow="3"] button[data-wtype="piano"]').click();
   await page.locator('#week-done').click();
-  await expect(page.locator('#dp-week-count')).toHaveText('1/5 séances');
+  await expect(page.locator('#dp-week-count')).toHaveText('3/7 séances');
   // @ts-ignore
   const afterChange = await page.evaluate(() => S.seances.map(s => [s.id, s.date, s.min]));
   expect(afterChange).toEqual([['s1', '2026-05-11', 30], ['s2', '2026-05-11', 15], ['s3', '2026-05-12', 10]]);
@@ -373,7 +381,10 @@ test('V80-8. Zero Data Loss : export v80 → effacement synthétique → restaur
     S.questions = { done: { pedales: true }, items: [{ id: 'u1', t: 'Question synthétique', done: false }], note: 'Notes libres avant le cours', noteU: 1778000001000 };
     // @ts-ignore
     S.prof = {
-      cours: [{ id: 'p-syn-1', date: '2026-05-09', next: '2026-05-16', notes: 'Consigne synthétique du cours', u: 1778000002000 }],
+      cours: [
+        { id: 'p-syn-2', date: '2026-05-11', next: '', notes: '', u: 1778000002500 },
+        { id: 'p-syn-1', date: '2026-05-09', next: '2026-05-16', notes: 'Consigne synthétique du cours', u: 1778000002000 },
+      ],
       obj: [{ id: 'p-obj-1', c: 'p-syn-1', piece: 'hymne', a: 1, b: 4, bpm: 68, asp: ['tempo'], t: 'Régulier', st: 0, ord: 1, ts: 1778000002000, vts: 0, u: 1778000002000 }],
     };
     // @ts-ignore
@@ -460,7 +471,7 @@ test('V80-8. Zero Data Loss : export v80 → effacement synthétique → restaur
   expect(merged.dp).toEqual(before.dp);
   expect(merged.qNote).toBe('Notes libres avant le cours');
   expect(merged.fa).toBe(9);
-  expect(merged.cours).toEqual(['p-syn-1', 'p-v79']);
+  expect(merged.cours).toEqual(['p-syn-2', 'p-syn-1', 'p-v79']);
 
   // 7b. Restauration v79 sur appareil vierge : valeurs v80 neutres par défaut, zéro erreur
   await page.evaluate(() => localStorage.clear());
@@ -496,6 +507,11 @@ for (const vp of [{ name: 'iPhone 375x667', width: 375, height: 667 }, { name: '
       }, vp.width);
 
       expect(await checkOverflow()).toEqual({ overflow: 0, daysFit: true, min44: true });
+      if (vp.height >= 844) {
+        // En conditions normales sur 390×844, le bouton Commencer reste visible sans défilement
+        const startBottom = await page.locator('#dp-start').evaluate(el => el.getBoundingClientRect().bottom);
+        expect(startBottom).toBeLessThanOrEqual(vp.height);
+      }
 
       // Modale Ma semaine : zéro débordement et boutons >= 44 px
       await page.locator('#dp-week-btn').tap();
@@ -553,4 +569,285 @@ test('V80-10. fonctionnement hors-ligne sur Aujourd’hui avec service worker v8
   await page.locator('#plus-drawer a[data-plus-v="journal"]').click();
   await expect(page.locator('#v-journal')).toBeVisible();
   await expect(page.locator('#entries')).toContainText('Jour PIANO');
+});
+
+test('V80-11. Source de vérité DAYPLAN : modification des réglages, bascule SANS PIANO, import et rechargement pendant une séance active', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 4, 13, 15, 0, 0) }); // mercredi 13 mai 2026
+  await page.goto('./');
+
+  // 1. Démarrer Jour PIANO avec des libellés précis
+  await page.locator('.dp-card[data-dp-block="piece"] .dp-pen').click();
+  await page.locator('input[data-dp-in="piece"]').fill('Morceau démarré');
+  await page.locator('input[data-dp-in="piece"]').press('Enter');
+  await page.locator('.dp-card[data-dp-block="sight"] .dp-pen').click();
+  await page.locator('input[data-dp-in="sight"]').fill('Mesures 1 et 2');
+  await page.locator('input[data-dp-in="sight"]').press('Enter');
+  await page.locator('#dp-start').click();
+  await expect(page.locator('#dp-timer')).toBeVisible();
+
+  // Modifier les réglages locaux pendant la séance en cours
+  await page.locator('.dp-card[data-dp-block="piece"] .dp-pen').click();
+  await page.locator('input[data-dp-in="piece"]').fill('Autre morceau futur');
+  await page.locator('input[data-dp-in="piece"]').press('Enter');
+
+  // Importer une sauvegarde plus récente pendant la séance active
+  const importDuringRun = Buffer.from(JSON.stringify({
+    app: 'la-vestale',
+    version: 1,
+    exported: '2026-05-13T16:00:00.000Z',
+    data: {
+      seances: [],
+      dp: {
+        week: ['piano', 'piano', 'piano', 'piano', 'piano', 'piano', 'piano'],
+        blocks: { warmup: 'Échauffement importé', piece: 'Morceau importé', sight: 'Mesures importées', fun: 'Plaisir importé' },
+        nop: 'ecoute',
+        listen: [{ id: 'l-imp-1', t: 'Écoute importée pendant séance', u: 1778700000000 }],
+        u: Date.now() + 60_000,
+      },
+    },
+  }));
+  await page.locator('#plus-btn').click();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#plus-bk-imp').click()]);
+  await chooser.setFiles({ name: 'during-run.json', mimeType: 'application/json', buffer: importDuringRun });
+  await page.locator('#dlg-ok').click();
+  await expect(page.locator('.toast', { hasText: 'Import réussi' })).toBeVisible();
+
+  // Recharger la page puis terminer la séance : DAYPLAN doit rester fidèle à ce qui a été démarré
+  await page.reload();
+  await expect(page.locator('#dp-timer')).toBeVisible();
+  await page.locator('#dp-finish').click();
+  await expect(page.locator('#dp-timer')).toBeHidden();
+  // @ts-ignore
+  const firstEntry = await page.evaluate(() => S.seances[0]);
+  expect(firstEntry.note).toBe('Jour PIANO · Morceau démarré');
+  expect(firstEntry.pass).toBe('Mesures 1 et 2');
+  expect(firstEntry.pieceTitle).toBe('Morceau démarré');
+
+  // 2. Jour SANS PIANO démarré en Solfège puis basculé sur Écoute active pendant la séance -> enregistre Solfège
+  await page.locator('#dp-week-btn').click();
+  await page.locator('#week-rows .week-row[data-wdow="3"] button[data-wtype="sans"]').click();
+  await page.locator('#week-done').click();
+  await page.locator('#dp-nop-sel button[data-nop="solfege"]').click();
+  await page.locator('#dp-start').click();
+  await expect(page.locator('#dp-timer-step')).toHaveText('Bloc 1/1 · Solfège');
+  await page.locator('#dp-nop-sel button[data-nop="ecoute"]').click();
+  await page.locator('#dp-finish').click();
+  await expect(page.locator('#dp-timer')).toBeHidden();
+  // @ts-ignore
+  const sansEntry = await page.evaluate(() => S.seances[0]);
+  expect(sansEntry.note).toBe('Jour SANS PIANO · Solfège');
+  expect(sansEntry.pass).toBe('Solfège');
+});
+
+test('V80-12. Dates des cours (dpSelectedDateKey) : consultation/édition d’un cours passé, blocage cours futur, Commencer réservé au jour réel', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 4, 13, 10, 0, 0) }); // mercredi 13 mai 2026
+  await page.goto('./');
+
+  // Planning : lundi (11 mai, passé) = COURS, mardi (12 mai, passé) = SANS PIANO, mercredi (13 mai, aujourd'hui) = PIANO, vendredi (15 mai, futur) = COURS
+  await page.locator('#dp-week-btn').click();
+  await page.locator('#week-rows .week-row[data-wdow="1"] button[data-wtype="cours"]').click();
+  await page.locator('#week-rows .week-row[data-wdow="2"] button[data-wtype="sans"]').click();
+  await page.locator('#week-rows .week-row[data-wdow="3"] button[data-wtype="piano"]').click();
+  await page.locator('#week-rows .week-row[data-wdow="5"] button[data-wtype="cours"]').click();
+  await page.locator('#week-done').click();
+
+  // Jour réel (mercredi, PIANO) : bouton Commencer visible
+  await expect(page.locator('#dp-start')).toBeVisible();
+
+  // Autre journée du bandeau (mardi, SANS PIANO passé) : consultable, mais Commencer masqué
+  await page.locator('#dp-strip button[data-dow="2"]').click();
+  await expect(page.locator('#dp-sub')).toContainText('Mardi · Jour SANS PIANO');
+  await expect(page.locator('#dp-start')).toBeHidden();
+
+  // Jour COURS passé (lundi 11 mai) : enregistrement à la vraie date 2026-05-11 + consultation/modification sans doublon
+  await page.locator('#dp-strip button[data-dow="1"]').click();
+  await expect(page.locator('#dp-prof-text')).toBeEnabled();
+  await expect(page.locator('#dp-prof-save')).toBeVisible();
+  await page.locator('#dp-prof-text').fill('Compte rendu lundi version 1');
+  await page.locator('#dp-prof-save').click();
+  await expect(page.locator('#dp-week-count')).toHaveText('1/7 séances');
+  // Modifier le même cours passé après un aller-retour : reste une seule entrée datée 2026-05-11
+  await page.locator('#dp-strip button[data-dow="3"]').click();
+  await page.locator('#dp-strip button[data-dow="1"]').click();
+  await expect(page.locator('#dp-prof-text')).toHaveValue('Compte rendu lundi version 1');
+  await page.locator('#dp-prof-text').fill('Compte rendu lundi corrigé');
+  await page.locator('#dp-prof-save').click();
+  // @ts-ignore
+  const pastCourses = await page.evaluate(() => S.prof.cours.map(c => ({ date: c.date, notes: c.notes })));
+  expect(pastCourses).toEqual([{ date: '2026-05-11', notes: 'Compte rendu lundi corrigé' }]);
+
+  // Jour COURS futur (vendredi 15 mai) : saisie après cours interdite, questions préparatoires toujours éditables
+  await page.locator('#dp-strip button[data-dow="5"]').click();
+  await expect(page.locator('#dp-prof-text')).toBeDisabled();
+  await expect(page.locator('#dp-prof-save')).toHaveCount(0);
+  await expect(page.locator('#dp-prof-status')).toContainText('Disponible le vendredi 15 mai');
+  // Même un appel direct à dpSaveProfNote() ne crée aucun cours futur
+  // @ts-ignore
+  await page.evaluate(() => dpSaveProfNote(false, true));
+  // @ts-ignore
+  expect(await page.evaluate(() => S.prof.cours.some(c => c.date === '2026-05-15'))).toBe(false);
+  // Questions préparatoires préservées et éditables même pour un cours futur
+  await page.locator('#dp-q-text').fill('Question préparée pour vendredi');
+  await page.locator('#dp-q-save').click();
+  await page.reload();
+  await page.locator('#dp-strip button[data-dow="5"]').click();
+  await expect(page.locator('#dp-q-text')).toHaveValue('Question préparée pour vendredi');
+
+  // Revenir à aujourd'hui (mercredi) : Commencer réapparaît et affiche les consignes du cours de lundi
+  await page.locator('#dp-back-today').click();
+  await expect(page.locator('#dp-start')).toBeVisible();
+  await expect(page.locator('#dp-prof-box')).toContainText('Compte rendu lundi corrigé');
+});
+
+test('V80-13. Fusion des listes personnelles d’écoute (S.dp.listen) : aucune disparition silencieuse entre sauvegardes', async ({ page }) => {
+  await page.goto('./');
+  // Appareil A : 2 éléments (dont un partagé plus ancien)
+  await page.evaluate(() => {
+    // @ts-ignore
+    S.dp = {
+      week: ['piano', 'sans', 'piano', 'sans', 'cours', 'piano', 'piano'],
+      blocks: { warmup: 'A1', piece: 'A2', sight: 'A3', fun: 'A4' },
+      nop: 'ecoute',
+      listen: [
+        { id: 'l-a1', t: 'Œuvre appareil A uniquement', u: 1778000001000 },
+        { id: 'l-shared', t: 'Œuvre partagée (ancienne version)', u: 1778000002000 },
+      ],
+      u: 1778000002000,
+    };
+    // @ts-ignore
+    saveLocal();
+    // @ts-ignore
+    renderAll();
+  });
+
+  // Sauvegarde de l'appareil B : 1 nouvel élément + version plus récente de l'élément partagé + dp.u plus récent
+  const backupB = Buffer.from(JSON.stringify({
+    app: 'la-vestale',
+    version: 1,
+    exported: '2026-05-12T10:00:00.000Z',
+    data: {
+      seances: [],
+      dp: {
+        week: ['piano', 'sans', 'piano', 'sans', 'cours', 'piano', 'piano'],
+        blocks: { warmup: 'B1', piece: 'B2', sight: 'B3', fun: 'B4' },
+        nop: 'ecoute',
+        listen: [
+          { id: 'l-shared', t: 'Œuvre partagée (version mise à jour)', u: 1778000005000 },
+          { id: 'l-b1', t: 'Œuvre appareil B uniquement', u: 1778000006000 },
+        ],
+        u: 1778000006000,
+      },
+    },
+  }));
+
+  await page.locator('#plus-btn').click();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#plus-bk-imp').click()]);
+  await chooser.setFiles({ name: 'device-b.json', mimeType: 'application/json', buffer: backupB });
+  await page.locator('#dlg-ok').click();
+  await expect(page.locator('.toast', { hasText: 'Import réussi' })).toBeVisible();
+
+  // Les 3 éléments doivent être présents : A conservé, shared mis à jour, B ajouté
+  // @ts-ignore
+  const listen = await page.evaluate(() => S.dp.listen);
+  expect(listen).toEqual([
+    { id: 'l-a1', t: 'Œuvre appareil A uniquement', u: 1778000001000 },
+    { id: 'l-shared', t: 'Œuvre partagée (version mise à jour)', u: 1778000005000 },
+    { id: 'l-b1', t: 'Œuvre appareil B uniquement', u: 1778000006000 },
+  ]);
+
+  // Une seconde fusion depuis un appareil C ayant listen: [] (mais dp.u encore plus récent) ne doit jamais vider listen
+  const backupC = Buffer.from(JSON.stringify({
+    app: 'la-vestale',
+    version: 1,
+    exported: '2026-05-13T10:00:00.000Z',
+    data: {
+      seances: [],
+      dp: {
+        week: ['piano', 'piano', 'piano', 'piano', 'cours', 'piano', 'piano'],
+        blocks: { warmup: 'C1', piece: 'C2', sight: 'C3', fun: 'C4' },
+        nop: 'solfege',
+        listen: [],
+        u: 1778000009000,
+      },
+    },
+  }));
+  await page.locator('#plus-btn').click();
+  const [chooser2] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#plus-bk-imp').click()]);
+  await chooser2.setFiles({ name: 'device-c.json', mimeType: 'application/json', buffer: backupC });
+  await page.locator('#dlg-ok').click();
+  // @ts-ignore
+  await expect.poll(() => page.evaluate(() => S.dp.blocks.warmup)).toBe('C1');
+  // @ts-ignore
+  const listenAfterC = await page.evaluate(() => S.dp.listen);
+  expect(listenAfterC).toHaveLength(3);
+  expect(listenAfterC.map(x => x.id)).toEqual(['l-a1', 'l-shared', 'l-b1']);
+
+  // Fusion dépassant 200 éléments (120 locaux + 120 importés = 240) : aucune troncature silencieuse, puis export → effacement → restauration
+  await page.evaluate(() => {
+    // @ts-ignore
+    S.dp.listen = Array.from({ length: 120 }, (_, i) => ({ id: `la-${i}`, t: `Écoute locale ${i}`, u: 1778100000000 + i }));
+    // @ts-ignore
+    S.dp.u = 1778100000500;
+    // @ts-ignore
+    saveLocal();
+  });
+  const backup240 = Buffer.from(JSON.stringify({
+    app: 'la-vestale',
+    version: 1,
+    exported: '2026-05-14T10:00:00.000Z',
+    data: {
+      seances: [],
+      dp: {
+        week: ['piano', 'piano', 'piano', 'piano', 'cours', 'piano', 'piano'],
+        blocks: { warmup: 'C1', piece: 'C2', sight: 'C3', fun: 'C4' },
+        nop: 'ecoute',
+        listen: Array.from({ length: 120 }, (_, i) => ({ id: `lb-${i}`, t: `Écoute distante ${i}`, u: 1778200000000 + i })),
+        u: 1778200000500,
+      },
+    },
+  }));
+  await page.locator('#plus-btn').click();
+  const [chooser3] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#plus-bk-imp').click()]);
+  await chooser3.setFiles({ name: 'merge-240.json', mimeType: 'application/json', buffer: backup240 });
+  await page.locator('#dlg-ok').click();
+  // @ts-ignore
+  await expect.poll(() => page.evaluate(() => S.dp.listen.length)).toBe(240);
+  // Export, effacement synthétique, restauration : les 240 éléments reviennent intacts
+  await page.locator('#plus-btn').click();
+  const [dl240] = await Promise.all([page.waitForEvent('download'), page.locator('#plus-bk-save').click()]);
+  const buf240 = fs.readFileSync(await dl240.path());
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.locator('#plus-btn').click();
+  const [chooser4] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#plus-bk-imp').click()]);
+  await chooser4.setFiles({ name: 'la-vestale-sauvegarde.json', mimeType: 'application/json', buffer: buf240 });
+  await page.locator('#dlg-ok').click();
+  // @ts-ignore
+  await expect.poll(() => page.evaluate(() => S.dp.listen.length)).toBe(240);
+
+  // Import dépassant 1 000 éléments après fusion (240 locaux + 800 distants = 1 040) : refusé avant toute mutation
+  const backupOver1000 = Buffer.from(JSON.stringify({
+    app: 'la-vestale',
+    version: 1,
+    exported: '2026-05-15T10:00:00.000Z',
+    data: {
+      seances: [{ id: 'should-not-import', ts: 1778300000000, date: '2026-05-15', piece: 'libre', min: 15, pass: '', bpm: null, feel: 3, note: 'Ne doit pas être importée' }],
+      dp: {
+        week: ['cours', 'cours', 'cours', 'cours', 'cours', 'cours', 'cours'],
+        blocks: { warmup: 'X', piece: 'X', sight: 'X', fun: 'X' },
+        nop: 'solfege',
+        listen: Array.from({ length: 800 }, (_, i) => ({ id: `lo-${i}`, t: `Écoute excédentaire ${i}`, u: 1778300000000 + i })),
+        u: 1778300000500,
+      },
+    },
+  }));
+  await page.locator('#plus-btn').click();
+  const [chooser5] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#plus-bk-imp').click()]);
+  await chooser5.setFiles({ name: 'over-1000.json', mimeType: 'application/json', buffer: backupOver1000 });
+  await expect(page.locator('.toast', { hasText: 'import refusé sans modification' })).toBeVisible();
+  await expect(page.locator('#dlg')).toBeHidden();
+  // Aucune mutation : toujours exactement 240 éléments, 0 séance importée, blocs inchangés
+  // @ts-ignore
+  const unchanged = await page.evaluate(() => ({ listenLen: S.dp.listen.length, seances: S.seances.length, warmup: S.dp.blocks.warmup }));
+  expect(unchanged).toEqual({ listenLen: 240, seances: 0, warmup: 'C1' });
 });

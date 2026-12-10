@@ -341,46 +341,47 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
 .plus-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ivoire);font-weight:700;font-size:.95rem;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 .plus-btn:hover{border-color:var(--ligne);background:var(--bois)}
 .plus-btn svg{width:20px;height:20px;flex-shrink:0}
-body.home-mode .top{padding:12px 16px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+body.home-mode .top{padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
 body.home-mode .brand .sub,body.home-mode #sync,body.home-mode #tabs,body.home-mode #subtabs{display:none!important}
 body.home-mode nav{border-bottom:none;background:transparent;backdrop-filter:none}
-body.home-mode main{padding-top:16px}
+body.home-mode main{padding-top:10px}
+#v-seance{gap:10px}
 .dp-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.dp-head h1{color:var(--laiton);font-size:2rem;line-height:1.1;margin:0}
+.dp-head h1{color:var(--laiton);font-size:1.95rem;line-height:1.1;margin:0}
 .dp-week-btn{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ivoire);font-weight:700;font-size:.92rem;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 .dp-week-btn:hover{border-color:var(--ligne);background:var(--bois)}
 .dp-week-btn svg{width:18px;height:18px;flex-shrink:0}
 .dp-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.dp-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:56px;min-width:0;padding:6px 2px;border-radius:12px;border:1px solid #2b241d;background:#1c1713;color:var(--muted);cursor:pointer;touch-action:manipulation;position:relative}
+.dp-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;min-width:0;padding:5px 2px;border-radius:12px;border:1px solid #2b241d;background:#1c1713;color:var(--muted);cursor:pointer;touch-action:manipulation;position:relative}
 .dp-day span{font-size:.76rem;font-weight:700;line-height:1}
 .dp-day svg{width:16px;height:16px;flex-shrink:0}
 .dp-day.today:not(.on){border-color:var(--laiton-d);color:var(--ivoire)}
 .dp-day.today:not(.on)::after{content:'';position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--laiton)}
 .dp-day.on{background:var(--laiton);border-color:var(--laiton);color:#141110}
 .dp-day.on span{color:#141110}
-.dp-sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
-.dp-sub{font-size:.92rem;color:#c9bfb0;font-weight:400;margin:0}
+.dp-sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px}
+.dp-sub{font-size:.9rem;color:#c9bfb0;font-weight:400;margin:0}
 .dp-back{background:transparent;border:none;color:var(--laiton);font-size:.84rem;font-weight:700;padding:6px 4px;min-height:44px;cursor:pointer;touch-action:manipulation;white-space:nowrap;flex-shrink:0}
-.dp-cards{display:flex;flex-direction:column;gap:12px}
-.dp-card{background:#1b1612;border:1px solid #2c241d;border-radius:14px;padding:15px 16px;display:flex;flex-direction:column;gap:6px}
+.dp-cards{display:flex;flex-direction:column;gap:9px}
+.dp-card{background:#1b1612;border:1px solid #2c241d;border-radius:14px;padding:11px 14px;display:flex;flex-direction:column;gap:2px}
 .dp-card.cur{border-color:var(--laiton);background:#241d16}
 .dp-card.done{opacity:.65}
 .dp-card-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.dp-card-t{display:inline-flex;align-items:center;gap:8px;font-size:1.02rem;font-weight:700;color:var(--ivoire);min-width:0}
+.dp-card-t{display:inline-flex;align-items:center;gap:8px;font-size:1rem;font-weight:700;color:var(--ivoire);min-width:0}
 .dp-card-t svg{width:17px;height:17px;color:var(--laiton);flex-shrink:0}
-.dp-dur{color:var(--laiton);font-weight:700;font-size:.95rem;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.dp-dur{color:var(--laiton);font-weight:700;font-size:.94rem;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
 .dp-edit-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
-.dp-val-btn{flex:1;min-width:0;text-align:left;background:transparent;border:none;padding:6px 0;color:#c8beb0;font-size:.96rem;cursor:pointer;min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere}
+.dp-val-btn{flex:1;min-width:0;text-align:left;background:transparent;border:none;padding:4px 0;color:#c8beb0;font-size:.95rem;cursor:pointer;min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere}
 .dp-pen{flex:0 0 44px;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:none;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer;touch-action:manipulation}
 .dp-pen:hover{color:var(--laiton);background:rgba(255,255,255,.04)}
 .dp-pen svg{width:16px;height:16px}
 .dp-in-row{display:flex;align-items:center;gap:8px}
 .dp-in-row input{flex:1;min-width:0}
-.dp-cue{font-style:italic;color:var(--laiton);font-size:.9rem;margin-top:2px}
-.dp-prof-box{margin-top:6px;padding:10px 12px;border-radius:10px;background:rgba(209,171,90,.07);border-left:3px solid var(--laiton);display:flex;flex-direction:column;gap:4px}
-.dp-prof-box b{font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--laiton)}
-.dp-prof-box p{font-size:.9rem;color:var(--ivoire);white-space:pre-line;overflow-wrap:anywhere}
-.dp-start{width:100%;min-height:56px;border-radius:14px;font-size:1.12rem;display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:2px}
+.dp-cue{font-style:italic;color:var(--laiton);font-size:.88rem;margin-top:0}
+.dp-prof-box{margin-top:4px;padding:8px 10px;border-radius:10px;background:rgba(209,171,90,.07);border-left:3px solid var(--laiton);display:flex;flex-direction:column;gap:2px}
+.dp-prof-box b{font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;color:var(--laiton)}
+.dp-prof-box p{font-size:.88rem;color:var(--ivoire);white-space:pre-line;overflow-wrap:anywhere}
+.dp-start{width:100%;min-height:52px;border-radius:14px;font-size:1.1rem;display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:2px}
 .dp-start svg{width:22px;height:22px;flex-shrink:0}
 .dp-timer{background:linear-gradient(160deg,#261f17,#191410 75%);border:1px solid var(--laiton);border-radius:16px;padding:18px 16px;display:flex;flex-direction:column;gap:12px}
 .dp-timer-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -1202,7 +1203,16 @@ const DP_DAYS_SHORT=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
 const DP_DAYS_FULL=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 const DP_DEFAULT_WEEK=['piano','piano','piano','piano','piano','piano','piano'];
 const DP_DEFAULT_BLOCKS={warmup:'Accords et enchaînements',piece:'Morceau en cours',sight:'Deux nouvelles mesures',fun:'Morceau au choix'};
-const DP_LISTEN_MAX=60;
+const DP_LISTEN_MAX=1000;
+function dpListenExceedsLimit(rawDp){
+  if(!isObj(rawDp)||!Array.isArray(rawDp.listen))return false;
+  const ids=new Set(dpP().listen.map(x=>x.id));
+  for(const x of rawDp.listen){
+    if(isObj(x)&&typeof x.id==='string'&&/^[a-z0-9-]{1,40}$/.test(x.id)&&str(x.t,140).trim())ids.add(x.id);
+    if(ids.size>DP_LISTEN_MAX)return true;
+  }
+  return false;
+}
 const defaultDp=()=>({week:DP_DEFAULT_WEEK.slice(),blocks:Object.assign({},DP_DEFAULT_BLOCKS),nop:'solfege',listen:[],u:0});
 function cleanDp(o){
   const out=defaultDp();
@@ -1250,10 +1260,9 @@ function mergeDp(a,b){
   if(Array.isArray(b.listen)){
     b.listen.forEach(item=>{
       const i=a.listen.findIndex(x=>x.id===item.id);
-      if(i<0)a.listen.push(item);
-      else if((item.u||0)>(a.listen[i].u||0))a.listen[i]=item;
+      if(i<0)a.listen.push({id:item.id,t:item.t,u:item.u||0});
+      else if((item.u||0)>(a.listen[i].u||0))a.listen[i]={id:item.id,t:item.t,u:item.u||0};
     });
-    if(a.listen.length>DP_LISTEN_MAX)a.listen.length=DP_LISTEN_MAX;
   }
 }
 const S={seances:[],rep:{},stats:{lecture:{},oreille:{}},questions:{done:{},items:[]},mine:[],coach:{},solf:{},prof:{cours:[],obj:[]},ak:{},dp:defaultDp(),meta:{}};
@@ -3814,20 +3823,27 @@ function dpCurDow(){
   if(dpSelectedDow===null||dpTodayKey!==todayK){dpTodayKey=todayK;dpSelectedDow=new Date().getDay();}
   return dpSelectedDow;
 }
+function dpWeekStart(ref=new Date()){
+  const d=new Date(ref.getFullYear(),ref.getMonth(),ref.getDate());
+  d.setDate(d.getDate()-((d.getDay()+6)%7));
+  return d;
+}
+function dpDateForDow(dow,ref=new Date()){
+  const mon=dpWeekStart(ref),off=(dow+6)%7;
+  return new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+off);
+}
+function dpSelectedDateKey(){return dkey(dpDateForDow(dpCurDow()));}
 function dpDayType(dow){const w=dpP().week;return DP_TYPES.includes(w[dow])?w[dow]:'piano';}
+function dpDayDone(k){return S.seances.some(s=>s.date===k)||profP().cours.some(c=>c.date===k);}
 function dpWeekProgress(){
-  const now=new Date(),dow=(now.getDay()+6)%7;
-  const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow);
-  const w=dpP().week;
-  let planned=0,done=0;
+  const mon=dpWeekStart();
+  let done=0;
   for(let i=0;i<7;i++){
     const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);
-    if(w[d.getDay()]==='cours')continue;
-    planned++;
-    const k=dkey(d);
-    if(S.seances.some(s=>s.date===k))done++;
+    if(dpDayDone(dkey(d)))done++;
   }
-  return {done,planned,pct:planned?Math.min(100,Math.round(done/planned*100)):0};
+  const planned=7;
+  return {done,planned,pct:Math.min(100,Math.round(done/planned*100))};
 }
 function dpTeacherNotes(){
   const P=profP(),out=[];
@@ -3844,8 +3860,8 @@ function renderDpTimer(bs=blocks(),bEl=null,syncCards=false){
   if(!box)return;
   const active=runActive()&&isDpFmt(sessionFormat());
   box.hidden=!active;
-  const type=dpDayType(dpCurDow());
-  if(startBtn)startBtn.hidden=active||type==='cours';
+  const type=dpDayType(dpCurDow()),isToday=dpSelectedDateKey()===dkey(new Date());
+  if(startBtn)startBtn.hidden=active||type==='cours'||!isToday;
   if(!active)return;
   const b=bs[RUN.idx]||bs[0];
   const lim=b[1]*60;
@@ -3923,9 +3939,9 @@ function renderDp(){
           </article>`}
     </div>`;
   }else{
-    const todayK=dkey(new Date());
-    const todayCours=profP().cours.find(c=>c.date===todayK);
-    const prevCours=profP().cours.find(c=>c.date!==todayK&&c.notes&&c.notes.trim());
+    const todayK=dkey(new Date()),selDate=dpSelectedDateKey(),isFuture=selDate>todayK;
+    const selCours=profP().cours.find(c=>c.date===selDate);
+    const prevCours=profP().cours.find(c=>c.date!==selDate&&c.notes&&c.notes.trim());
     const qNote=(S.questions&&S.questions.note)||'';
     const openQCount=S.questions.items.filter(x=>!x.done).length;
     body.innerHTML=`<div class="dp-cards">
@@ -3939,10 +3955,10 @@ function renderDp(){
       </article>
       <article class="dp-card dp-cours-card" id="dp-cours-after">
         <div class="dp-card-h"><span class="dp-card-t">${DP_SVG.note}<span>Après le cours — Ce que le prof m’a dit</span></span></div>
-        <textarea id="dp-prof-text" maxlength="1000" placeholder="Note ici les corrections, doigtés et consignes pour les prochains jours…" aria-label="Après le cours — Ce que le prof m’a dit">${esc(todayCours?todayCours.notes:'')}</textarea>
+        <textarea id="dp-prof-text" maxlength="1000" ${isFuture?'disabled ':''}placeholder="${isFuture?`Disponible à partir du ${esc(fmtDate(selDate))}.`:'Note ici les corrections, doigtés et consignes pour les prochains jours…'}" aria-label="Après le cours — Ce que le prof m’a dit">${esc(isFuture?'':(selCours?selCours.notes:''))}</textarea>
         <div class="row between">
-          <span class="small muted" id="dp-prof-status" aria-live="polite">${todayCours&&todayCours.notes?'Consignes enregistrées':''}</span>
-          <button type="button" class="btn primary" id="dp-prof-save">Enregistrer les consignes</button>
+          <span class="small muted" id="dp-prof-status" aria-live="polite">${isFuture?`Disponible le ${esc(fmtDate(selDate))}`:(selCours?`Cours enregistré ✓ · ${esc(fmtDate(selDate))}`:esc(fmtDate(selDate)))}</span>
+          ${isFuture?'':'<button type="button" class="btn primary" id="dp-prof-save">Enregistrer mon cours</button>'}
         </div>
         ${prevCours?`<p class="small muted">Dernier cours (${esc(fmtDate(prevCours.date))}) : ${esc(prevCours.notes.slice(0,120))}${prevCours.notes.length>120?'…':''} · <a href="#carnet" style="color:var(--laiton)">Historique</a></p>`:'<p class="small muted">Ces consignes apparaîtront automatiquement dans « Morceau du moment » les jours PIANO suivants. <a href="#carnet" style="color:var(--laiton)">Carnet du prof</a></p>'}
       </article>
@@ -3958,10 +3974,6 @@ function renderDp(){
 function dpCommitBlock(k,val){
   const dp=dpP(),clean=String(val||'').trim().slice(0,120)||DP_DEFAULT_BLOCKS[k];
   dp.blocks[k]=clean;dp.u=Date.now();dpEditKey=null;
-  if(runActive()&&sessionFormat()==='dp-piano'&&Array.isArray(DAYPLAN)){
-    const idx=DP_BLOCKS_META.findIndex(x=>x[0]===k);
-    if(idx>=0&&DAYPLAN[idx]){DAYPLAN[idx][2]=clean;runSave();}
-  }
   saveLocal();updateBackupChip();renderDp();
 }
 function dpSaveQNote(silent){
@@ -3973,16 +3985,21 @@ function dpSaveQNote(silent){
   setTxt($('#dp-q-status'),val?'Enregistré':'');
   if(!silent)toast('Questions enregistrées');
 }
-function dpSaveProfNote(silent){
+function dpSaveProfNote(silent,explicit=false){
   const el=$('#dp-prof-text');if(!el)return;
-  const txt=el.value.trim().slice(0,1000),todayK=dkey(new Date()),P=profP();
-  let cur=P.cours.find(c=>c.date===todayK);
+  const selDate=dpSelectedDateKey(),todayK=dkey(new Date());
+  if(selDate>todayK)return;
+  const txt=el.value.trim().slice(0,1000),P=profP();
+  let cur=P.cours.find(c=>c.date===selDate);
   if(cur){cur.notes=txt;cur.u=Date.now();}
-  else if(txt){P.cours.unshift({id:profId(),date:todayK,next:'',notes:txt,u:Date.now()});P.cours.sort((a,b)=>b.date.localeCompare(a.date)||b.u-a.u);if(P.cours.length>PROF_MAX_C)P.cours.length=PROF_MAX_C;}
+  else if(txt||explicit){P.cours.unshift({id:profId(),date:selDate,next:'',notes:txt,u:Date.now()});P.cours.sort((a,b)=>b.date.localeCompare(a.date)||b.u-a.u);if(P.cours.length>PROF_MAX_C)P.cours.length=PROF_MAX_C;}
   else return;
   saveLocal();updateBackupChip();renderProf();renderSnaps();
-  setTxt($('#dp-prof-status'),txt?'Consignes enregistrées':'');
-  if(!silent)toast('Consignes du cours enregistrées');
+  const wp=dpWeekProgress();
+  setTxt($('#dp-week-count'),`${wp.done}/${wp.planned} séance${wp.planned>1?'s':''}`);
+  const wb=$('#dp-week-bar');if(wb)wb.style.width=wp.pct+'%';
+  setTxt($('#dp-prof-status'),`Cours enregistré ✓ · ${fmtDate(selDate)}`);
+  if(!silent)toast('Cours enregistré');
 }
 function dpAddListen(){
   const inp=$('#dp-listen-in');if(!inp)return;
@@ -3993,6 +4010,7 @@ function dpAddListen(){
   saveLocal();updateBackupChip();renderDp();
 }
 async function dpStart(){
+  if(dpSelectedDateKey()!==dkey(new Date()))return;
   const type=dpDayType(dpCurDow());
   if(type==='cours')return;
   if(runActive()&&!isDpFmt(sessionFormat())){
@@ -4045,14 +4063,15 @@ async function dpFinish(){
   try{
     const fmtNow=sessionFormat(),bs=blocks(),el=runElapsed(),planned=plannedMinutes(bs);
     const minutes=Math.max(1,Math.min(240,RUN.dpFinished?planned:(Math.round(el/60)||1)));
-    const dp=dpP(),isPiano=fmtNow==='dp-piano';
-    const customTitle=isPiano?(dp.blocks.piece||'').trim():'';
+    const isPiano=fmtNow==='dp-piano';
+    const customTitle=isPiano&&bs[1]&&typeof bs[1][2]==='string'?bs[1][2].trim():'';
+    const sightPass=isPiano&&bs[2]&&typeof bs[2][2]==='string'?bs[2][2].trim().slice(0,200):'';
     const matched=customTitle?PIECES.find(p=>p.t.toLowerCase()===customTitle.toLowerCase()):null;
     const piece=matched?matched.id:'libre';
-    const actLabel=dp.nop==='ecoute'?'Écoute active':'Solfège';
+    const actLabel=!isPiano&&bs[0]&&typeof bs[0][0]==='string'?bs[0][0].trim()||'Solfège':'Solfège';
     const d=new Date(),id=d.getTime().toString(36)+'-'+crypto.getRandomValues(new Uint32Array(2)).join('-');
     const entry={id,ts:d.getTime(),date:dkey(d),piece,min:minutes,
-      pass:isPiano?(dp.blocks.sight||'').trim().slice(0,200):actLabel,
+      pass:isPiano?sightPass:actLabel,
       bpm:null,feel:3,
       note:isPiano?`Jour PIANO · ${customTitle||DP_DEFAULT_BLOCKS.piece}`:`Jour SANS PIANO · ${actLabel}`,
       ...(!matched&&customTitle?{pieceTitle:customTitle.slice(0,60)}:{})};
@@ -4197,7 +4216,7 @@ async function exportData(){syncJournal();const d=new Date(),name=BK_NAME,data=b
     else dl();
     S.meta=Object.assign({},S.meta,{lastBackup:+d,backupSignature:signature});delete S.meta.remindAfter;saveLocal();updateBackupChip();hideRemind();toast('Sauvegarde exportée');return true;}
   catch(e){if(e&&e.name==='AbortError')return false;toast('Export impossible');return false;}}
-async function importData(f){let d,j;if(f&&f.size>IMPORT_MAX){toast('Fichier trop gros (plus de 5 Mo) : import refusé.');return;}try{j=JSON.parse(await f.text());if(!j||j.app!=='la-vestale'||!isObj(j.data)||!Array.isArray(j.data.seances))throw 0;d=cleanData(j.data);}catch(e){toast('Fichier non reconnu');return;}
+async function importData(f){let d,j;if(f&&f.size>IMPORT_MAX){toast('Fichier trop gros (plus de 5 Mo) : import refusé.');return;}try{j=JSON.parse(await f.text());if(!j||j.app!=='la-vestale'||!isObj(j.data)||!Array.isArray(j.data.seances))throw 0;if(dpListenExceedsLimit(j.data.dp)){toast(`Liste d’écoute trop volumineuse (plus de ${DP_LISTEN_MAX} éléments après fusion) : import refusé sans modification.`);return;}d=cleanData(j.data);}catch(e){toast('Fichier non reconnu');return;}
   const skipped=j.data.seances.length-d.seances.length;
   if(!(await ask(`Importer ${d.seances.length} séances du ${String(j.exported||'').slice(0,10)} ?${skipped?` ${skipped} séance(s) illisible(s) seront ignorées.`:''} Tout est fusionné avec ce téléphone : pour chaque exercice, on garde le meilleur des deux, rien n’est perdu (copie de sécurité avant).`)))return;
   let before,mergeFailed=false;
@@ -4795,7 +4814,7 @@ function init(){
       if(it&&inp){const v=inp.value.trim().slice(0,140);if(v){it.t=v;it.u=Date.now();dpP().u=Date.now();saveLocal();updateBackupChip();}}dpEditListenId=null;renderDp();return;}
     const ld=e.target.closest('button[data-listen-del]');if(ld){const id=ld.dataset.listenDel,dp=dpP();snapshot('suppression');dp.listen=dp.listen.filter(x=>x.id!==id);dp.u=Date.now();if(dpEditListenId===id)dpEditListenId=null;saveLocal();updateBackupChip();renderDp();return;}
     if(e.target.closest('#dp-q-save')){dpSaveQNote(false);return;}
-    if(e.target.closest('#dp-prof-save')){dpSaveProfNote(false);return;}
+    if(e.target.closest('#dp-prof-save')){dpSaveProfNote(false,true);return;}
     const ax=e.target.closest('a[data-dp-extra]');if(ax)setTimeout(()=>handleExtra(ax.dataset.dpExtra),60);
   });
   $('#dp-body').addEventListener('keydown',e=>{
