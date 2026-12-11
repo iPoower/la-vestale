@@ -174,23 +174,36 @@ test.describe('Carnet du prof', () => {
     expect(await page.evaluate(() => [S.prof.cours.length, S.prof.obj.length])).toEqual([2, 2]);
   });
 
-  test('CP7. assainissement : un fichier abîmé ou hostile n’entre pas tel quel, et rien ne s’exécute', async ({ page }) => {
+  test('CP7. assainissement : un fichier abîmé ou hostile n’entre pas tel quel, rien ne s’exécute, et un dépassement > 300 consignes est refusé sans perte', async ({ page }) => {
     await page.goto('./#programme');
+    // 1. Assainissement XSS / bornes / dates / entrée vide sur un volume valide (≤ 300 consignes : 1 + 298 = 299 valides, 1 vide écartée)
     const bad = { app: 'la-vestale', version: 1, exported: '2026-01-01T00:00:00.000Z', data: { seances: [], prof: {
       cours: [{ id: '<img src=x onerror=alert(1)>', date: '2026-01-01' }, { id: 'pok', date: '2026-01-02', notes: '<b>gras</b>', next: 'demain' }, { id: 'pnodate' }],
       obj: [{ id: 'pg1', piece: 'fontaine', a: 9, b: 2, bpm: 999, asp: ['nuances', 'piratage', 'nuances'], t: '<script>window.PWN=1</script>', st: 7 },
-        { id: 'pvide', piece: '', t: '   ' }, ...Array.from({ length: 400 }, (_, i) => ({ id: 'pm' + i, t: 'x' }))] } } };
+        { id: 'pvide', piece: '', t: '   ' }, ...Array.from({ length: 298 }, (_, i) => ({ id: 'pm' + i, t: 'x' }))] } } };
     await importer(page, bad);
     const r = await page.evaluate(() => ({ cours: S.prof.cours, g: S.prof.obj.find(x => x.id === 'pg1'), n: S.prof.obj.length, vide: S.prof.obj.some(x => x.id === 'pvide'), pwn: window.PWN }));
     expect(r.cours).toEqual([{ id: 'pok', date: '2026-01-02', next: '', notes: '<b>gras</b>', u: 0 }]);
     expect(r.g).toMatchObject({ a: 9, b: 9, bpm: null, asp: ['nuances'], st: 0 });
-    expect(r.n).toBe(299);                                                            // 300 lues au plus, la vide écartée
+    expect(r.n).toBe(299);                                                            // 299 valides conservées sans troncature, la vide écartée
     expect(r.vide).toBe(false);
     await aller(page, 'carnet');
     await expect(page.locator('#pf-hist')).toContainText('<b>gras</b>');               // affiché comme du texte
     await expect(page.locator('#pf-list')).toContainText('<script>window.PWN=1</script>');
     expect(await page.evaluate(() => window.PWN)).toBeUndefined();
     expect(r.pwn).toBeUndefined();
+    // 2. Dépassement > 300 consignes : refus explicite avant mutation, aucune perte des 299 consignes existantes même après rechargement
+    const overflow = { app: 'la-vestale', version: 1, exported: '2026-01-02T00:00:00.000Z', data: { seances: [], prof: {
+      cours: [],
+      obj: Array.from({ length: 400 }, (_, i) => ({ id: 'pover-' + i, t: 'excédent ' + i })) } } };
+    await page.goto('./#journal');
+    await page.locator('#bk-file').setInputFiles({ name: 'overflow.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(overflow)) });
+    await expect(page.locator('.toast', { hasText: 'plus de 300 consignes' }).last()).toBeVisible();
+    await expect(page.locator('#dlg')).toBeHidden();
+    await page.reload();
+    await page.evaluate(() => window.__STATE_READY);
+    const afterReload = await page.evaluate(() => ({ n: S.prof.obj.length, hasPg1: S.prof.obj.some(x => x.id === 'pg1'), hasOver: S.prof.obj.some(x => x.id.startsWith('pover-')) }));
+    expect(afterReload).toEqual({ n: 299, hasPg1: true, hasOver: false });
   });
 
   test('CP8. bilan avant le cours : pratique depuis le cours, consignes, questions ouvertes ; la veille, Aujourd’hui y mène', async ({ page }) => {

@@ -111,27 +111,45 @@ test.describe('P0 justesse et données', () => {
     expect(r.n).toBeLessThanOrEqual(2);
   });
 
-  test('P0-6a. stockage plein : les copies de sécurité sont purgées et l’état est enregistré', async ({ page }) => {
+  test('P0-6a. stockage localStorage plein : l’état est enregistré durablement dans IndexedDB sans jamais sacrifier la dernière copie de sécurité', async ({ page }) => {
     await page.goto('./#programme');
-    const r = await page.evaluate(() => {
-      localStorage.setItem('vestale-copies-v1', JSON.stringify([{ ts: 1, why: 'auto', data: { seances: [] } }]));
+    const r = await page.evaluate(async () => {
+      await window.__STATE_READY;
+      S.seances.push({ id: 'p0-s1', ts: 1700000000000, date: '2026-05-10', piece: 'libre', min: 10, pass: '', bpm: null, feel: 3, note: 'init' });
+      await saveLocal();
+      await snapshot('suppression');
       const P = Storage.prototype, orig = P.setItem;
-      P.setItem = function (k, v) { if (k === LS && this.getItem('vestale-copies-v1') !== null) throw new DOMException('plein', 'QuotaExceededError'); return orig.call(this, k, v); };
+      P.setItem = function (k, v) { if (k === LS || k === JOURNAL_LS) throw new DOMException('plein', 'QuotaExceededError'); return orig.call(this, k, v); };
       S.meta.p0 = 'ok'; let ret;
-      try { ret = saveLocal(); } finally { P.setItem = orig; }
-      return { ret, saved: JSON.parse(localStorage.getItem(LS) || '{}').meta?.p0, copies: localStorage.getItem('vestale-copies-v1') };
+      try { ret = await saveLocal(); } finally { P.setItem = orig; }
+      return { ret, savedMem: S.meta.p0, snaps: loadSnaps().length, copies: localStorage.getItem('vestale-copies-v1') };
     });
-    expect(r.saved).toBe('ok');
-    expect(r.copies).toBeNull();
+    expect(r.ret).toBe(true);
+    expect(r.savedMem).toBe('ok');
+    expect(r.snaps).toBeGreaterThanOrEqual(1);
+    expect(r.copies).not.toBeNull();
+    await page.reload();
+    await page.evaluate(() => window.__STATE_READY);
+    expect(await page.evaluate(() => S.meta.p0)).toBe('ok');
+    expect(await page.evaluate(() => loadSnaps().length)).toBeGreaterThanOrEqual(1);
   });
 
-  test('P0-6b. stockage plein sans issue : l’app prévient au lieu de se taire', async ({ page }) => {
+  test('P0-6b. stockage transactionnel plein sans issue : l’app refuse proprement, prévient et conserve la dernière copie de sécurité', async ({ page }) => {
     await page.goto('./#programme');
-    const r = await page.evaluate(() => { const P = Storage.prototype, orig = P.setItem;
-      P.setItem = function (k, v) { if (k === LS) throw new DOMException('plein', 'QuotaExceededError'); return orig.call(this, k, v); };
-      let ret; try { ret = saveLocal(); } finally { P.setItem = orig; }
-      return { ret, toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ') }; });
+    const r = await page.evaluate(async () => {
+      await window.__STATE_READY;
+      S.seances.push({ id: 'p0-s2', ts: 1700000000000, date: '2026-05-10', piece: 'libre', min: 10, pass: '', bpm: null, feel: 3, note: 'base' });
+      await saveLocal();
+      await snapshot('suppression');
+      const P = IDBObjectStore.prototype, orig = P.put;
+      P.put = function (...args) { if (this.name === 'state') throw new DOMException('plein', 'QuotaExceededError'); return orig.apply(this, args); };
+      S.meta.p0fail = 'ko';
+      let ret; try { ret = await saveLocal(); } finally { P.put = orig; }
+      return { ret, rolledBack: S.meta.p0fail === undefined, snaps: loadSnaps().length, toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ') };
+    });
     expect(r.ret).toBe(false);
+    expect(r.rolledBack).toBe(true);
+    expect(r.snaps).toBeGreaterThanOrEqual(1);
     expect(r.toast).toMatch(/stockage|plein/i);
   });
 

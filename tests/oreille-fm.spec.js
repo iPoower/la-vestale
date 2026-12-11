@@ -252,7 +252,7 @@ test('OF5. points faibles : +2 par erreur, −1 par réussite, plafond 12 ; un i
   expect(await ow()).toEqual({ ['i' + s]: 2 });
   // Plafond : 10 erreurs de plus restent à 12 ; une réussite retire 1
   // @ts-ignore
-  await page.evaluate(k => { for (let i = 0; i < 10; i++) oxWAdd([k], false); oxWAdd([k], true); saveStats(); }, 'i' + s);
+  await page.evaluate(k => { for (let i = 0; i < 10; i++) oxWAdd([k], false); oxWAdd([k], true); return saveStats(); }, 'i' + s);
   expect(await ow()).toEqual({ ['i' + s]: 11 });
   // Tirage : quinte au plafond (12), niveau 1. Les 4 noms ont chacun 2 places (2de m/M, 3ce m/M, 5te ×2, 8ve ×2) :
   // part attendue de la quinte = 2 × 4 / (2 × 4 + 6) ≈ 57 % ; sans point faible, 25 % ; les autres sortent toutes.

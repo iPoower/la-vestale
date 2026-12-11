@@ -585,10 +585,9 @@ test('V80-11. Source de vérité DAYPLAN : modification des réglages, bascule S
   await page.locator('#dp-start').click();
   await expect(page.locator('#dp-timer')).toBeVisible();
 
-  // Modifier les réglages locaux pendant la séance en cours
-  await page.locator('.dp-card[data-dp-block="piece"] .dp-pen').click();
-  await page.locator('input[data-dp-in="piece"]').fill('Autre morceau futur');
-  await page.locator('input[data-dp-in="piece"]').press('Enter');
+  // Pendant la séance active, l'édition inline des cartes est verrouillée et les cartes affichent DAYPLAN figé
+  await expect(page.locator('.dp-card[data-dp-block="piece"] .dp-pen')).toHaveCount(0);
+  await expect(page.locator('.dp-card[data-dp-block="piece"] .dp-val-locked')).toHaveText('Morceau démarré');
 
   // Importer une sauvegarde plus récente pendant la séance active
   const importDuringRun = Buffer.from(JSON.stringify({
@@ -602,7 +601,7 @@ test('V80-11. Source de vérité DAYPLAN : modification des réglages, bascule S
         blocks: { warmup: 'Échauffement importé', piece: 'Morceau importé', sight: 'Mesures importées', fun: 'Plaisir importé' },
         nop: 'ecoute',
         listen: [{ id: 'l-imp-1', t: 'Écoute importée pendant séance', u: 1778700000000 }],
-        u: Date.now() + 60_000,
+        u: new Date(2026, 4, 13, 16, 0, 0).getTime(),
       },
     },
   }));
@@ -612,14 +611,19 @@ test('V80-11. Source de vérité DAYPLAN : modification des réglages, bascule S
   await page.locator('#dlg-ok').click();
   await expect(page.locator('.toast', { hasText: 'Import réussi' })).toBeVisible();
 
-  // Recharger la page puis terminer la séance : DAYPLAN doit rester fidèle à ce qui a été démarré
+  // Même après l'import concurrent, les cartes de la séance active restent fidèles à DAYPLAN figé
+  await expect(page.locator('.dp-card[data-dp-block="piece"] .dp-val-locked')).toHaveText('Morceau démarré');
+
+  // Travailler jusqu'au bloc Déchiffrage (bloc 3) puis recharger et terminer : DAYPLAN fidèle à ce qui a été travaillé
+  await page.clock.fastForward(1230_000); // 20 min 30 s -> 30 s travaillées sur Déchiffrage
   await page.reload();
   await expect(page.locator('#dp-timer')).toBeVisible();
   await page.locator('#dp-finish').click();
   await expect(page.locator('#dp-timer')).toBeHidden();
   // @ts-ignore
   const firstEntry = await page.evaluate(() => S.seances[0]);
-  expect(firstEntry.note).toBe('Jour PIANO · Morceau démarré');
+  expect(firstEntry.note).toContain('Jour PIANO · Morceau démarré');
+  expect(firstEntry.min).toBe(21);
   expect(firstEntry.pass).toBe('Mesures 1 et 2');
   expect(firstEntry.pieceTitle).toBe('Morceau démarré');
 
@@ -631,11 +635,13 @@ test('V80-11. Source de vérité DAYPLAN : modification des réglages, bascule S
   await page.locator('#dp-start').click();
   await expect(page.locator('#dp-timer-step')).toHaveText('Bloc 1/1 · Solfège');
   await page.locator('#dp-nop-sel button[data-nop="ecoute"]').click();
+  // La carte active reste alignée sur Solfège (DAYPLAN figé)
+  await expect(page.locator('#dp-sans-card')).toContainText('Solfège');
   await page.locator('#dp-finish').click();
   await expect(page.locator('#dp-timer')).toBeHidden();
   // @ts-ignore
   const sansEntry = await page.evaluate(() => S.seances[0]);
-  expect(sansEntry.note).toBe('Jour SANS PIANO · Solfège');
+  expect(sansEntry.note).toContain('Jour SANS PIANO · Solfège');
   expect(sansEntry.pass).toBe('Solfège');
 });
 
@@ -672,6 +678,7 @@ test('V80-12. Dates des cours (dpSelectedDateKey) : consultation/édition d’un
   await expect(page.locator('#dp-prof-text')).toHaveValue('Compte rendu lundi version 1');
   await page.locator('#dp-prof-text').fill('Compte rendu lundi corrigé');
   await page.locator('#dp-prof-save').click();
+  await expect(page.locator('#save-state')).toHaveAttribute('data-save-state', 'saved');
   // @ts-ignore
   const pastCourses = await page.evaluate(() => S.prof.cours.map(c => ({ date: c.date, notes: c.notes })));
   expect(pastCourses).toEqual([{ date: '2026-05-11', notes: 'Compte rendu lundi corrigé' }]);

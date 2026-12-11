@@ -19,6 +19,8 @@ test('P1. saisie : quatre noires remplissent la mesure, l’éditeur passe à la
   for (const n of ['Mi4', 'Sol4', 'Si4', 'Sol4']) await touche(page, n);
   await expect(page.locator('#my-pos')).toHaveText('Mesure 2/2');
   await expect(page.locator('#my-fill')).toContainText('accord de la mesure : Em');   // mesure 2 de la feuille : encore Em
+  // @ts-ignore
+  await page.evaluate(() => STATE_QUEUE);
   const mine = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null').mine, LS);
   expect(mine[0].bars[0].map(e => [e[0], e[1]])).toEqual([[64, 1], [67, 1], [71, 1], [67, 1]]);
   expect(mine[0].acc).toBe('sourire');
