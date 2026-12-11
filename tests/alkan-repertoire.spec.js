@@ -142,10 +142,42 @@ test('AR3. mon statut : gardé sur l’appareil, filtrable, exporté, fusionné 
   expect(ak.op39.s).toBe('objectif');
   expect(ak.op27b.s).toBe('');
   for (const k of ['op31', 'inconnue', 'op1']) expect(ak[k]).toBeUndefined();
-  // Rechargement depuis le stockage : même nettoyage
+  // Rechargement depuis le stockage : nettoyage sur l'état IndexedDB courant ET lors de la migration localStorage
   // @ts-ignore
-  await page.evaluate(() => { const j = JSON.parse(localStorage.getItem(LS) || '{}'); j.ak = { op1: { s: 'travail', u: 1 }, op2: { s: 1 }, x: null }; localStorage.setItem(LS, JSON.stringify(j)); });
+  await page.evaluate(async () => {
+    await window.__STATE_READY;
+    await STATE_QUEUE;
+    const db = await openStateDB();
+    await new Promise((res, rej) => {
+      const tx = db.transaction(['state'], 'readwrite');
+      const st = tx.objectStore('state');
+      st.get('current').onsuccess = e => {
+        const cur = e.target.result || emptyDefaultState();
+        cur.ak = { op1: { s: 'travail', u: 1 }, op2: { s: 1 }, x: null };
+        st.put(cur, 'current');
+      };
+      tx.oncomplete = () => res();
+      tx.onerror = tx.onabort = () => rej(tx.error);
+    });
+  });
   await page.reload();
+  // @ts-ignore
+  await page.evaluate(() => window.__STATE_READY);
+  // @ts-ignore
+  expect(await page.evaluate(() => Object.keys(S.ak).sort())).toEqual(['op1']);
+  // @ts-ignore
+  await page.evaluate(async () => {
+    await window.__STATE_READY;
+    await STATE_QUEUE;
+    if (typeof STATE_DB !== 'undefined' && STATE_DB) { try { STATE_DB.close(); STATE_DB = null; } catch (e) {} }
+    await new Promise(res => { const r = indexedDB.deleteDatabase('la-vestale-state'); r.onsuccess = r.onerror = () => res(); });
+    const j = JSON.parse(localStorage.getItem(LS) || '{}');
+    j.ak = { op1: { s: 'travail', u: 1 }, op2: { s: 1 }, x: null };
+    localStorage.setItem(LS, JSON.stringify(j));
+  });
+  await page.reload();
+  // @ts-ignore
+  await page.evaluate(() => window.__STATE_READY);
   // @ts-ignore
   expect(await page.evaluate(() => Object.keys(S.ak).sort())).toEqual(['op1']);
 });

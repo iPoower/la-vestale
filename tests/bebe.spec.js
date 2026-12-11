@@ -7,7 +7,7 @@ const { test, expect } = require('@playwright/test');
 const rhNotes = (page, bar) => page.evaluate(b => workBars('bebe')[b - 1].rh.map(e => e[0] ? e[0][0] : null), bar);
 
 test('B1. notes de la main droite : thème, réponse en Do, fin sur l’accord de Sol', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   expect(await rhNotes(page, 1)).toEqual([null, 71, 74, 71]);               // silence, Si Ré Si
   expect(await rhNotes(page, 2)).toEqual([69, 71, 69, 67, 69]);             // La Si La Sol La
   expect(await rhNotes(page, 12)).toEqual([74, 73, null]);                  // Ré, Do♯
@@ -18,7 +18,7 @@ test('B1. notes de la main droite : thème, réponse en Do, fin sur l’accord d
 });
 
 test('B2. Séance : Sol grave tenu (liaison), Mi♭ écrit en bémol, Do♯ en dièse', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#wk-piece').selectOption('bebe');
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 1/18');
   await expect(page.locator('#wk-src')).toContainText('Domaine public');
@@ -32,7 +32,7 @@ test('B2. Séance : Sol grave tenu (liaison), Mi♭ écrit en bémol, Do♯ en d
 });
 
 test('B3. une mesure liée travaillée seule fait quand même entendre la basse', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#wk-piece').selectOption('bebe');
   await page.locator('#wk-next').click();                                   // mesure 2 : Sol3 lié depuis la mesure 1
   await page.locator('#wk-bpm').fill('100');

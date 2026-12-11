@@ -153,7 +153,7 @@ test('Z4. jusqu’au bout : morceau terminé ; données nettoyées, exportées e
   await expect(page.locator('.toast', { hasText: 'Import réussi' })).toBeVisible();
   // @ts-ignore
   await expect.poll(() => page.evaluate(() => [S.coach.hymne.h.lh[9], S.coach.hymne.h.rh[0], Object.keys(S.coach.hymne.e).length, S.coach.hymne.f.final])).toEqual([1, 1, 4, 1]);
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#wk-play').click();
   // @ts-ignore
   expect(await page.evaluate(() => WK.range)).toBeNull();                           // « Écouter » de Séance joue la mesure, pas un passage

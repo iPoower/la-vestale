@@ -15,11 +15,13 @@ async function seed(page, data, snapList) {
   await page.goto('./');
   await page.evaluate(([k, v, sk, sv]) => { localStorage.removeItem('vestale-journal-v1'); localStorage.setItem(k, JSON.stringify(v)); if (sv) localStorage.setItem(sk, JSON.stringify(sv)); else localStorage.removeItem(sk); }, [LS, data, SNAP, snapList]);
   await page.reload();
+  // @ts-ignore
+  await page.evaluate(() => window.__STATE_READY);
   await expect(page.locator('#v-seance')).toBeVisible();
 }
 
 async function noteSeance(page, note) {
-  await aller(page, 'seance');
+  await aller(page, 'programme');
   await page.locator('#quicklog').click();
   await page.locator('#f-note').fill(note);
   await page.locator('#f-save').click();
@@ -39,16 +41,20 @@ async function restore(page, index, confirm = true) {
 test('S1. une copie par jour au lancement, aucune copie vide ni en double', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-10T09:00:00') });
   await page.goto('./');
+  await page.evaluate(() => window.__STATE_READY);
   expect(await snaps(page)).toEqual([]);                                 // premier lancement, rien à copier
   await seed(page, { seances: [seance('a'), seance('b')] });
+  await page.evaluate(() => window.__STATE_READY);
   let list = await snaps(page);
   expect(list.map(s => [s.why, s.n])).toEqual([['auto', 2]]);
   expect(list[0].data.seances.map(s => s.id)).toEqual(['a', 'b']);
   await page.reload();
+  await page.evaluate(() => window.__STATE_READY);
   expect(await snaps(page)).toHaveLength(1);                             // même jour : pas de doublon
   await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [LS, { seances: [seance('c'), seance('a'), seance('b')] }]);
   await page.clock.setSystemTime(new Date('2026-11-11T09:00:00'));
   await page.reload();
+  await page.evaluate(() => window.__STATE_READY);
   list = await snaps(page);
   expect(list.map(s => [s.why, s.n])).toEqual([['auto', 3], ['auto', 2]]);
 });

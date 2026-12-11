@@ -44,7 +44,7 @@ test('CC3. un jeudi (morceau du plan absent de l’app), le Cancan travaillé de
   await page.evaluate(() => { S.coach.cancan = Object.assign({ b: {}, c: {} }, S.coach.cancan, { t: Date.now() }); saveLocal(); DAYPLAN = null; });
   // @ts-ignore
   expect(await page.evaluate(() => coachFocus())).toBe('cancan');
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#fmt button[data-f="jour"]').click();
   await expect(page.locator('#blocks')).toContainText('Cancan');
 });

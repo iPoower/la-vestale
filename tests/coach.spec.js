@@ -48,8 +48,8 @@ test('C1. une seule carte de travail : elle passe dans le Coach puis revient dan
   await expect(page.locator('#co-slot #wk-card')).toHaveCount(1);
   await expect(page.locator('#wk-card')).toBeVisible();
   await expect(page.locator('#co-tips')).toContainText('Écoute-moi');
-  await page.goto('./#seance');
-  await expect(page.locator('#v-seance #wk-card')).toHaveCount(1);
+  await page.goto('./#programme');
+  await expect(page.locator('#v-programme #wk-card')).toHaveCount(1);
   await expect(page.locator('#wk-card')).toBeVisible();
   // @ts-ignore
   expect(await page.evaluate(() => document.querySelector('#wk-home').nextElementSibling.id)).toBe('wk-card');
@@ -95,7 +95,7 @@ test('C4. sans « rejouer » ou dans Séance, la mesure fautive n’est pas rép
   await page.locator('#co-redo').uncheck();
   for (const m of [76, 76, 78, 77, 79]) await play(page, m);
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 2/16');
-  await page.goto('./#seance');                                                 // l'écoute continue dans Séance
+  await page.goto('./#programme');                                                 // l'écoute continue dans Séance
   await expect(page.locator('#ec-go')).toHaveText('Arrêter l’écoute');
   await page.locator('#co-redo').evaluate(e => { /** @type {HTMLInputElement} */ (e).checked = true; });
   // touche relâchée (l'étouffoir coupe le Sol), puis Sol Fa Mi + une faute

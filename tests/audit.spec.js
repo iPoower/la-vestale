@@ -5,7 +5,7 @@ const { test, expect } = require('@playwright/test');
 test('U1. portée en mode « les deux » : aucun nom de note ne chevauche le précédent, sur aucune mesure', async ({ page }) => {
   await page.goto('./#clavier');
   await page.locator('#noms button[data-n="both"]').click();
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   const bad = await page.evaluate(() => { const out = []; for (const id of ['alkan8', 'bach846', 'clairlune', 'schumann1', 'alkan311', 'liszt3', 'bach120']) { wkSelect(id);
     workBars(id).forEach((b, i) => { wkGo(i); const rows = {}; document.querySelectorAll('#wk-staff .nm').forEach(t => { const bb = /** @type {SVGTextElement} */ (t).getBBox(); (rows[t.getAttribute('y')] = rows[t.getAttribute('y')] || []).push([bb.x, bb.x + bb.width]); });

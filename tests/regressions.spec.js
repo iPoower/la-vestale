@@ -177,7 +177,7 @@ test('R6. « Copier pour Claude » : un seul message, jamais « Copié » après
 });
 
 test('R7. formulaire : un tempo hors de 20 à 240 n’est pas enregistré', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   for (const [typed, expected] of [['-5', null], ['999', null], ['72', 72]]) {
     await page.locator('#quicklog').click();
     await page.locator('#f-piece').selectOption('cancan');
@@ -201,7 +201,7 @@ test('R8. Morceaux → Mélodie : la carte Mélodies est à l’écran avec la b
 
 test('R8 bis. plan du lundi « Mélodie pas à pas » lance le pas à pas', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-09T10:00:00') }); // un lundi
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#today-actions a', { hasText: 'Mélodie pas à pas' }).click();
   await attendreStable(page);
   await page.clock.runFor(1000);

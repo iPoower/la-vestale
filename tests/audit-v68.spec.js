@@ -3,7 +3,7 @@ const { readFile } = require('node:fs/promises');
 const { test, expect } = require('@playwright/test');
 
 async function prepareNote(page, note) {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#quicklog').click();
   await page.locator('#f-note').fill(note);
 }
@@ -44,7 +44,7 @@ test('AV1. le journal conserve deux saisies simultanées, même à la même mill
 
 test('AV2. un changement de durée demande confirmation et Annuler préserve la séance en pause', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-01-10T10:00:00Z') });
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   const standard = page.locator('#fmt [data-f="std"]');
   const short = page.locator('#fmt [data-f="court"]');
   await standard.click();
@@ -89,7 +89,7 @@ test('AV3. le témoin signale une partition ajoutée depuis le dernier export', 
 test('AV4. le bilan et le journal gardent le titre de la partition personnelle travaillée', async ({ page }) => {
   const title = 'Étude de test';
   await addPartition(page, title);
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#fmt [data-f="jour"]').click();
   await page.locator('#today-piece').selectOption({ label: title });
   await page.locator('#t-start').click();

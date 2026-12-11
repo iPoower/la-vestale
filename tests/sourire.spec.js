@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 
 test('S1. 69 mesures numérotées comme la feuille : intro Em, puis Em C G D dix-sept fois, fin sur D ; croches dès la mesure 58', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   const bars = await page.evaluate(() => workBars('sourire').map(b => ({ ch: b.rh[0][3], n: b.rh.length, d: b.rh[0][1] })));
   const ch = bars.map(b => b.ch);
@@ -17,7 +17,7 @@ test('S1. 69 mesures numérotées comme la feuille : intro Em, puis Em C G D dix
 });
 
 test('S2. Séance : accord nommé, quatre noires regroupées, basse au 1er temps', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#wk-piece').selectOption('sourire');
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 1/69');
   await expect(page.locator('#wk-info')).toContainText('accord Em : Si3 + Mi4 + Sol4 · doigts 1-3-5 (noire) ×4');
@@ -36,7 +36,7 @@ test('S3. aucune parole du morceau dans l’app', async ({ page }) => {
 });
 
 test('S4. mesures 1 à 5 comme la partie piano de la feuille : positions des accords, basses, silence en mesure 2', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   const b = await page.evaluate(() => workBars('sourire').slice(0, 6).map(x => ({ rh: x.rh.map(e => e[0]), lh: x.lh.map(e => [e[0], e[1]]) })));
   const EM = [59, 64, 67], C = [60, 64, 67], G = [59, 62, 67], D = [57, 62, 66];   // Si3-Mi4-Sol4, Do4-Mi4-Sol4, Si3-Ré4-Sol4, La3-Ré4-Fa♯4

@@ -70,7 +70,7 @@ test('AB2. 4 accords : tableau 4 tonalités, notes pivots, Stop et Flash accords
 
 test('AB3. séance du jour : la rotation 3 jours intègre « Accords & FR⇄EN » (30 min) et suit le Flash accords', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-18T10:00:00')); // dayN() % 3 === 0 → Accords & FR⇄EN
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   const blocs = await page.locator('#blocks li').evaluateAll(ls => ls.map(l => [l.querySelector('b').textContent, +l.querySelector('.m').textContent.replace('′', '')]));
   expect(blocs.map(x => x[0])).toContain('Accords & FR⇄EN');
   expect(blocs.reduce((s, x) => s + x[1], 0)).toBe(30);

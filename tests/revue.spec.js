@@ -19,7 +19,7 @@ const calls = (page, name) => page.evaluate(n => window['__' + n], name);
 
 test('V1. « Deux mains » sur téléphone : tout le morceau visible, toutes les touches allumées à l’écran', async ({ page }) => {
   for (const id of ['hymne', 'fontaine', 'tabac']) {
-    await page.goto('./#seance');
+    await page.goto('./#programme');
     await page.locator('#wk-piece').selectOption(id);
     const r = await page.evaluate(() => {
       const w = document.querySelector('#kb-wk'), box = w.getBoundingClientRect();
@@ -33,7 +33,7 @@ test('V1. « Deux mains » sur téléphone : tout le morceau visible, toutes les
 });
 
 test('V2. boucle au tempo exact : une reprise toutes les 2,40 s à noire = 100', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await spy(page, 'playNote');
   await page.locator('#wk-hands button[data-h="rh"]').click();
   await page.locator('#wk-bpm').fill('100');
@@ -49,7 +49,7 @@ test('V2. boucle au tempo exact : une reprise toutes les 2,40 s à noire = 100',
 });
 
 test('V2 bis. décompte d’une mesure, clic sur chaque temps, et « 2 mesures » enchaînées', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await spy(page, 'playNote'); await spy(page, 'click');
   await page.locator('#wk-bpm').fill('100');
   await page.locator('#wk-click').check();
@@ -130,7 +130,7 @@ test('V7. écran allumé pendant le métronome ; le métronome continue dans les
 test('V8. confort : chiffres alignés, liens « Ouvrir » au doigt, octave française signalée', async ({ page }) => {
   await page.goto('./#tempo');
   expect(await page.locator('#mt-bpm').evaluate(e => getComputedStyle(e).fontVariantNumeric)).toContain('lining-nums');
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // la mise en page (polices, carte de visite) peut finir juste après le chargement : on mesure quand elle est stable
   await expect.poll(() => page.locator('#blocks a').first().evaluate(e => e.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   await page.goto('./#clavier');

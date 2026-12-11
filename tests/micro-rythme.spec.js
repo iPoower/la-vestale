@@ -91,7 +91,7 @@ test('R2. note en retard : faute de rythme nommée, mesure rejouée au Coach, re
 });
 
 test('R3. un peu en avance : pas de faute ; trop en avance : faute ; après une fausse note, le rythme n’est plus jugé', async ({ page }) => {
-  await start(page, 'seance');
+  await start(page, 'programme');
   const notes = [[76, 5, 0.4], [76, 5.43, 0.3], [77, 6.2 - 0.45, 0.4], [78, 6.8, 0.25], [79, 7.15, 0.5]];   // Mi, Mi un peu tôt, Fa trop tôt, Fa♯ faux, Sol
   await perform(page, notes, 4.7, 5.68);
   await expect(page.locator('#ec-fb')).toHaveText('Juste : Mi5 · un peu en avance');

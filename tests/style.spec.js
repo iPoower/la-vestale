@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 
 test('S1. sept morceaux libres, rangés et attribués ; Clair de lune en 9/8 (trois grands temps)', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   const r = await page.evaluate(() => ['candeur', 'arabesqueb', 'schumann1', 'bach846', 'alkan311', 'liszt3', 'clairlune'].map(id => [id, workBars(id).length, WORK[id].bpb, /Mutopia/.test(WORK[id].src)]));
   expect(r).toEqual([['candeur', 23, 4, true], ['arabesqueb', 33, 2, true], ['schumann1', 22, 2, true], ['bach846', 35, 4, true], ['alkan311', 10, 4, true], ['liszt3', 61, 4, true], ['clairlune', 72, 4.5, true]]);
@@ -16,7 +16,7 @@ test('S1. sept morceaux libres, rangés et attribués ; Clair de lune en 9/8 (tr
 });
 
 test('S2. Prélude de Bach, mesure 1 : Do–Mi à gauche, Sol–Do–Mi brisés à droite', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   const b = await page.evaluate(() => { const m = workBars('bach846')[0]; return { rh: [...new Set(m.rh.flatMap(e => e[0] || []))].sort(), lh: [...new Set(m.lh.flatMap(e => e[0] || []))].sort() }; });
   expect(b.lh).toEqual([60, 64]);                                        // Do4, Mi4 tenus
@@ -24,7 +24,7 @@ test('S2. Prélude de Bach, mesure 1 : Do–Mi à gauche, Sol–Do–Mi brisés 
 });
 
 test('S3. temps composés : clic sur 3 grands temps (Clair de lune), 2 (Alkan 6/8)', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   for (const [id, want] of [['clairlune', 3], ['alkan8', 2], ['bach846', 4]]) {
     await page.locator('#wk-piece').selectOption(id);
     await page.locator('#wk-click').check();
@@ -77,7 +77,7 @@ test('S6. partitions complètes : un lien PDF gratuit pour chaque morceau libre,
   const links = await page.$$eval('#pieces a[data-pdf]', a => a.map(x => [x.dataset.pdf, x.getAttribute('href'), x.getAttribute('target'), x.getAttribute('rel')]));
   expect(links.map(l => l[0]).sort()).toEqual(['alkan311', 'alkan8', 'arabesqueb', 'bach120', 'bach846', 'candeur', 'clairlune', 'liszt3', 'schumann1']);
   expect(links.every(([, h, tg, rel]) => /^https:\/\/www\.mutopiaproject\.org\/ftp\/.+-a4\.pdf$/.test(h) && tg === '_blank' && rel === 'noopener')).toBe(true);
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#wk-piece').selectOption('liszt3');
   await expect(page.locator('#wk-pdf a')).toHaveText('Partition complète (PDF)');
   await page.locator('#wk-piece').selectOption('hymne');

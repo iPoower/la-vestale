@@ -31,7 +31,7 @@ const PIANO = () => {
 test.beforeEach(async ({ page }) => { await page.addInitScript(PIANO); });
 
 test('E1. le détecteur reconnaît chaque note du La1 au Mi7, juste, faible, dans le bruit, à 44,1 et 48 kHz', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   const bad = await page.evaluate(() => { const out = [];
     for (const sr of [48000, 44100]) for (const [label, o] of [['juste', {}], ['faible', { level: 0.04 }], ['bruit', { noise: 0.02 }], ['tenue', { t0: 0.5 }]])
@@ -44,7 +44,7 @@ test('E1. le détecteur reconnaît chaque note du La1 au Mi7, juste, faible, dan
 });
 
 test('E2. piano ancien, 45 cents trop bas : le réglage sur le La recale toutes les notes', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.evaluate(() => { /* @ts-ignore */ window.__fakeMic(); });
   await page.locator('#ec-cal summary').click();
   await page.locator('#ec-cal-go').click();
@@ -67,7 +67,7 @@ test('E2. piano ancien, 45 cents trop bas : le réglage sur le La recale toutes 
 });
 
 test('E3. Séance : notes justes, note répétée, fausse note, mauvaise octave, passage à la mesure suivante', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.evaluate(() => { /* @ts-ignore */ window.__fakeMic(); });
   await page.locator('#ec-go').click();
   await expect(page.locator('#ec-go')).toHaveText('Arrêter l’écoute');
@@ -102,7 +102,7 @@ test('E3. Séance : notes justes, note répétée, fausse note, mauvaise octave,
 });
 
 test('E4. main gauche : un accord est entendu sans être vérifié ; fin du morceau annoncée', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.evaluate(() => { /* @ts-ignore */ window.__fakeMic(); });
   await page.locator('#wk-piece').selectOption('ex2');                          // quatre mesures, une ronde par mesure
   await page.locator('#wk-hands button[data-h="lh"]').click();
@@ -130,7 +130,7 @@ test('E4. main gauche : un accord est entendu sans être vérifié ; fin du morc
 });
 
 test('E9. accord faux : la note manquante est nommée, l’accord n’avance pas tant qu’il n’est pas juste', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.evaluate(() => { /* @ts-ignore */ window.__fakeMic(); });
   await page.locator('#wk-hands button[data-h="lh"]').click();
   await page.locator('#ec-go').click();
@@ -154,7 +154,7 @@ test('E9. accord faux : la note manquante est nommée, l’accord n’avance pas
 
 test('E5. micro refusé ou absent : message clair, rien ne casse', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   await page.evaluate(() => window.__setMic(async () => { const e = new Error('non'); e.name = 'NotAllowedError'; throw e; }));
   await page.locator('#ec-go').click();
@@ -170,7 +170,7 @@ test('E5. micro refusé ou absent : message clair, rien ne casse', async ({ page
 });
 
 test('E6. le micro est coupé : écoute d’un passage, changement d’onglet, app en arrière-plan', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.evaluate(() => { /* @ts-ignore */ window.__fakeMic(); });
   // @ts-ignore
   const live = () => page.evaluate(() => window.__dest.stream.getTracks().map(t => t.readyState).join());
@@ -188,7 +188,7 @@ test('E6. le micro est coupé : écoute d’un passage, changement d’onglet, a
   await expect(page.locator('#v-clavier')).toBeVisible();                       // le changement d'onglet est traité
   // @ts-ignore
   expect(await page.evaluate(() => EC.on)).toBe(false);
-  await aller(page, 'seance');
+  await aller(page, 'programme');
   await page.locator('#ec-go').click();
   await expect(page.locator('#ec-skip')).toBeVisible();
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
@@ -198,7 +198,7 @@ test('E6. le micro est coupé : écoute d’un passage, changement d’onglet, a
 });
 
 test('E7. chaîne complète avec un vrai flux audio : une note jouée dans le « micro » est reconnue', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.evaluate(() => { /* @ts-ignore */ window.__fakeMic(); });
   await page.locator('#ec-go').click();
   await expect(page.locator('#ec-msg')).toHaveText('Joue : Mi5 · doigt 3');
@@ -210,7 +210,7 @@ test('E7. chaîne complète avec un vrai flux audio : une note jouée dans le «
 });
 
 test('E8. départ annulé : quitter Séance pendant la demande du micro ne laisse pas le micro ouvert', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // micro qui met 400 ms à répondre, comme la fenêtre d'autorisation
   // @ts-ignore
   await page.evaluate(() => window.__setMic(() => new Promise(res => setTimeout(() => { const d = ac().createMediaStreamDestination(); window.__dest = d; res(d.stream); }, 400))));

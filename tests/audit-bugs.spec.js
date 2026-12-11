@@ -93,7 +93,7 @@ test('AU3. Flash accords : anti double-clic rapide et changement de langue aprè
 
 test('AU4. séance guidée : le bilan de fin mentionne les accords travaillés en Flash accords', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-18T10:00:00')); // dayN() % 3 === 0 → Accords & FR⇄EN
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await page.locator('#go-seance').click();
   await attendreStable(page);
   for (let i = 0; i < 6; i++) {

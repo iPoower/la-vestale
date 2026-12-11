@@ -57,7 +57,7 @@ const mesure1 = async (page, faute) => {
 
 test('J1. premier jour : 30 minutes, déchiffrer et jouer le début, chaque bloc ouvre la bonne mesure', async ({ page }) => {
   await page.clock.setFixedTime(DAY(16));
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   await expect(page.locator('#fmt button.on')).toHaveText('Du jour · 30 min');
   await page.locator('#fmt button[data-f="court"]').click();
   await page.locator('#today-actions a', { hasText: 'Voir le programme' }).click();   // en haut de Séance
@@ -75,16 +75,16 @@ test('J1. premier jour : 30 minutes, déchiffrer et jouer le début, chaque bloc
   await expect(page.locator('#dc-live')).toBeVisible();
   await expect(page.locator('#dc-pos')).toHaveText('Mesure 1/16');
   await enPlace(page, '#dc-card');
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // le changement d'onglet (remise en haut de page, carte de travail replacée) se fait juste après : on l'attend avant de cliquer
-  await expect(page.locator('#v-seance')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#v-programme')).toHaveClass(/\bon\b/);
   await expect.poll(() => page.evaluate(() => document.querySelector('#wk-home').nextElementSibling.id)).toBe('wk-card');
   await page.locator('#blocks li').first().locator('a').click();
   await attendreStable(page);
   await expect(page.locator('#v-gauche')).toBeVisible();
   await enPlace(page, '#ex-list article.ex-pick');
-  await page.goto('./#seance');
-  await expect(page.locator('#v-seance')).toHaveClass(/\bon\b/);                 // même attente qu'au-dessus avant de cliquer
+  await page.goto('./#programme');
+  await expect(page.locator('#v-programme')).toHaveClass(/\bon\b/);                 // même attente qu'au-dessus avant de cliquer
   await expect.poll(() => page.evaluate(() => document.querySelector('#wk-home').nextElementSibling.id)).toBe('wk-card');
   await page.locator('#fmt button[data-f="std"]').click();
   await expect(page.locator('#blocks li')).toHaveCount(4);                     // les formats d'avant restent là
@@ -97,7 +97,7 @@ test('J2. révision espacée : apprise un jour, revient le lendemain, puis à 3 
   const d0 = await page.evaluate(() => dayN());
   // @ts-ignore
   expect(await page.evaluate(() => S.coach.hymne.r)).toEqual({ 0: [1, d0 + 1, d0] });
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   expect((await blocs(page)).map(x => x[0])).not.toContain('Révision espacée');   // rien à réviser le jour même
 
   await page.clock.setFixedTime(DAY(17));
@@ -126,7 +126,7 @@ test('J2. révision espacée : apprise un jour, revient le lendemain, puis à 3 
 
 test('J3. mesures difficiles dans la séance ; séance figée pendant qu’elle tourne ; données nettoyées', async ({ page }) => {
   await page.clock.setFixedTime(DAY(16));
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   await page.evaluate(() => { S.coach = { hymne: { b: { 3: [4, 0, 2, 1], 7: [1, 1, 2, 0] }, c: {}, d: { 0: 1, 1: 1 }, t: Date.now() } }; DAYPLAN = null; renderBlocks(); });
   const b = await blocs(page);

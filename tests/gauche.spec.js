@@ -16,7 +16,7 @@ test('G1. dix exercices (9 et 10 depuis la v76), mesures justes, main droite au 
 test('G2. « Travailler » ouvre l’exercice en main gauche seule, avec les doigts', async ({ page }) => {
   await page.goto('./#gauche');
   await page.locator('button[data-ex="ex3"]').click();
-  await expect(page.locator('#v-seance')).toBeVisible();
+  await expect(page.locator('#v-programme')).toBeVisible();
   await expect(page.locator('#wk-piece')).toHaveValue('ex3');
   await expect(page.locator('#wk-hands button.on')).toHaveText('Main gauche');
   const lit = await page.$$eval('#kb-wk .key.hl2', ks => Object.fromEntries(ks.map(k => [k.getAttribute('aria-label'), (k.querySelector('.fg') || {}).textContent])));

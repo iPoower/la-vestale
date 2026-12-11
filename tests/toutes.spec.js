@@ -4,7 +4,7 @@ const { test, expect } = require('@playwright/test');
 const { niveaux } = require('./aller');
 
 test('Q1. « Ah ! vous dirai-je maman » et « Good King Wenceslas » : mesures justes, Sol–La–Si à la main gauche', async ({ page }) => {
-  await page.goto('./#seance');
+  await page.goto('./#programme');
   // @ts-ignore
   const r = await page.evaluate(() => { const t = workBars('twinkle'), w = workBars('wenceslas'), n = e => e[0] ? e[0][0] : null;
     return { tn: t.length, t1: [t[0].lh.map(n), t[0].rh.map(n)], wn: w.length, w2: [w[1].rh.map(n), w[1].lh.map(n)], w3: [w[2].rh.map(e => [n(e), e[1]]), w[2].lh.map(n)] }; });
