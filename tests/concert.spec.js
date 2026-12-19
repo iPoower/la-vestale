@@ -26,6 +26,10 @@ const ESPION = () => {
   });
 };
 // Grille de la feuille, réécrite ici : intro Em, puis Em C G D dix-sept fois (mesures 2 à 69), croches dès la 58.
+/** L'affichage du filage lit l'horloge du son ; dans le test, on la remplace par l'horloge simulée de page.clock. */
+// @ts-ignore
+// Les images (requestAnimationFrame) passent à 10 par seconde : même logique d'affichage, test 6 fois plus rapide.
+const horlogeSimulee = page => page.evaluate(() => { window.ccNow = () => performance.now() / 1000; window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 100); });
 const GRILLE = ['Em', ...Array(17).fill(['Em', 'C', 'G', 'D']).flat()];
 
 test('CC1. sans concert : aucune carte, rien d’enregistré, sauvegarde inchangée', async ({ page }) => {
@@ -39,7 +43,7 @@ test('CC1. sans concert : aucune carte, rien d’enregistré, sauvegarde inchang
 });
 
 test('CC2. Morceaux › Il y a ton sourire › « Préparer un concert » : date et tempo (40 à 90), puis la carte « Mon concert » sur Aujourd’hui', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2030-03-10T10:00:00'));
+  await page.clock.setFixedTime(new Date('2030-03-10T12:00:00Z'));
   await page.goto('./#morceaux');
   await page.evaluate(() => document.querySelectorAll('#v-morceaux details').forEach(d => { /** @type {HTMLDetailsElement} */ (d).open = true; }));
   const card = page.locator('article.piece', { hasText: 'Il y a ton sourire' });
@@ -68,7 +72,7 @@ test('CC2. Morceaux › Il y a ton sourire › « Préparer un concert » : date
 const ETAPE = n => n < 0 ? 'Concert passé' : n === 0 ? 'Jour J' : n <= 4 ? 'Rien de nouveau' : n <= 11 ? 'Tout jouer sans s’arrêter' : n <= 18 ? 'Les croches de la mesure 58' : n <= 25 ? 'Le morceau par sections' : 'Les 4 accords sans regarder';
 for (const [jour, n] of [['2030-03-01', 35], ['2030-03-10', 26], ['2030-03-11', 25], ['2030-03-17', 19], ['2030-03-18', 18], ['2030-03-24', 12], ['2030-03-25', 11], ['2030-03-31', 5], ['2030-04-01', 4], ['2030-04-04', 1], ['2030-04-05', 0], ['2030-04-06', -1]]) {
   test(`CC3. étapes : le ${jour} (concert le 2030-04-05) → J-${n}, « ${ETAPE(n)} »`, async ({ page }) => {
-    await page.clock.setFixedTime(new Date(`${jour}T09:00:00`));
+    await page.clock.setFixedTime(new Date(`${jour}T12:00:00Z`));
     await poser(page, { d: '2030-04-05', bpm: 76, f: [] });
     await page.goto('./#seance');
     await expect(page.locator('#cc-j')).toHaveText(n > 0 ? `J-${n}` : n === 0 ? 'Jour J' : 'Passé');
@@ -119,7 +123,7 @@ test('CC6. filage réel : clics joués à intervalles réguliers (80), piano mue
   await page.addInitScript(() => { // @ts-ignore
     window.__mic = 0; if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { window.__mic++; throw new Error('non'); }; });
   await poser(page, { d: '2030-04-05', bpm: 80, f: [] });
-  await page.clock.setFixedTime(new Date('2030-03-28T09:00:00'));              // J-8 : tout jouer, au tempo choisi
+  await page.clock.setFixedTime(new Date('2030-03-28T12:00:00Z'));              // J-8 : tout jouer, au tempo choisi
   await page.goto('./#seance');
   await page.locator('#cc-go').click();
   await expect(page.locator('#cc-tempo')).toHaveValue('80');
@@ -142,15 +146,17 @@ test('CC6. filage réel : clics joués à intervalles réguliers (80), piano mue
 });
 
 test('CC7. écran du filage : décompte, accord en grand, accord suivant, mesure n/69, temps 1 2 3 4, annonce des croches ; jusqu’au bout sans s’arrêter', async ({ page }) => {
-  await page.clock.install({ time: new Date('2030-03-28T09:00:00') });
+  test.slow();
+  await page.clock.install({ time: new Date('2030-03-28T12:00:00Z') });
   await poser(page, { d: '2030-04-05', bpm: 80, f: [] });
   await page.goto('./#seance');
+  await horlogeSimulee(page);
   await page.locator('#cc-go').click();
   await page.locator('#cc-clic button[data-c="2"]').click();                       // sans clic : pulsation à l'écran
   await page.locator('#cc-play').click();
   await page.clock.runFor(300);
   await expect(page.locator('#cc-next')).toContainText('Décompte');
-  await page.clock.runFor(3000);                                                    // décompte fini (4 × 0,75 s)
+  await page.clock.runFor(3400);                                                    // décompte fini (4 × 0,75 s) : milieu du 1er temps
   await expect(page.locator('#cc-bar')).toHaveText('Mesure 1/69');
   await expect(page.locator('#cc-ch')).toHaveText('Em');
   await expect(page.locator('#cc-next')).toHaveText('puis Em');
@@ -174,9 +180,11 @@ test('CC7. écran du filage : décompte, accord en grand, accord suivant, mesure
 });
 
 test('CC8. bilan en 2 touches ; un départ à la mesure 34 ne compte pas ; 0 arrêt = une seule touche', async ({ page }) => {
-  await page.clock.install({ time: new Date('2030-03-28T09:00:00') });
+  test.slow();
+  await page.clock.install({ time: new Date('2030-03-28T12:00:00Z') });
   await poser(page, { d: '2030-04-05', bpm: 90, f: [] });
   await page.goto('./#seance');
+  await horlogeSimulee(page);
   const filer = async (depart) => {
     await page.locator('#cc-go').click();
     await page.locator(`#cc-start button[data-s="${depart}"]`).click();
@@ -195,14 +203,14 @@ test('CC8. bilan en 2 touches ; un départ à la mesure 34 ne compte pas ; 0 arr
   await filer(1);
   await page.locator('#cc-arr button[data-a="0"]').click();                        // 0 arrêt : une touche suffit
   const f = (await etat(page)).cc.f;
-  expect(f.map(x => x.slice(1))).toEqual([[1, 4, 90, 0], [0, 0, 90, 0]]);
+  expect(f.map(x => x.slice(1))).toEqual([[1, 4, 90, 0, 0], [0, 0, 90, 0, 0]]);   // [arrêts, endroit, tempo, clic, piano]
   await expect(page.locator('#cc-res')).toHaveText('Filages complets : 2 · sans arrêt : 1');
 });
 
 test('CC9. piano en option : l’app joue les accords de la feuille seulement si on le demande', async ({ page }) => {
   await page.addInitScript(ESPION);
   await poser(page, { d: '2030-04-05', bpm: 80, f: [] });
-  await page.clock.setFixedTime(new Date('2030-03-28T09:00:00'));
+  await page.clock.setFixedTime(new Date('2030-03-28T12:00:00Z'));
   await page.goto('./#seance');
   await page.locator('#cc-go').click();
   await page.locator('#cc-start button[data-s="58"]').click();
@@ -216,21 +224,25 @@ test('CC9. piano en option : l’app joue les accords de la feuille seulement si
 });
 
 test('CC10. après le concert : retirer la carte garde les filages', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2030-04-07T09:00:00'));
-  await poser(page, { d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0]] });
+  await page.clock.setFixedTime(new Date('2030-04-07T12:00:00Z'));
+  await poser(page, { d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0, 0]] });
   await page.goto('./#seance');
   await page.locator('#cc-off').click();
   await expect(page.locator('#cc-card')).toBeHidden();
-  expect((await etat(page)).cc).toEqual({ d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0]], off: 1 });
+  expect((await etat(page)).cc).toEqual({ d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0, 0]], off: 1 });
 });
 
 test('CC11. données : valeurs abîmées rejetées, export, import et fusion, ancienne sauvegarde sans perte, copie automatique', async ({ page }) => {
-  await poser(page, { d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0], [5, 0, 0, 80, 0], [1900000001000, 7, 0, 80, 0], 'x'] });
+  await page.addInitScript(k => {
+    if (sessionStorage.getItem('pose')) return; sessionStorage.setItem('pose', '1');
+    localStorage.setItem(k, JSON.stringify({ seances: [{ id: 's1', ts: 1900000000000, date: '2030-03-01', piece: 'sourire', min: 20 }], stats: { lecture: { 'sol:30': { ok: 3, ko: 1 } }, oreille: {} },
+      cc: { d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0], [5, 0, 0, 80, 0], [1900000001000, 7, 0, 80, 0], 'x'] } }));
+  }, LSK);
   await page.goto('./#journal');
   // @ts-ignore
-  expect(await page.evaluate(() => S.cc)).toEqual({ d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0]] });
+  expect(await page.evaluate(() => S.cc)).toEqual({ d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0, 0]] });
   // @ts-ignore
-  expect(await page.evaluate(() => backupContent().cc)).toEqual({ d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0]] });
+  expect(await page.evaluate(() => backupContent().cc)).toEqual({ d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0, 0]] });
   // @ts-ignore
   expect(await page.evaluate(() => [cleanCc({ d: '2030-02-30', bpm: 80 }), cleanCc({ d: '2030-04-05', bpm: 120 }), cleanCc(null)])).toEqual([{}, {}, {}]);
   const importer = async data => {
@@ -238,14 +250,14 @@ test('CC11. données : valeurs abîmées rejetées, export, import et fusion, an
     await page.locator('#dlg-ok').click();
     await expect(page.locator('.toast', { hasText: 'Import réussi' }).last()).toBeVisible();
   };
-  // ancienne sauvegarde (sans concert) : rien n'est perdu
-  await importer({ seances: [], stats: { lecture: {}, oreille: {} } });
+  // ancienne sauvegarde (v81, sans concert, avec une autre séance) : rien n'est perdu, ni d'un côté ni de l'autre
+  await importer({ seances: [{ id: 's2', ts: 1900003600000, date: '2030-03-02', piece: 'hymne', min: 15 }], stats: { lecture: { 'sol:31': { ok: 2, ko: 0 } }, oreille: {} } });
   // @ts-ignore
-  expect(await page.evaluate(() => S.cc.f.length)).toBe(1);
+  expect(await page.evaluate(() => [S.cc.f.length, S.seances.map(x => x.id).sort(), Object.keys(S.stats.lecture).sort()])).toEqual([1, ['s1', 's2'], ['sol:30', 'sol:31']]);
   // sauvegarde d'un autre appareil : filages réunis, la date et le tempo du téléphone restent
   await importer({ seances: [], stats: { lecture: {}, oreille: {} }, cc: { d: '2030-05-01', bpm: 60, f: [[1900000000000, 0, 0, 80, 0], [1900000500000, 2, 3, 60, 1]] } });
   // @ts-ignore
-  expect(await page.evaluate(() => S.cc)).toEqual({ d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0], [1900000500000, 2, 3, 60, 1]] });
+  await expect.poll(() => page.evaluate(() => S.cc)).toEqual({ d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0, 0], [1900000500000, 2, 3, 60, 1, 0]] });
   // copie automatique : le concert est dedans
   // @ts-ignore
   expect(await page.evaluate(() => { snapshot('import'); return loadSnaps()[0].data.cc.f.length; })).toBe(2);
@@ -253,7 +265,7 @@ test('CC11. données : valeurs abîmées rejetées, export, import et fusion, an
 
 test('CC12. hors ligne : le filage marche sans réseau', async ({ page, context }) => {
   await poser(page, { d: '2030-04-05', bpm: 80, f: [] });
-  await page.clock.setFixedTime(new Date('2030-03-28T09:00:00'));
+  await page.clock.setFixedTime(new Date('2030-03-28T12:00:00Z'));
   await page.goto('./#seance');
   await context.setOffline(true);                                                   // le filage ne demande rien au réseau
   await page.locator('#cc-go').click();
@@ -267,7 +279,7 @@ for (const [nom, vp] of [['390 × 844', { width: 390, height: 844 }], ['414 × 8
   test(`CC13. ${nom} : carte, réglages et écran du filage lisibles, cibles ≥ 44 px, rien ne déborde`, async ({ page }) => {
     await page.setViewportSize(vp);
     await poser(page, { d: '2030-04-05', bpm: 80, f: [] });
-    await page.clock.setFixedTime(new Date('2030-03-28T09:00:00'));
+    await page.clock.setFixedTime(new Date('2030-03-28T12:00:00Z'));
     await page.goto('./#seance');
     const mesure = () => page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -278,8 +290,111 @@ for (const [nom, vp] of [['390 × 844', { width: 390, height: 844 }], ['414 × 8
     expect(await mesure()).toEqual({ scroll: 0, petits: [] });
     await page.locator('#cc-play').click();
     expect(await mesure()).toEqual({ scroll: 0, petits: [] });
-    const ch = await page.locator('#cc-ch').boundingBox();
+    const ch = await page.locator('#cc-ch').boundingBox(), stop = await page.locator('#cc-stop').boundingBox();
     expect(ch && ch.width).toBeLessThanOrEqual(vp.width);
+    expect(stop && stop.y + stop.height).toBeLessThanOrEqual(vp.height);              // Stop visible sans défiler
+    // @ts-ignore
+    expect(await page.evaluate(() => { const s = document.getElementById('cc-p-play'); return s.scrollHeight - s.clientHeight; })).toBeLessThanOrEqual(0);
     await page.locator('#cc-stop').click();
+    // le bilan : boutons lisibles
+    // @ts-ignore
+    await page.evaluate(() => { CC.last = { start: 1, bpm: 80, clic: 0, piano: 0 }; ccMode('bilan'); document.getElementById('cc-zones').hidden = false; });
+    expect(await mesure()).toEqual({ scroll: 0, petits: [] });
   });
 }
+
+test('CC14. au départ du filage : le métronome s’arrête (pas deux clics à la fois)', async ({ page }) => {
+  await poser(page, { d: '2030-04-05', bpm: 80, f: [] });
+  await page.clock.setFixedTime(new Date('2030-03-28T12:00:00Z'));
+  await page.goto('./#tempo');
+  await page.locator('#mt-go').click();
+  // @ts-ignore
+  expect(await page.evaluate(() => MT.on)).toBe(true);
+  // @ts-ignore
+  await page.evaluate(() => { location.hash = '#seance'; });
+  await page.locator('#cc-go').click();
+  await page.locator('#cc-play').click();
+  // @ts-ignore
+  expect(await page.evaluate(() => [MT.on, AWAKE.has('metro')])).toEqual([false, false]);
+  await page.locator('#cc-stop').click();
+});
+
+test('CC15. Stop pendant le décompte : retour aux réglages, plus rien ne bouge ensuite, rien de noté', async ({ page }) => {
+  test.slow();
+  await page.clock.install({ time: new Date('2030-03-28T12:00:00Z') });
+  await poser(page, { d: '2030-04-05', bpm: 80, f: [] });
+  await page.goto('./#seance');
+  await horlogeSimulee(page);
+  await page.locator('#cc-go').click();
+  await page.locator('#cc-play').click();
+  await page.clock.runFor(1000);
+  await expect(page.locator('#cc-next')).toContainText('Décompte… départ mesure 1 : Em');   // le 1er accord est annoncé
+  await page.locator('#cc-stop').click();
+  await expect(page.locator('#cc-p-set')).toBeVisible();
+  await page.clock.runFor(220000);
+  await expect(page.locator('#cc-p-set')).toBeVisible();
+  await expect(page.locator('#cc-p-bilan')).toBeHidden();
+  // @ts-ignore
+  expect(await page.evaluate(() => [CC.run, AWAKE.has('cc')])).toEqual([null, false]);
+  expect((await etat(page)).cc.f).toEqual([]);
+});
+
+test('CC16. le J-n se met à jour en revenant sur Aujourd’hui, sans recharger l’app', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2030-04-04T12:00:00Z'));
+  await poser(page, { d: '2030-04-05', bpm: 80, f: [] });
+  await page.goto('./#seance');
+  await expect(page.locator('#cc-j')).toHaveText('J-1');
+  await page.clock.setFixedTime(new Date('2030-04-05T12:00:00Z'));
+  await page.locator('nav a[data-v="morceaux"]').click();
+  await page.locator('nav a[data-v="seance"]').click();
+  await expect(page.locator('#cc-j')).toHaveText('Jour J');
+  await expect(page.locator('#cc-step')).toHaveText('Jour J');
+});
+
+test('CC17. app quittée pendant le filage : il continue, mais il n’est pas noté', async ({ page }) => {
+  test.slow();
+  await page.clock.install({ time: new Date('2030-03-28T12:00:00Z') });
+  await poser(page, { d: '2030-04-05', bpm: 90, f: [] });
+  await page.goto('./#seance');
+  await horlogeSimulee(page);
+  await page.locator('#cc-go').click();
+  await page.locator('#cc-play').click();
+  await page.clock.runFor(20000);
+  // @ts-ignore
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.clock.runFor(167500);                                                  // juste après la fin (280 temps à 90, depuis le 1er clic)
+  await expect(page.locator('#cc-p-bilan')).toBeHidden();
+  await expect(page.locator('.toast', { hasText: 'interrompu' })).toBeVisible();
+  expect((await etat(page)).cc.f).toEqual([]);
+});
+
+test('CC18. une copie restaurée rend aussi les filages du concert', async ({ page }) => {
+  await poser(page, { d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0]] });
+  await page.goto('./#journal');
+  // @ts-ignore
+  await page.evaluate(() => { snapshot('import'); S.cc.f = []; S.cc.bpm = 60; saveLocal(); renderSnaps(); });
+  await page.locator('#snap-sel').selectOption('0');
+  await page.locator('#snap-restore').click();
+  await page.locator('#dlg-ok').click();
+  await expect(page.locator('.toast', { hasText: 'Copie restaurée' })).toBeVisible();
+  expect((await etat(page)).cc).toEqual({ d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0, 0]] });
+});
+
+test('CC19. un filage avec le piano de l’app est noté comme tel ; « Ne pas noter » n’enregistre rien', async ({ page }) => {
+  test.slow();
+  await page.clock.install({ time: new Date('2030-03-28T12:00:00Z') });
+  await poser(page, { d: '2030-04-05', bpm: 90, f: [] });
+  await page.goto('./#seance');
+  await horlogeSimulee(page);
+  for (const [piano, noter] of [[true, true], [false, false]]) {
+    await page.locator('#cc-go').click();
+    await page.locator('#cc-piano').setChecked(piano);
+    await page.locator('#cc-play').click();
+    await page.clock.runFor((69 * 4 + 4) * (60000 / 90) + 1000);
+    await expect(page.locator('#cc-p-bilan')).toBeVisible();
+    if (noter) await page.locator('#cc-arr button[data-a="0"]').click(); else await page.locator('#cc-nonote').click();
+    await expect(page.locator('#cc-fil')).toBeHidden();
+  }
+  expect((await etat(page)).cc.f.map(x => x.slice(1))).toEqual([[0, 0, 90, 0, 1]]);
+});
