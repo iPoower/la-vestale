@@ -49,13 +49,14 @@ test('CC3. un jeudi (morceau du plan absent de l’app), le Cancan travaillé de
   await expect(page.locator('#blocks')).toContainText('Cancan');
 });
 
-test('CC4. Imagine : fiche du cours (protégée, sans notes), noire = 72, grille C – CM7 | F dans Enchaînements', async ({ page }) => {
+test('CC4. Imagine : fiche du cours, noire = 72, grille C – CM7 | F dans Enchaînements ; accompagnement en accords au Coach (v80)', async ({ page }) => {
   await page.goto('./#morceaux');
   await niveaux(page);
   const card = page.locator('article.piece', { hasText: 'Imagine' });
   await expect(card).toContainText('Lennon, arrangement du cours');
-  await expect(card.locator('.nonotes')).toHaveCount(1);
-  await expect(card.locator('button[data-act="wk"]')).toHaveCount(0);
+  // v80 : l'accompagnement en accords est au Coach (comme Il y a ton sourire) ; la mélodie reste sur la feuille (voir imagine.spec.js)
+  await expect(card.locator('.nonotes')).toHaveCount(0);
+  await expect(card.locator('button[data-act="wk"]')).toHaveCount(1);
   await card.locator('button[data-act="metro"]').click();
   await expect(page.locator('#mt-preset')).toHaveValue('imagine');
   // @ts-ignore
