@@ -1985,22 +1985,22 @@ function oxInit(){$('#ox-mode').innerHTML=Object.entries(OX_T).map(([k,t])=>`<bu
    Poids : +2 par erreur, −1 par récitation sans faute, plafond 12 ; « Au hasard » choisit une grille faible au plus 4 fois plus souvent.
    Noms des accords écrits comme sur tes feuilles (CM7 pour Imagine, F7M pour Let It Be). */
 const GC={
-  sourire:{t:'Il y a ton sourire',n:'Em C G D, un accord par mesure, en boucle (noire = 80).',g:['Em','C','G','D']},
+  sourire:{t:'Il y a ton sourire',n:'Un accord par mesure, en boucle (noire = 80).',g:['Em','C','G','D']},
   letitbe:{t:'Let It Be · intro',n:'Deux temps par accord (noire = 72).',g:['C','G','Am','F7M','C','G','F','C']},
-  imgcouplet:{t:'Imagine · couplet',n:'C trois temps, CM7 au 4e temps, puis F (noire = 72).',g:['C','CM7','F']},
-  imgpont:{t:'Imagine · pont',n:'La basse descend Fa, Mi, Ré, Do, puis Sol.',g:['F','F/E','Dm7','F/C','G','C/G','G7']},
-  imgrefrain:{t:'Imagine · refrain',n:'F G | C E7, et la fin sur C.',g:['F','G','C','E7','F','G','C']},
-  accdo:{t:'Feuille Do Maj / la min',n:'La même grille trois fois, dans trois positions.',g:['C','G','Em','Am','Dm','F','G','C','F/C','C']}
+  imgcouplet:{t:'Imagine · couplet',n:'Trois temps, un temps, puis une mesure entière (noire = 72).',g:['C','CM7','F']},
+  imgpont:{t:'Imagine · pont',n:'Mesures 11 à 14 : la basse descend d’une note à chaque accord, puis remonte.',g:['F','F/E','Dm7','F/C','G','C/G','G7']},
+  imgrefrain:{t:'Imagine · refrain',n:'Mesures 27 à 34 : deux accords par mesure, la même formule trois fois, puis la fin.',g:['F','G','C','E7','F','G','C','E7','F','G','C','E7','F','G','C']},
+  accdo:{t:'Feuille Do Maj / la min',n:'La même grille trois fois, dans trois positions (la 3e fois, la mesure 18 est imprimée autrement : à vérifier avec ton prof).',g:['C','G','Em','Am','Dm','F','G','C','F/C','C']}
 };
 const GC_CH={CM7:'C7M'};   // nom sur la feuille → accord de l'app (pour l'écoute)
 const GC_WMAX=12;
-const GCS={id:'sourire',pos:0,err:0,help:false,show:false};
+const GCS={id:'sourire',pos:0,err:0,help:false,show:false,tries:0};
 function gcSt(id){const s=S.stats.gc=isObj(S.stats.gc)?S.stats.gc:{};return s[id]=s[id]||{ok:0,ko:0,w:0};}
 const gcF=id=>1+(((S.stats.gc||{})[id]||{}).w||0)/4;
 function gcPick(){const ids=Object.keys(GC);let tot=0;const ws=ids.map(k=>{const v=gcF(k);tot+=v;return v;});let r=Math.random()*tot;
   for(let i=0;i<ids.length;i++){r-=ws[i];if(r<0)return ids[i];}return ids[ids.length-1];}
-function gcStart(id){stopBus();GCS.id=id;GCS.pos=0;GCS.err=0;GCS.help=false;GCS.show=false;
-  $$('#gc-sel button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));
+function gcStart(id,quiet){if(!quiet)stopBus();GCS.id=id;GCS.pos=0;GCS.err=0;GCS.help=false;GCS.show=false;
+  $$('#gc-sel button').forEach(b=>{b.classList.toggle('on',b.dataset.g===id);b.setAttribute('aria-pressed',String(b.dataset.g===id));});GCS.tries=0;
   const g=GC[id].g;$('#gc-note').textContent=GC[id].n;
   $('#gc-pal').innerHTML=[...new Set(g)].sort((a,b)=>a.localeCompare(b)).map(k=>`<button class="btn" data-c="${esc(k)}">${esc(k)}</button>`).join('');
   $('#gc-fb').className='fb';$('#gc-fb').textContent='Récite la grille : touche les accords dans l’ordre, sans regarder ta feuille.';gcDraw();}
@@ -2010,8 +2010,8 @@ function gcDraw(){const g=GC[GCS.id].g,done=GCS.pos>=g.length;
   $$('#gc-pal button').forEach(b=>{b.disabled=done;});$('#gc-show').textContent=GCS.show?'Cacher la grille':'Voir la grille';
   const s=(S.stats.gc||{})[GCS.id];$('#gc-stat').textContent=s&&(s.ok+s.ko)?`Par cœur sans faute : ${s.ok} fois · avec des erreurs : ${s.ko}`:'Pas encore récitée.';}
 function gcTap(b){const g=GC[GCS.id].g;if(GCS.pos>=g.length)return;const want=g[GCS.pos],fb=$('#gc-fb');
-  if(b.dataset.c===want){GCS.pos++;fb.className='fb';fb.textContent=GCS.pos<g.length?`${want}, juste. Et ensuite ?`:'';if(GCS.pos>=g.length)gcEnd();else gcDraw();return;}
-  GCS.err++;b.classList.add('ko');setTimeout(()=>b.classList.remove('ko'),400);fb.className='fb ko';fb.textContent=`Pas ${b.dataset.c} : accord ${GCS.pos+1} de la grille. Réessaie (ou « Écouter »).`;}
+  if(b.dataset.c===want){GCS.pos++;GCS.tries=0;fb.className='fb';fb.textContent=GCS.pos<g.length?`${want}, juste. Et ensuite ?`:'';if(GCS.pos>=g.length)gcEnd();else gcDraw();return;}
+  GCS.err++;GCS.tries=(GCS.tries||0)+1;b.classList.add('ko');setTimeout(()=>b.classList.remove('ko'),400);fb.className='fb ko';fb.textContent=`Pas ${b.dataset.c} : accord ${GCS.pos+1} de la grille (essai ${GCS.tries}). Réessaie, ou « Écouter ».`;}
 function gcEnd(){const s=gcSt(GCS.id),fb=$('#gc-fb');
   if(GCS.help){fb.className='fb';fb.textContent='Grille complète, avec l’aide de « Voir la grille » : recommence sans la regarder pour qu’elle compte.';}
   else if(!GCS.err){s.ok++;if(s.w)s.w--;fb.className='fb ok';fb.textContent='Par cœur, sans faute ! Recommence demain : c’est l’espacement qui fixe la mémoire.';}
@@ -2022,12 +2022,12 @@ function gcPlay(){const a=ac();if(!a)return;const g=GC[GCS.id].g,clr=()=>$$('#gc
   g.forEach((k,i)=>{const c=GC_CH[k]||k;playNote(CH[c].b,t,.95,.7,bus);voicing(c,0).forEach(m=>playNote(m,t,.9,.6,bus));
     at(t-a.currentTime,()=>$$('#gc-grid li').forEach((l,j)=>l.classList.toggle('play',j===i)));t+=1.05;});
   busEnd(bus,t-a.currentTime+.1,clr);}
-function gcInit(){$('#gc-sel').innerHTML=Object.entries(GC).map(([k,x])=>`<button data-g="${k}">${esc(x.t)}</button>`).join('');
+function gcInit(){$('#gc-sel').innerHTML=Object.entries(GC).map(([k,x])=>`<button data-g="${k}" aria-pressed="false">${esc(x.t)}</button>`).join('');
   $('#gc-sel').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b)gcStart(b.dataset.g);});
   $('#gc-pal').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b&&!b.disabled)gcTap(b);});
   $('#gc-play').onclick=gcPlay;$('#gc-again').onclick=()=>gcStart(GCS.id);$('#gc-rand').onclick=()=>gcStart(gcPick());
   $('#gc-show').onclick=()=>{GCS.show=!GCS.show;if(GCS.show&&GCS.pos<GC[GCS.id].g.length)GCS.help=true;gcDraw();};
-  gcStart(GCS.id);}
+  gcStart(GCS.id,true);}
 
 /* ---------- Lecture ---------- */
 const LET=[0,2,4,5,7,9,11];

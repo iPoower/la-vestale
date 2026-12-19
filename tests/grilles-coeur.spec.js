@@ -8,7 +8,7 @@ const FEUILLES = {
   letitbe: ['C', 'G', 'Am', 'F7M', 'C', 'G', 'F', 'C'],
   imgcouplet: ['C', 'CM7', 'F'],
   imgpont: ['F', 'F/E', 'Dm7', 'F/C', 'G', 'C/G', 'G7'],
-  imgrefrain: ['F', 'G', 'C', 'E7', 'F', 'G', 'C'],
+  imgrefrain: ['F', 'G', 'C', 'E7', 'F', 'G', 'C', 'E7', 'F', 'G', 'C', 'E7', 'F', 'G', 'C'],   // mesures 27 à 34
   accdo: ['C', 'G', 'Em', 'Am', 'Dm', 'F', 'G', 'C', 'F/C', 'C'],
 };
 // Notes de chaque accord (0 = Do … 11 = Si), pour contrôler l'écoute.
@@ -73,8 +73,19 @@ test('GC3. les grilles sont celles des enchaînements et du Coach (une seule vé
   expect(r.prog.letitbe).toEqual(FEUILLES.letitbe);
   expect(r.prog.imagine.slice(0, 3)).toEqual(['C', 'C7M', 'F']);                     // CM7 sur la feuille d'Imagine = C7M dans l'app
   expect(r.prog.imaginePont).toEqual(FEUILLES.imgpont);
-  expect(r.prog.imagineRefrain.slice(-7)).toEqual(FEUILLES.imgrefrain);
+  expect(r.prog.imagineRefrain).toEqual(FEUILLES.imgrefrain);
   expect(r.prog.grille).toEqual(FEUILLES.accdo);
+});
+
+test('GC3b. la grille reste cachée : aucune consigne de la carte ne donne un accord de la grille ; le bouton choisi est annoncé', async ({ page }) => {
+  await page.goto('./#accords4');
+  for (const [id, g] of Object.entries(FEUILLES)) {
+    await page.locator(`#gc-sel button[data-g="${id}"]`).click();
+    await expect(page.locator(`#gc-sel button[data-g="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
+    const mots = ((await page.locator('#gc-note').textContent()) + ' ' + (await page.locator('#gc-fb').textContent())).split(/[^A-Za-z0-9/]+/);
+    for (const c of new Set(g)) expect(mots, `${id} : « ${c} » écrit dans la consigne`).not.toContain(c);
+  }
+  await expect(page.locator('#gc-sel button[aria-pressed="true"]')).toHaveCount(1);
 });
 
 test('GC4. « Au hasard » : une grille au plafond sort plus souvent (≈ 4 / 9), jamais seule', async ({ page }) => {
@@ -84,6 +95,18 @@ test('GC4. « Au hasard » : une grille au plafond sort plus souvent (≈ 4 / 9)
   expect(Object.keys(n).sort()).toEqual(Object.keys(FEUILLES).sort());
   // part attendue : 4 / (4 + 5 × 1) ≈ 44 %
   expect(n.imgpont / 6000).toBeGreaterThan(0.40); expect(n.imgpont / 6000).toBeLessThan(0.49);
+});
+
+test('GC4b. une première récitation avec « Voir la grille » n’enregistre rien (pas de clé vide dans la sauvegarde) ; une erreur répétée se relit', async ({ page }) => {
+  await page.goto('./#accords4');
+  await page.locator('#gc-sel button[data-g="letitbe"]').click();
+  await tap(page, 'G'); await expect(page.locator('#gc-fb')).toContainText('essai 1');
+  await tap(page, 'G'); await expect(page.locator('#gc-fb')).toContainText('essai 2');
+  await page.locator('#gc-show').click();
+  for (const c of FEUILLES.letitbe) await tap(page, c);
+  await expect(page.locator('#gc-fb')).toContainText('avec l’aide');
+  // @ts-ignore
+  expect(await page.evaluate(() => [JSON.parse(localStorage.getItem(LS) || '{}').stats?.gc, 'gc' in S.stats])).toEqual([undefined, false]);
 });
 
 test('GC5. « Écouter » joue les accords de la grille, dans l’ordre (Il y a ton sourire : Em C G D)', async ({ page }) => {
@@ -101,6 +124,16 @@ test('GC5. « Écouter » joue les accords de la grille, dans l’ordre (Il y a 
   const t = [...new Set(n.map(x => x[1].toFixed(2)))].sort((a, b) => +a - +b);
   expect(t.length).toBe(4);
   t.forEach((ti, i) => { const pcs = n.filter(x => x[1].toFixed(2) === ti).map(x => x[0] % 12); for (const p of pcs) expect(PC[FEUILLES.sourire[i]]).toContain(p); });
+});
+
+test('GC5b. « Écouter » marche sur toutes les grilles (CM7, F/E, Dm7, C/G, E7…), sans erreur', async ({ page }) => {
+  const errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.goto('./#accords4');
+  for (const id of Object.keys(FEUILLES)) { await page.locator(`#gc-sel button[data-g="${id}"]`).click(); await page.locator('#gc-play').click(); }
+  // @ts-ignore
+  expect(await page.evaluate(() => Object.values(GC).flatMap(x => x.g).filter(k => !CH[GC_CH[k] || k]))).toEqual([]);
+  expect(errs).toEqual([]);
 });
 
 test('GC6. données : clés et valeurs abîmées rejetées, sauvegarde, fusion à l’import, signature inchangée sans résultat', async ({ page }) => {
