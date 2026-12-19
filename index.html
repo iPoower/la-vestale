@@ -280,6 +280,13 @@ h1,h2,h3,.kpi b,.bpm b,.timer b,ol.blocks li .m,.info .big,.nextnote,.count{font
 /* Exercices */
 .answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
 .answers button{min-height:52px;font-size:1.05rem}
+.gc-grid{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:8px 0}
+.gc-grid li{min-width:52px;min-height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--ligne);border-radius:10px;font-weight:700;padding:0 8px}
+.gc-grid li.ok{border-color:var(--ok);color:var(--ok)}
+.gc-grid li.now{border-color:var(--laiton);box-shadow:0 0 0 2px var(--laiton) inset}
+.gc-grid li.peek{opacity:.55}
+.gc-grid li.play{background:var(--laiton);color:#1b1612}
+#gc-pal button.ko{background:#4a2a22;border-color:var(--ko)}
 .ox-cells{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
 .ox-c{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px}
 .ox-c svg{display:block;height:38px;width:100%;max-width:150px;background:var(--ivoire);border-radius:6px}
@@ -542,6 +549,17 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     <table class="q4-t"><thead><tr><th></th><th>I</th><th>IV</th><th>V</th><th>vi</th></tr></thead>
       <tbody><tr><th>En Do</th><td>C</td><td>F</td><td>G</td><td>Am</td></tr><tr><th>En Sol</th><td>G</td><td>C</td><td>D</td><td>Em</td></tr><tr><th>En Ré</th><td>D</td><td>G</td><td>A</td><td>Bm</td></tr><tr><th>En Fa</th><td>F</td><td>B♭</td><td>C</td><td>Dm</td></tr></tbody></table>
     <p class="small muted">Let It Be : C G Am F = I V vi IV en Do. Il y a ton sourire : Em C G D = vi IV I V en Sol. La même formule, transposée. C et G servent dans les deux : six accords font toute ta pop. Hymne, Tabac, Cancan : I et V.</p>
+  </div>
+  <div class="card" id="gc-card">
+    <div class="row between"><h2>Grilles par cœur</h2><button class="btn ghost" id="gc-rand" type="button">Au hasard (ce qui te manque)</button></div>
+    <p class="small muted">Les grilles de tes feuilles, à réciter de mémoire. La grille est cachée : touche les accords dans l’ordre. Dis-les à voix haute en même temps, puis joue-les au piano sans la feuille.</p>
+    <div class="seg" id="gc-sel"></div>
+    <p class="small" id="gc-note"></p>
+    <ol class="gc-grid" id="gc-grid" aria-label="La grille"></ol>
+    <div class="answers" id="gc-pal"></div>
+    <div class="fb" id="gc-fb" aria-live="polite"></div>
+    <div class="row"><button class="btn" id="gc-play" type="button">Écouter</button><button class="btn ghost" id="gc-show" type="button">Voir la grille</button><button class="btn" id="gc-again" type="button">Recommencer</button></div>
+    <p class="small muted" id="gc-stat"></p>
   </div>
   <div class="card" id="qf-card">
     <div class="row between"><h2>Flash accords · anglais ⇄ classique</h2><span class="tag" id="qf-tag">0/10</span></div>
@@ -1037,6 +1055,9 @@ function cleanSeance(s){if(!isObj(s))return null;const id=typeof s.id==='number'
   return {id,ts,date:s.date,piece:str(s.piece,40)||'libre',min:min==null?1:Math.max(1,Math.min(240,min)),pass:str(s.pass,200),bpm:intIn(s.bpm,20,240),feel:Math.max(1,Math.min(5,intIn(s.feel,-1e9,1e9)||3)),note:str(s.note,600),...(pieceTitle?{pieceTitle}:{})};}
 // Oreille : points faibles (« i7 », « r:n0.5 », « m:+2 » → poids de 1 à 12) ; absent s'il n'y en a aucun (même signature de sauvegarde qu'avant).
 function cleanOw(o){const w={};if(isObj(o))Object.keys(o).slice(0,80).forEach(k=>{const v=intIn(o[k],1,12);if(OX_WRE.test(k)&&v)w[k]=v;});return Object.keys(w).length?{ow:w}:{};}
+// Grilles par cœur : par grille {ok, ko, w} ; absent s'il n'y a rien (même signature de sauvegarde qu'avant).
+function cleanGc(o){const r={};if(isObj(o))Object.keys(o).forEach(k=>{const v=o[k];if(!Object.prototype.hasOwnProperty.call(GC,k)||!isObj(v))return;
+    const x={ok:intIn(v.ok,0,1e7)||0,ko:intIn(v.ko,0,1e7)||0,w:intIn(v.w,0,12)||0};if(x.ok||x.ko||x.w)r[k]=x;});return Object.keys(r).length?{gc:r}:{};}
 function cleanCounts(o,keyOk){const r={};if(isObj(o))for(const k in o){const v=o[k];if(keyOk(k)&&isObj(v))r[k]={ok:intIn(v.ok,0,1e7)||0,ko:intIn(v.ko,0,1e7)||0};}return r;}
 const IMPORT_MAX=5e6,SEANCES_MAX=5000,ITEMS_MAX=200;   // import : 5 Mo au plus ; séances et questions bornées
 function boundSeances(ss){if(ss.length>SEANCES_MAX){ss=ss.slice().sort((a,b)=>b.ts-a.ts);ss.length=SEANCES_MAX;}return ss;}
@@ -1046,7 +1067,7 @@ function cleanData(d){d=isObj(d)?d:{};const rep={},st=isObj(d.stats)?d.stats:{},
   const items=(Array.isArray(q.items)?q.items.slice(0,ITEMS_MAX):[]).filter(isObj).map(x=>({id:str(x.id,40),t:str(x.t,240),done:!!x.done})).filter(x=>x.id&&x.t);
   const ss=boundSeances((Array.isArray(d.seances)?d.seances:[]).map(cleanSeance).filter(Boolean));
   return {seances:ss,rep,
-    stats:{lecture:cleanCounts(st.lecture,k=>/^(sol|fa):\d{1,2}$/.test(k)),oreille:cleanCounts(st.oreille,k=>Object.prototype.hasOwnProperty.call(EAR,k)||OX_KEYS.includes(k)),...cleanOw(st.ow),...(isObj(st.rythme)?{rythme:{lvl:intIn(st.rythme.lvl,1,8)||1,ok:intIn(st.rythme.ok,0,1e7)||0,ko:intIn(st.rythme.ko,0,1e7)||0}}:{}),
+    stats:{lecture:cleanCounts(st.lecture,k=>/^(sol|fa):\d{1,2}$/.test(k)),oreille:cleanCounts(st.oreille,k=>Object.prototype.hasOwnProperty.call(EAR,k)||OX_KEYS.includes(k)),...cleanOw(st.ow),...cleanGc(st.gc),...(isObj(st.rythme)?{rythme:{lvl:intIn(st.rythme.lvl,1,8)||1,ok:intIn(st.rythme.ok,0,1e7)||0,ko:intIn(st.rythme.ko,0,1e7)||0}}:{}),
       ...(isObj(st.noms)?{noms:{ok:intIn(st.noms.ok,0,1e7)||0,ko:intIn(st.noms.ko,0,1e7)||0,best:intIn(st.noms.best,0,1e6)||0}}:{}),
       ...(isObj(st.sprint)?{sprint:{n:intIn(st.sprint.n,0,1e6)||0,best:intIn(st.sprint.best,0,20)||0,sec:intIn(st.sprint.sec,0,36000)||0}}:{})},questions:{done,items},mine,coach:cleanCoach(d.coach),solf:cleanSolf(d.solf),prof:cleanProf(d.prof),ak:cleanAk(d.ak)};}
 // Solfège : les = meilleur score par leçon (sur 10), best = record par chrono (« type:minutes »), hist = [date, type, secondes, justes, erreurs],
@@ -1955,6 +1976,56 @@ function oxInit(){$('#ox-mode').innerHTML=Object.entries(OX_T).map(([k,t])=>`<bu
   $('#ox-oct').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)oxOct(+b.dataset.k);});
   $('#ox-ans').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;ac();
     if(b.dataset.a!=null)oxAnswerInt(b);else if(b.dataset.c!=null)oxRydAdd(+b.dataset.c);else if(b.dataset.l!=null)oxMelAdd(+b.dataset.l);});}
+
+/* ---------- Grilles par cœur ----------
+   Les grilles de tes feuilles, à réciter de mémoire : la grille est cachée, tu touches les accords dans l'ordre.
+   Résultats dans S.stats.gc (par grille : ok = récitées sans faute, ko = avec des erreurs, w = poids de 0 à 12).
+   Poids : +2 par erreur, −1 par récitation sans faute, plafond 12 ; « Au hasard » choisit une grille faible au plus 4 fois plus souvent.
+   Noms des accords écrits comme sur tes feuilles (CM7 pour Imagine, F7M pour Let It Be). */
+const GC={
+  sourire:{t:'Il y a ton sourire',n:'Em C G D, un accord par mesure, en boucle (noire = 80).',g:['Em','C','G','D']},
+  letitbe:{t:'Let It Be · intro',n:'Deux temps par accord (noire = 72).',g:['C','G','Am','F7M','C','G','F','C']},
+  imgcouplet:{t:'Imagine · couplet',n:'C trois temps, CM7 au 4e temps, puis F (noire = 72).',g:['C','CM7','F']},
+  imgpont:{t:'Imagine · pont',n:'La basse descend Fa, Mi, Ré, Do, puis Sol.',g:['F','F/E','Dm7','F/C','G','C/G','G7']},
+  imgrefrain:{t:'Imagine · refrain',n:'F G | C E7, et la fin sur C.',g:['F','G','C','E7','F','G','C']},
+  accdo:{t:'Feuille Do Maj / la min',n:'La même grille trois fois, dans trois positions.',g:['C','G','Em','Am','Dm','F','G','C','F/C','C']}
+};
+const GC_CH={CM7:'C7M'};   // nom sur la feuille → accord de l'app (pour l'écoute)
+const GC_WMAX=12;
+const GCS={id:'sourire',pos:0,err:0,help:false,show:false};
+function gcSt(id){const s=S.stats.gc=isObj(S.stats.gc)?S.stats.gc:{};return s[id]=s[id]||{ok:0,ko:0,w:0};}
+const gcF=id=>1+(((S.stats.gc||{})[id]||{}).w||0)/4;
+function gcPick(){const ids=Object.keys(GC);let tot=0;const ws=ids.map(k=>{const v=gcF(k);tot+=v;return v;});let r=Math.random()*tot;
+  for(let i=0;i<ids.length;i++){r-=ws[i];if(r<0)return ids[i];}return ids[ids.length-1];}
+function gcStart(id){stopBus();GCS.id=id;GCS.pos=0;GCS.err=0;GCS.help=false;GCS.show=false;
+  $$('#gc-sel button').forEach(b=>b.classList.toggle('on',b.dataset.g===id));
+  const g=GC[id].g;$('#gc-note').textContent=GC[id].n;
+  $('#gc-pal').innerHTML=[...new Set(g)].sort((a,b)=>a.localeCompare(b)).map(k=>`<button class="btn" data-c="${esc(k)}">${esc(k)}</button>`).join('');
+  $('#gc-fb').className='fb';$('#gc-fb').textContent='Récite la grille : touche les accords dans l’ordre, sans regarder ta feuille.';gcDraw();}
+function gcDraw(){const g=GC[GCS.id].g,done=GCS.pos>=g.length;
+  $('#gc-grid').innerHTML=g.map((k,i)=>{const known=i<GCS.pos,peek=GCS.show&&!known;
+    return `<li class="${known?'ok':i===GCS.pos&&!done?'now':''}${peek?' peek':''}" aria-label="${known||peek?esc(k):'accord '+(i+1)+' caché'}">${known||peek?esc(k):'?'}</li>`;}).join('');
+  $$('#gc-pal button').forEach(b=>{b.disabled=done;});$('#gc-show').textContent=GCS.show?'Cacher la grille':'Voir la grille';
+  const s=(S.stats.gc||{})[GCS.id];$('#gc-stat').textContent=s&&(s.ok+s.ko)?`Par cœur sans faute : ${s.ok} fois · avec des erreurs : ${s.ko}`:'Pas encore récitée.';}
+function gcTap(b){const g=GC[GCS.id].g;if(GCS.pos>=g.length)return;const want=g[GCS.pos],fb=$('#gc-fb');
+  if(b.dataset.c===want){GCS.pos++;fb.className='fb';fb.textContent=GCS.pos<g.length?`${want}, juste. Et ensuite ?`:'';if(GCS.pos>=g.length)gcEnd();else gcDraw();return;}
+  GCS.err++;b.classList.add('ko');setTimeout(()=>b.classList.remove('ko'),400);fb.className='fb ko';fb.textContent=`Pas ${b.dataset.c} : accord ${GCS.pos+1} de la grille. Réessaie (ou « Écouter »).`;}
+function gcEnd(){const s=gcSt(GCS.id),fb=$('#gc-fb');
+  if(GCS.help){fb.className='fb';fb.textContent='Grille complète, avec l’aide de « Voir la grille » : recommence sans la regarder pour qu’elle compte.';}
+  else if(!GCS.err){s.ok++;if(s.w)s.w--;fb.className='fb ok';fb.textContent='Par cœur, sans faute ! Recommence demain : c’est l’espacement qui fixe la mémoire.';}
+  else{s.ko++;s.w=Math.min(GC_WMAX,s.w+2*GCS.err);fb.className='fb ko';fb.textContent=`Grille complète avec ${GCS.err} erreur${GCS.err>1?'s':''} : elle reviendra plus souvent dans « Au hasard ».`;}
+  // rien d'enregistré pour cette grille (récitation avec aide) : pas de clé vide, la signature de sauvegarde ne bouge pas
+  if(!s.ok&&!s.ko&&!s.w)Reflect.deleteProperty(S.stats.gc,GCS.id);if(S.stats.gc&&!Object.keys(S.stats.gc).length)Reflect.deleteProperty(S.stats,'gc');saveStats();gcDraw();}
+function gcPlay(){const a=ac();if(!a)return;const g=GC[GCS.id].g,clr=()=>$$('#gc-grid li').forEach(l=>l.classList.remove('play')),bus=newBus(clr);let t=a.currentTime+.08;
+  g.forEach((k,i)=>{const c=GC_CH[k]||k;playNote(CH[c].b,t,.95,.7,bus);voicing(c,0).forEach(m=>playNote(m,t,.9,.6,bus));
+    at(t-a.currentTime,()=>$$('#gc-grid li').forEach((l,j)=>l.classList.toggle('play',j===i)));t+=1.05;});
+  busEnd(bus,t-a.currentTime+.1,clr);}
+function gcInit(){$('#gc-sel').innerHTML=Object.entries(GC).map(([k,x])=>`<button data-g="${k}">${esc(x.t)}</button>`).join('');
+  $('#gc-sel').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b)gcStart(b.dataset.g);});
+  $('#gc-pal').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b&&!b.disabled)gcTap(b);});
+  $('#gc-play').onclick=gcPlay;$('#gc-again').onclick=()=>gcStart(GCS.id);$('#gc-rand').onclick=()=>gcStart(gcPick());
+  $('#gc-show').onclick=()=>{GCS.show=!GCS.show;if(GCS.show&&GCS.pos<GC[GCS.id].g.length)GCS.help=true;gcDraw();};
+  gcStart(GCS.id);}
 
 /* ---------- Lecture ---------- */
 const LET=[0,2,4,5,7,9,11];
@@ -3662,6 +3733,7 @@ function mergeInto(d,keys){const has=k=>keys.includes(k);
   if(has('rep'))for(const k in d.rep){const a=S.rep[k],b=d.rep[k];if(!a||(b.stage||0)>(a.stage||0))S.rep[k]=b;}
   if(has('stats')){const a=S.stats,b=d.stats;a.lecture=mergeCounts(a.lecture,b.lecture);a.oreille=mergeCounts(a.oreille,b.oreille);
     if(b.ow){a.ow=isObj(a.ow)?a.ow:{};for(const k in b.ow)a.ow[k]=mx(a.ow[k],b.ow[k]);}
+    if(b.gc){a.gc=isObj(a.gc)?a.gc:{};for(const k in b.gc){const x=a.gc[k]||{ok:0,ko:0,w:0},y=b.gc[k];a.gc[k]={ok:mx(x.ok,y.ok),ko:mx(x.ko,y.ko),w:mx(x.w,y.w)};}}
     if(b.rythme){const r=a.rythme||{lvl:1,ok:0,ko:0};a.rythme={lvl:mx(r.lvl,b.rythme.lvl)||1,ok:mx(r.ok,b.rythme.ok),ko:mx(r.ko,b.rythme.ko)};}
     if(b.noms){const r=a.noms||{};a.noms={ok:mx(r.ok,b.noms.ok),ko:mx(r.ko,b.noms.ko),best:mx(r.best,b.noms.best)};}
     if(b.sprint){const r=a.sprint||{n:0,best:0,sec:0},y=b.sprint,better=y.best>r.best||(y.best===r.best&&y.sec&&(!r.sec||y.sec<r.sec));a.sprint={n:mx(r.n,y.n),best:better?y.best:r.best,sec:better?y.sec:r.sec};}}
@@ -4044,7 +4116,7 @@ function handleExtra(x){if(!x)return;const [k,v,w,span]=x.split(':');const goTo=
 /* ---------- Rendu ---------- */
 let KB;
 function renderAll(){renderTips();renderMine();renderToday();renderBlocks();renderPieces();renderPath();renderChart();renderEntries();renderQ();renderWeak();earUpdateScore();renderSnaps();
-  renderSolf();if(inCoach()){renderCoach();renderDc();renderPz();}renderLecTot();renderTrTot();if($('#ry-tot'))$('#ry-tot').textContent=(S.stats.rythme&&S.stats.rythme.ok)||0;if($('#ox-rate'))oxScore();}   // après un import ou une restauration : Solfège et Coach à jour aussi
+  renderSolf();if(inCoach()){renderCoach();renderDc();renderPz();}renderLecTot();renderTrTot();if($('#ry-tot'))$('#ry-tot').textContent=(S.stats.rythme&&S.stats.rythme.ok)||0;if($('#ox-rate'))oxScore();if($('#gc-grid'))gcDraw();}   // après un import ou une restauration : Solfège et Coach à jour aussi
 
 function init(){
   loadLocal();
@@ -4136,7 +4208,7 @@ function init(){
   $('#mel-sel').innerHTML=Object.entries(MEL).map(([k,m])=>`<button data-m="${k}" class="${k===curMel?'on':''}">${esc(m.t)}</button>`).join('');
   $('#ear-mode').innerHTML=Object.entries(EAR).map(([k,e])=>`<button data-m="${k}" class="${k===earMode?'on':''}">${esc(e.t)}</button>`).join('');
   {const po=x=>`<option value="${x.id}">${esc(x.t)}</option>`;$('#mt-preset').innerHTML=PRESETS.filter(x=>x.id==='libre').map(po).join('')+grouped(PRESETS.filter(x=>x.id!=='libre').map(x=>x.id)).map(([g,ks])=>`<optgroup label="${esc(g)}">${ks.map(k=>po(PRESETS.find(x=>x.id===k))).join('')}</optgroup>`).join('');}
-  renderChordInfo();renderProg();renderMel();earRenderOpts();oxInit();renderLecAns();drawStaff(null);applyPreset('libre');renderAll();
+  renderChordInfo();renderProg();renderMel();earRenderOpts();oxInit();gcInit();renderLecAns();drawStaff(null);applyPreset('libre');renderAll();
 
   $('#noms').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b)setNoms(b.dataset.n,true);});
   {let n='fr';try{n=localStorage.getItem('vestale-noms')||'fr';}catch(e){}if(n!=='fr')setNoms(n,false);}
