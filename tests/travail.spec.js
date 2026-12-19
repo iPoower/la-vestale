@@ -19,7 +19,7 @@ test('T1. données : chaque mesure fait juste 4 temps aux deux mains, nombre de 
     const pk = WORK[id].pickup || 0, len = i => (i === 0 && pk ? pk : bpb);
     return [id, { n: bars.length, ok: bars.every((b, i) => Math.abs(sum(b.rh) - len(i)) < 1e-9 && Math.abs(sum(b.lh) - len(i)) < 1e-9) }];
   })));
-  expect(r).toEqual({ hymne: { n: 16, ok: true }, fontaine: { n: 12, ok: true }, cancan: { n: 16, ok: true }, tabac: { n: 24, ok: true }, clair: { n: 16, ok: true }, frere: { n: 8, ok: true }, sourire: { n: 69, ok: true }, sourireFa: { n: 8, ok: true }, imagine: { n: 34, ok: true }, imagineRef: { n: 4, ok: true }, twinkle: { n: 12, ok: true }, wenceslas: { n: 17, ok: true }, gurlitt: { n: 16, ok: true }, bebe: { n: 18, ok: true }, candeur: { n: 23, ok: true }, arabesqueb: { n: 33, ok: true }, schumann1: { n: 22, ok: true }, bach846: { n: 35, ok: true }, alkan311: { n: 10, ok: true }, alkan311g: { n: 10, ok: true }, q4do: { n: 4, ok: true }, q4sol: { n: 4, ok: true }, q4re: { n: 4, ok: true }, q4fa: { n: 4, ok: true }, liszt3: { n: 61, ok: true }, clairlune: { n: 72, ok: true }, bach120: { n: 29, ok: true }, alkan8: { n: 45, ok: true } });
+  expect(r).toEqual({ hymne: { n: 16, ok: true }, fontaine: { n: 12, ok: true }, cancan: { n: 16, ok: true }, tabac: { n: 24, ok: true }, clair: { n: 16, ok: true }, frere: { n: 8, ok: true }, sourire: { n: 69, ok: true }, sourireFa: { n: 8, ok: true }, imagine: { n: 34, ok: true }, imagineRef: { n: 4, ok: true }, accdo: { n: 24, ok: true }, twinkle: { n: 12, ok: true }, wenceslas: { n: 17, ok: true }, gurlitt: { n: 16, ok: true }, bebe: { n: 18, ok: true }, candeur: { n: 23, ok: true }, arabesqueb: { n: 33, ok: true }, schumann1: { n: 22, ok: true }, bach846: { n: 35, ok: true }, alkan311: { n: 10, ok: true }, alkan311g: { n: 10, ok: true }, q4do: { n: 4, ok: true }, q4sol: { n: 4, ok: true }, q4re: { n: 4, ok: true }, q4fa: { n: 4, ok: true }, liszt3: { n: 61, ok: true }, clairlune: { n: 72, ok: true }, bach120: { n: 29, ok: true }, alkan8: { n: 45, ok: true } });
 });
 
 test('T2. Hymne, mesure 1 : notes et doigts des deux mains sur le clavier', async ({ page }) => {
@@ -146,5 +146,7 @@ test('T10. les deux mains ne jouent jamais la même touche en même temps', asyn
     const r = spans('rh'), l = spans('lh');
     return r.flatMap(([m, a, z]) => l.filter(([n, c, d]) => n === m && a < d && c < z).map(() => `${id} mesure ${i + 1} note ${m}`));
   })));
-  expect(clashes).toEqual([]);
+  // Seule exception, imprimée sur la feuille « Accords Do Maj / la min » : mesures 18 et 20, la main droite rejoue en croches
+  // la note que tient la main gauche (Sol3, puis La3). La feuille fait foi ; l'app le signale dans la source du morceau.
+  expect(clashes).toEqual([...Array(4).fill('accdo mesure 18 note 55'), ...Array(4).fill('accdo mesure 20 note 57')]);
 });
