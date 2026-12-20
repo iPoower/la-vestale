@@ -147,6 +147,14 @@ En tête de l'onglet Jouer, un parcours guide tout le morceau : écouter ; puis,
 
 Dans le Coach, l'étape « 1. Déchiffrer » donne la carte d'identité du morceau (tonalité et armure, mesure et comptage, tempo, étendue de chaque main, position de départ, mesures identiques, pièges repérés : grands sauts, altérations hors armure, passages chargés, mesures où l'on a déjà bloqué), puis guide la lecture d'une mesure note par note : nommer la note sur la portée, la trouver sur le clavier, l'écouter. La portée affiche la tonalité à la clé, comme sur une partition (armure dessinée après les clés ; une altération écrite vaut jusqu'à la barre ; bécarre pour l'annuler), et la tonalité est rappelée au-dessus de la portée. La page ne se déplace pas entre deux réponses. Une mesure lue sans erreur est retenue ; après 2 à 4 mesures, l'app propose de les jouer avec « Écoute-moi ».
 
+### Mon concert (Il y a ton sourire)
+Morceaux › Il y a ton sourire › « Préparer un concert » : la date et le tempo (40 à 90), gardés sur le téléphone seulement (et dans tes sauvegardes).
+Aujourd'hui affiche alors la carte « Mon concert » : J-n, l'étape du jour et « Filer le morceau ». Le filage : une mesure de décompte, l'accord en grand,
+le suivant, la mesure sur 69 et les temps ; « croches dans 2 mesures » avant la mesure 58 ; jamais d'arrêt automatique, un seul Stop. Bilan en deux
+touches après un filage complet (de la mesure 1 à la fin). Sans concert préparé, rien n'est enregistré.
+Le filage est le test en conditions de concert ; le travail par sections se fait dans la Répétition (Plus › Tempo), que la carte propose aux
+étapes « par sections » et « croches de la mesure 58 ». Filage, Répétition et métronome ne jouent jamais ensemble.
+
 ## Écoute réaliste
 
 Dans Clavier › Enchaînements, une partition entière se joue par défaut au tempo de la partition (valeur indicative), avec les nuances de l'édition Mutopia quand elle en a (Burgmüller op. 100 n° 1 et 2, Liszt), la pédale de l'édition (Liszt) ou une pédale automatique, levée à chaque mesure et à chaque nouvelle basse (Debussy, Alkan : approximation), les reprises et 1re / 2e fins (Burgmüller) et un ralenti final. Décocher « Écoute réaliste » revient à la lecture métronomique.
