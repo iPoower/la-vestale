@@ -284,8 +284,14 @@ for (const [nom, vp] of [['390 × 844', { width: 390, height: 844 }], ['414 × 8
     await page.goto('./#seance');
     const mesure = () => page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      petits: [...document.querySelectorAll('#cc-card button, #cc-fil button')].filter(e => /** @type {HTMLElement} */ (e).offsetParent !== null)
+      petits: [...document.querySelectorAll('#cc-card button, #cc-card a, #cc-fil button')].filter(e => /** @type {HTMLElement} */ (e).offsetParent !== null)
         .map(e => [e.textContent, Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => +h < 44) }));
+    expect(await mesure()).toEqual({ scroll: 0, petits: [] });
+    // étape « croches » : le lien vers la Répétition est visible, et lisible
+    await page.clock.setFixedTime(new Date('2030-03-21T12:00:00Z'));
+    // @ts-ignore
+    await page.evaluate(() => renderConcert());
+    await expect(page.locator('#cc-rp')).toBeVisible();
     expect(await mesure()).toEqual({ scroll: 0, petits: [] });
     await page.locator('#cc-go').click();
     expect(await mesure()).toEqual({ scroll: 0, petits: [] });
@@ -400,10 +406,12 @@ test('CC19. un filage avec le piano de l’app est noté comme tel ; « Ne pas n
   expect((await etat(page)).cc.f.map(x => x.slice(1))).toEqual([[0, 0, 90, 0, 1]]);
 });
 
-for (const [jour, etape, lien, de, a] of [['2030-03-16', 'sec', 'Une section en boucle', null, null], ['2030-03-21', 'cro', 'Les croches (mesures 58 à 69)', '58', '69'], ['2030-03-28', 'tout', null, null, null]]) {
+for (const [jour, etape, lien, de, a] of [['2030-03-16', 'sec', 'Travailler une section', '1', '69'], ['2030-03-21', 'cro', 'Les croches (mesures 58 à 69) en boucle', '58', '69'], ['2030-03-28', 'tout', null, null, null], ['2030-03-05', 'acc', null, null, null], ['2030-04-02', 'calme', null, null, null], ['2030-04-05', 'jour', null, null, null]]) {
   test(`CC20. lien vers la Répétition (Plus › Tempo) selon l’étape : ${etape}`, async ({ page }) => {
     await page.clock.setFixedTime(new Date(`${jour}T12:00:00Z`));
     await poser(page, { d: '2030-04-05', bpm: 80, f: [] });
+    const REPET = JSON.stringify({ v: 1, p: { sourire: { c: { 5: 'repère fictif' }, bpm: 72 } } });   // tempo et repère gardés dans la Répétition
+    await page.addInitScript(r => { if (!localStorage.getItem('vestale-repet-v1')) localStorage.setItem('vestale-repet-v1', r); }, REPET);
     await page.goto('./#seance');
     await expect(page.locator('#cc-card button:visible')).toHaveCount(1);          // toujours un seul bouton
     if (!lien) { await expect(page.locator('#cc-rp')).toBeHidden(); return; }
@@ -411,7 +419,11 @@ for (const [jour, etape, lien, de, a] of [['2030-03-16', 'sec', 'Une section en 
     await page.locator('#cc-rp').click();
     await expect(page).toHaveURL(/#tempo$/);
     await expect(page.locator('#rp-piece')).toHaveValue('sourire');
-    if (de) { await expect(page.locator('#rp-from')).toHaveValue(de); await expect(page.locator('#rp-to')).toHaveValue(a); }
+    await expect(page.locator('#rp-card')).toBeInViewport();                        // la page défile jusqu'à la Répétition
+    await expect(page.locator('#rp-from')).toHaveValue(de); await expect(page.locator('#rp-to')).toHaveValue(a);
+    if (etape === 'cro') await expect(page.locator('#rp-loop')).toBeChecked();      // « en boucle » : la boucle est cochée
+    // @ts-ignore
+    expect(await page.evaluate(() => localStorage.getItem('vestale-repet-v1'))).toBe(REPET);   // données de la Répétition intactes
   });
 }
 
@@ -436,4 +448,14 @@ test('CC21. filage et Répétition ne jouent jamais ensemble', async ({ page }) 
   await expect(page.locator('#cc-p-set')).toBeVisible();
   // @ts-ignore
   await page.evaluate(() => rpStop(''));
+  // le métronome aussi : lancé pendant le filage, il l'arrête
+  await page.locator('#cc-play').click();
+  // @ts-ignore
+  expect(await page.evaluate(() => !!CC.run)).toBe(true);
+  // @ts-ignore
+  await page.evaluate(() => mtStart());
+  // @ts-ignore
+  expect(await page.evaluate(() => [MT.on, CC.run])).toEqual([true, null]);
+  // @ts-ignore
+  await page.evaluate(() => mtStop());
 });

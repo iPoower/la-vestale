@@ -2094,7 +2094,7 @@ function renderConcert(){const c=$('#cc-card');if(!c)return;const x=S.cc;if(!x||
   const ok=x.f.filter(f=>f[1]===0).length;$('#cc-res').textContent=x.f.length?`Filages complets : ${x.f.length} · sans arrêt : ${ok}`:'Aucun filage noté pour l’instant.';
   $('#cc-go').hidden=n<0;$('#cc-off').hidden=n>=0;
   // Travail par sections : la Répétition (Plus › Tempo) ; le filage reste le test en conditions de concert.
-  const rp=$('#cc-rp');rp.hidden=!(s.k==='sec'||s.k==='cro');rp.dataset.k=s.k;rp.textContent=s.k==='cro'?'Les croches (mesures 58 à 69) en boucle : Répétition ›':'Une section en boucle : Répétition ›';}
+  const rp=$('#cc-rp');rp.hidden=!(s.k==='sec'||s.k==='cro');rp.dataset.k=s.k;rp.textContent=s.k==='cro'?'Les croches (mesures 58 à 69) en boucle : Répétition ›':'Travailler une section : Répétition ›';}
 // Formulaire « Préparer un concert » (depuis Morceaux).
 function ccOpenSet(){const x=S.cc;$('#cc-cfg-off').hidden=!x||!!x.off;$('#cc-date').value=x?x.d:'';$('#cc-bpm').value=x?x.bpm:80;$('#cc-err').textContent='';$('#cc-cfg').classList.remove('hidden');$('#cc-date').focus();}
 function ccSaveSet(){const d=$('#cc-date').value,bpm=intIn($('#cc-bpm').value,40,90),err=$('#cc-err');
@@ -2149,7 +2149,9 @@ function ccNote(arr,zone){const r=CC.last;if(!r||!S.cc)return;S.cc.f.push([Date.
 function ccInit(){
   $('#cc-go').onclick=ccOpenFil;
   $('#cc-rp').onclick=e=>{e.preventDefault();const cro=e.currentTarget.dataset.k==='cro';location.hash='#tempo';
-    setTimeout(()=>{handleExtra('rp:sourire');if(cro){const g=rpG();if(g.cro!=null)rpRange(g.cro+1,g.grid.length);}},60);};$('#cc-off').onclick=()=>{if(!S.cc)return;S.cc.off=1;ccSave();renderConcert();toast('Carte retirée : tes filages restent enregistrés');};
+    setTimeout(()=>{handleExtra('rp:sourire');if(cro){const g=rpG();if(g.cro!=null)rpRange(g.cro+1,g.grid.length);$('#rp-loop').checked=true;}},60);};
+  // (la case « En boucle » n'est pas enregistrée : les données de la Répétition ne changent pas)
+  $('#cc-off').onclick=()=>{if(!S.cc)return;S.cc.off=1;ccSave();renderConcert();toast('Carte retirée : tes filages restent enregistrés');};
   $('#cc-cfg-ok').onclick=ccSaveSet;$('#cc-cfg-no').onclick=()=>$('#cc-cfg').classList.add('hidden');
   $('#cc-cfg-off').onclick=()=>{if(!S.cc)return;S.cc.off=1;$('#cc-cfg').classList.add('hidden');ccSave();renderConcert();toast('Carte retirée : tes filages restent enregistrés');};
   $('#cc-nonote').onclick=()=>{CC.last=null;$('#cc-fil').classList.add('hidden');$('#cc-go').focus();};
@@ -2250,7 +2252,7 @@ function mtSchedule(){const a=AC;const step=60/MT.bpm/(MT.sub?2:1);const per=MT.
 function mtDraw(){const a=AC;while(MT.queue.length&&MT.queue[0].t<=a.currentTime){const q=MT.queue.shift();$$('#mt-dots i').forEach(x=>x.classList.remove('lit'));
     const el=$(`#mt-dots i[data-k="${q.isBeat?'b':'s'}${q.beat}"]`);if(el)el.classList.add('lit');$('#mt-count').textContent=q.isBeat?String(q.beat+1):'et';}
   if(MT.on)MT.raf=requestAnimationFrame(mtDraw);}
-function mtStart(){const a=ac();if(!a)return;if(RP.on)rpStop('');MT.on=true;awake('metro',true);MT.i=0;MT.queue=[];MT.next=a.currentTime+.08;mtSchedule();MT.timer=setInterval(mtSchedule,25);MT.raf=requestAnimationFrame(mtDraw);$('#mt-go').textContent='Arrêter';}
+function mtStart(){const a=ac();if(!a)return;if(RP.on)rpStop('');if(CC.run)ccStop();MT.on=true;awake('metro',true);MT.i=0;MT.queue=[];MT.next=a.currentTime+.08;mtSchedule();MT.timer=setInterval(mtSchedule,25);MT.raf=requestAnimationFrame(mtDraw);$('#mt-go').textContent='Arrêter';}
 function mtStop(){MT.on=false;awake('metro',false);clearInterval(MT.timer);cancelAnimationFrame(MT.raf);$$('#mt-dots i').forEach(x=>x.classList.remove('lit'));$('#mt-count').textContent='';$('#mt-go').textContent='Démarrer';}
 function mtChip(){const c=$('#mt-chip');if(!c)return;const v=(location.hash||'').slice(1)||'seance';c.classList.toggle('hidden',!MT.on||v==='tempo');c.textContent=`♩ = ${MT.bpm} · Arrêter`;}
 function mtRestartIfOn(){if(MT.on){mtStop();mtStart();}}
