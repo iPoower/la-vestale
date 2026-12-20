@@ -399,3 +399,41 @@ test('CC19. un filage avec le piano de l’app est noté comme tel ; « Ne pas n
   }
   expect((await etat(page)).cc.f.map(x => x.slice(1))).toEqual([[0, 0, 90, 0, 1]]);
 });
+
+for (const [jour, etape, lien, de, a] of [['2030-03-16', 'sec', 'Une section en boucle', null, null], ['2030-03-21', 'cro', 'Les croches (mesures 58 à 69)', '58', '69'], ['2030-03-28', 'tout', null, null, null]]) {
+  test(`CC20. lien vers la Répétition (Plus › Tempo) selon l’étape : ${etape}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${jour}T12:00:00Z`));
+    await poser(page, { d: '2030-04-05', bpm: 80, f: [] });
+    await page.goto('./#seance');
+    await expect(page.locator('#cc-card button:visible')).toHaveCount(1);          // toujours un seul bouton
+    if (!lien) { await expect(page.locator('#cc-rp')).toBeHidden(); return; }
+    await expect(page.locator('#cc-rp')).toContainText(lien);
+    await page.locator('#cc-rp').click();
+    await expect(page).toHaveURL(/#tempo$/);
+    await expect(page.locator('#rp-piece')).toHaveValue('sourire');
+    if (de) { await expect(page.locator('#rp-from')).toHaveValue(de); await expect(page.locator('#rp-to')).toHaveValue(a); }
+  });
+}
+
+test('CC21. filage et Répétition ne jouent jamais ensemble', async ({ page }) => {
+  await poser(page, { d: '2030-04-05', bpm: 80, f: [] });
+  await page.clock.setFixedTime(new Date('2030-03-28T12:00:00Z'));
+  await page.goto('./#seance');
+  // une répétition en cours, puis « Démarrer » le filage : la répétition s'arrête
+  // @ts-ignore
+  await page.evaluate(() => rpStart());
+  // @ts-ignore
+  expect(await page.evaluate(() => RP.on)).toBe(true);
+  await page.locator('#cc-go').click();
+  await page.locator('#cc-play').click();
+  // @ts-ignore
+  expect(await page.evaluate(() => [RP.on, !!CC.run])).toEqual([false, true]);
+  // et l'inverse : une répétition lancée pendant le filage l'arrête
+  // @ts-ignore
+  await page.evaluate(() => rpStart());
+  // @ts-ignore
+  expect(await page.evaluate(() => [RP.on, CC.run])).toEqual([true, null]);
+  await expect(page.locator('#cc-p-set')).toBeVisible();
+  // @ts-ignore
+  await page.evaluate(() => rpStop(''));
+});

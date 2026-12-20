@@ -69,6 +69,7 @@ ol.blocks li>div,.pf-item,#pf-hist,#pf-bilan,#pf-today,#pf-done,#rb-sub{min-widt
 .ex-pick{border-color:var(--laiton)!important;background:#2a2219}
 .tour{border-color:var(--laiton)}.tour h2{margin:6px 0}.go-big{width:100%;font-size:1.1rem;min-height:54px;margin:6px 0 4px}
 .cc-card{border-color:var(--laiton)}
+.cc-rp{display:inline-flex;align-items:center;min-height:44px;color:var(--laiton);font-weight:700}
 .cc-fil{position:fixed;inset:0;z-index:60;background:var(--ebene);overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 .cc-fil.hidden{display:none}
 .cc-panel{max-width:560px;margin:0 auto}
@@ -319,6 +320,20 @@ input[type=range]{width:100%;accent-color:var(--laiton);min-height:30px}
 .dots i.sub{width:10px;height:10px}
 .dots i.sub.lit{background:var(--feutre)}
 .count{text-align:center;font-family:var(--display);font-size:1.5rem;color:var(--muted);min-height:2rem}
+/* Répétition : la grille du morceau calée sur le clic (une ligne = un tour de grille). */
+.rp-range label.field{flex:1;min-width:120px}
+.rp-now{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;border-top:1px solid var(--ligne);padding-top:10px}
+.rp-now b{font-family:var(--display);font-size:4.2rem;color:var(--ivoire);line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.rp-cue{font-size:1.2rem;font-weight:700;color:var(--laiton);min-height:1.5em;overflow-wrap:anywhere}
+.rp-grid{display:grid;grid-template-columns:repeat(var(--rp-cols,4),minmax(0,1fr));gap:6px;max-height:36vh;overflow-y:auto;position:relative;padding:2px;overscroll-behavior:contain}
+.rp-m{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:5px 4px;min-width:0;touch-action:manipulation}
+.rp-m small{font-size:.72rem;font-weight:400;color:var(--muted)}
+.rp-m.now small{color:#1a140c}
+.rp-m.brk{grid-column-start:1}
+.rp-m.cro{border-style:dashed}
+.rp-m.cue{box-shadow:inset 0 -3px 0 var(--feutre)}
+.rp-m.out{opacity:.4}
+.rp-ed{border:1px solid var(--laiton-d);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .ladder{display:flex;gap:8px}
 .ladder i{width:26px;height:26px;border-radius:50%;border:2px solid var(--ligne)}
 .ladder i.on{background:var(--ok);border-color:var(--ok)}
@@ -387,6 +402,7 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     <p><b id="cc-step"></b></p>
     <p class="small" id="cc-desc"></p>
     <button class="btn primary go-big" id="cc-go" type="button">▶ Filer le morceau</button>
+    <a class="small cc-rp" id="cc-rp" href="#tempo" hidden></a>
     <button class="btn" id="cc-off" type="button" hidden>Retirer la carte (tes filages restent)</button>
     <p class="small muted" id="cc-res"></p>
   </div>
@@ -775,6 +791,28 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
       <label class="toggle"><input type="checkbox" id="mt-sub"> Croches « 1 et 2 et »</label>
     </div>
     <button class="btn primary big" id="mt-go">Démarrer</button>
+  </div>
+  <div class="card" id="rp-card">
+    <div class="row between"><h2>Répétition</h2><select id="rp-piece" aria-label="Morceau à répéter" style="max-width:60%"></select></div>
+    <p class="small muted" id="rp-note"></p>
+    <div class="bpm"><button class="btn round" id="rp-minus" aria-label="Moins 2">−</button><b id="rp-bpm">66</b><button class="btn round" id="rp-plus" aria-label="Plus 2">+</button></div>
+    <input type="range" id="rp-tempo" min="30" max="80" value="66" aria-label="Tempo de la répétition">
+    <span class="small muted" id="rp-gap" style="text-align:center"></span>
+    <div class="row"><button class="chip" id="rp-slow">Le plus lent</button><button class="chip" id="rp-full">Tempo de la feuille</button></div>
+    <div class="row rp-range"><label class="field">De la mesure<input type="number" id="rp-from" inputmode="numeric" min="1" value="1"></label><label class="field">à la mesure<input type="number" id="rp-to" inputmode="numeric" min="1" value="1"></label></div>
+    <div class="row"><button class="chip" id="rp-all">Tout</button><button class="chip" id="rp-cro">En croches</button></div>
+    <div class="row between"><label class="toggle"><input type="checkbox" id="rp-loop"> En boucle</label><label class="toggle" id="rp-sub-l"><input type="checkbox" id="rp-sub" checked> <span id="rp-sub-t">Croches audibles</span></label></div>
+    <button class="btn primary big" id="rp-go">Démarrer</button>
+    <p class="small" id="rp-msg" aria-live="polite"></p>
+    <div class="rp-now" id="rp-now"><span class="small muted" id="rp-where"></span><b id="rp-chord"></b><span class="rp-cue" id="rp-cue"></span><span class="small muted" id="rp-next"></span></div>
+    <div class="dots" id="rp-dots"></div>
+    <div class="rp-grid" id="rp-grid"></div>
+    <div class="rp-ed hidden" id="rp-ed">
+      <span class="small muted" id="rp-ed-h"></span>
+      <label class="field">Ton repère (quelques mots de ta feuille)<input type="text" id="rp-ed-t" maxlength="60" autocomplete="off"></label>
+      <div class="row"><button class="btn primary" id="rp-ed-save">Enregistrer</button><button class="btn" id="rp-ed-del">Effacer</button><button class="btn ghost" id="rp-ed-from">Partir d’ici</button><button class="btn ghost" id="rp-ed-close">Fermer</button></div>
+    </div>
+    <p class="small muted">Touche une mesure pour y noter un repère ou pour partir de là. Tes repères restent sur cet appareil : ils ne sont ni envoyés, ni dans la sauvegarde. L’app ne contient ni la mélodie ni les paroles (œuvre protégée) : lis-les sur ta feuille.</p>
   </div>
   <div class="card">
     <h2>Échelle des 3 réussites</h2>
@@ -2054,7 +2092,9 @@ function renderConcert(){const c=$('#cc-card');if(!c)return;const x=S.cc;if(!x||
   const n=ccDays(x.d),s=ccStep(n,x.bpm);$('#cc-j').textContent=n>0?`J-${n}`:n===0?'Jour J':'Passé';
   $('#cc-step').textContent=s.t;$('#cc-desc').textContent=s.d;
   const ok=x.f.filter(f=>f[1]===0).length;$('#cc-res').textContent=x.f.length?`Filages complets : ${x.f.length} · sans arrêt : ${ok}`:'Aucun filage noté pour l’instant.';
-  $('#cc-go').hidden=n<0;$('#cc-off').hidden=n>=0;}
+  $('#cc-go').hidden=n<0;$('#cc-off').hidden=n>=0;
+  // Travail par sections : la Répétition (Plus › Tempo) ; le filage reste le test en conditions de concert.
+  const rp=$('#cc-rp');rp.hidden=!(s.k==='sec'||s.k==='cro');rp.dataset.k=s.k;rp.textContent=s.k==='cro'?'Les croches (mesures 58 à 69) en boucle : Répétition ›':'Une section en boucle : Répétition ›';}
 // Formulaire « Préparer un concert » (depuis Morceaux).
 function ccOpenSet(){const x=S.cc;$('#cc-cfg-off').hidden=!x||!!x.off;$('#cc-date').value=x?x.d:'';$('#cc-bpm').value=x?x.bpm:80;$('#cc-err').textContent='';$('#cc-cfg').classList.remove('hidden');$('#cc-date').focus();}
 function ccSaveSet(){const d=$('#cc-date').value,bpm=intIn($('#cc-bpm').value,40,90),err=$('#cc-err');
@@ -2082,7 +2122,7 @@ function ccMode(m){['set','play','bilan'].forEach(k=>{$('#cc-p-'+k).hidden=k!==m
 // Horloge de l'affichage : celle du son (comme le métronome, mtDraw), lue à chaque image ; les tests peuvent la remplacer.
 function ccNow(){return AC?AC.currentTime:0;}
 function ccPlay(){const a=ac();if(!a)return;const bpm=intIn($('#cc-tempo').value,40,90);if(!bpm){toast('Le tempo va de 40 à 90.');return;}
-  ecStop();if(MT.on){mtStop();mtChip();}   // ni micro ni métronome pendant le filage
+  ecStop();if(MT.on){mtStop();mtChip();}if(RP.on)rpStop('');   // ni micro, ni métronome, ni répétition pendant le filage
   CC.bpm=bpm;CC.piano=$('#cc-piano').checked;
   const p=ccPlan(CC.start,bpm,CC.clic,CC.piano),run={start:CC.start,bpm,clic:CC.clic,piano:CC.piano?1:0,done:false,broken:false,shown:-1};CC.run=run;
   const bus=newBus(()=>{awake('cc',false);if(CC.run===run){CC.run=null;ccMode('set');$('#cc-play').focus();}});
@@ -2107,7 +2147,9 @@ function ccStop(){stopBus();}
 function ccNote(arr,zone){const r=CC.last;if(!r||!S.cc)return;S.cc.f.push([Date.now(),arr,zone||0,r.bpm,r.clic,r.piano]);if(S.cc.f.length>300)S.cc.f.splice(0,S.cc.f.length-300);
   CC.last=null;ccSave();renderConcert();$('#cc-fil').classList.add('hidden');$('#cc-go').focus();toast(arr===0?'Filage sans arrêt noté. Bravo.':'Filage noté. Reprends l’endroit qui a lâché, lentement.');}
 function ccInit(){
-  $('#cc-go').onclick=ccOpenFil;$('#cc-off').onclick=()=>{if(!S.cc)return;S.cc.off=1;ccSave();renderConcert();toast('Carte retirée : tes filages restent enregistrés');};
+  $('#cc-go').onclick=ccOpenFil;
+  $('#cc-rp').onclick=e=>{e.preventDefault();const cro=e.currentTarget.dataset.k==='cro';location.hash='#tempo';
+    setTimeout(()=>{handleExtra('rp:sourire');if(cro){const g=rpG();if(g.cro!=null)rpRange(g.cro+1,g.grid.length);}},60);};$('#cc-off').onclick=()=>{if(!S.cc)return;S.cc.off=1;ccSave();renderConcert();toast('Carte retirée : tes filages restent enregistrés');};
   $('#cc-cfg-ok').onclick=ccSaveSet;$('#cc-cfg-no').onclick=()=>$('#cc-cfg').classList.add('hidden');
   $('#cc-cfg-off').onclick=()=>{if(!S.cc)return;S.cc.off=1;$('#cc-cfg').classList.add('hidden');ccSave();renderConcert();toast('Carte retirée : tes filages restent enregistrés');};
   $('#cc-nonote').onclick=()=>{CC.last=null;$('#cc-fil').classList.add('hidden');$('#cc-go').focus();};
@@ -2208,7 +2250,7 @@ function mtSchedule(){const a=AC;const step=60/MT.bpm/(MT.sub?2:1);const per=MT.
 function mtDraw(){const a=AC;while(MT.queue.length&&MT.queue[0].t<=a.currentTime){const q=MT.queue.shift();$$('#mt-dots i').forEach(x=>x.classList.remove('lit'));
     const el=$(`#mt-dots i[data-k="${q.isBeat?'b':'s'}${q.beat}"]`);if(el)el.classList.add('lit');$('#mt-count').textContent=q.isBeat?String(q.beat+1):'et';}
   if(MT.on)MT.raf=requestAnimationFrame(mtDraw);}
-function mtStart(){const a=ac();if(!a)return;MT.on=true;awake('metro',true);MT.i=0;MT.queue=[];MT.next=a.currentTime+.08;mtSchedule();MT.timer=setInterval(mtSchedule,25);MT.raf=requestAnimationFrame(mtDraw);$('#mt-go').textContent='Arrêter';}
+function mtStart(){const a=ac();if(!a)return;if(RP.on)rpStop('');MT.on=true;awake('metro',true);MT.i=0;MT.queue=[];MT.next=a.currentTime+.08;mtSchedule();MT.timer=setInterval(mtSchedule,25);MT.raf=requestAnimationFrame(mtDraw);$('#mt-go').textContent='Arrêter';}
 function mtStop(){MT.on=false;awake('metro',false);clearInterval(MT.timer);cancelAnimationFrame(MT.raf);$$('#mt-dots i').forEach(x=>x.classList.remove('lit'));$('#mt-count').textContent='';$('#mt-go').textContent='Démarrer';}
 function mtChip(){const c=$('#mt-chip');if(!c)return;const v=(location.hash||'').slice(1)||'seance';c.classList.toggle('hidden',!MT.on||v==='tempo');c.textContent=`♩ = ${MT.bpm} · Arrêter`;}
 function mtRestartIfOn(){if(MT.on){mtStop();mtStart();}}
@@ -2216,6 +2258,82 @@ function applyPreset(id){const p=PRESETS.find(x=>x.id===id)||PRESETS[0];MT.prese
   $$('#mt-beats button').forEach(b=>b.classList.toggle('on',+b.dataset.b===p.b));const saved=S.rep[p.id]&&S.rep[p.id].bpm;mtSet(saved||p.start);
   $('#mt-target').textContent=(p.note||'')+(saved?` Ton dernier tempo propre : ${saved}.`:'');$('#mt-preset').value=p.id;MT.okRun=0;MT.koRun=0;ladderDraw();mtDots();mtRestartIfOn();}
 function ladderDraw(msg){$$('#ld-dots i').forEach((d,i)=>d.classList.toggle('on',i<MT.okRun));if(msg!=null)$('#ld-msg').textContent=msg;}
+
+/* ---------- Répétition : la grille du morceau, mesure par mesure, calée sur le clic ---------- */
+// Grilles connues de l'app : noms d'accords seulement (œuvre protégée : ni mélodie ni paroles).
+// lead : mesures avant le premier tour de grille (l'intro) ; cro : première mesure en croches sur la feuille (index à partir de 0).
+// Les repères sont saisis par l'élève, d'après sa feuille : ils restent sur l'appareil (clé à part), jamais dans le dépôt ni l'export.
+const RP_GRIDS={sourire:{t:'Il y a ton sourire',b:4,grid:SOUR_GRID,lead:1,cro:SOUR_CRO,start:66,target:80}};
+const RP_LS='vestale-repet-v1',RP_CUE_MAX=60;
+const RP={on:false,id:'sourire',bpm:66,from:0,to:0,loop:false,sub:true,bar:-1,step:0,next:0,ctx:null,timer:null,raf:0,queue:[],done:false,cur:-1,cnt:false,ed:-1};
+function rpLoad(){let j=null;try{j=JSON.parse(localStorage.getItem(RP_LS)||'null');}catch(e){}const out={};
+  if(isObj(j)&&isObj(j.p))Object.keys(RP_GRIDS).forEach(id=>{const p=j.p[id];if(!isObj(p))return;const n=RP_GRIDS[id].grid.length,c={};
+    if(isObj(p.c))Object.keys(p.c).slice(0,400).forEach(k=>{const m=intIn(k,1,n),t=str(p.c[k],RP_CUE_MAX).trim();if(m&&t&&String(m)===k)c[m]=t;});
+    const o={c};const b=intIn(p.bpm,30,180);if(b)o.bpm=b;out[id]=o;});
+  return out;}
+let RP_DATA=rpLoad();
+function rpSave(){try{localStorage.setItem(RP_LS,JSON.stringify({v:1,p:RP_DATA}));return true;}catch(e){toast('Stockage plein : repère non enregistré.');return false;}}
+const rpG=()=>RP_GRIDS[RP.id];
+const rpCues=()=>(RP_DATA[RP.id]&&RP_DATA[RP.id].c)||{};
+const rpMine=()=>RP_DATA[RP.id]||(RP_DATA[RP.id]={c:{}});
+// Tempo de répétition : du plus lent (30, comme le métronome) jusqu'au tempo de la feuille, jamais au-dessus.
+const RP_MIN=30;
+function rpSet(b){const hi=rpG().target;RP.bpm=Math.max(RP_MIN,Math.min(hi,Math.round(+b||RP_MIN)));$('#rp-bpm').textContent=RP.bpm;
+  const r=$('#rp-tempo');r.min=RP_MIN;r.max=hi;r.value=RP.bpm;$('#rp-minus').disabled=RP.bpm<=RP_MIN;$('#rp-plus').disabled=RP.bpm>=hi;
+  $('#rp-slow').textContent=`Minimum · ${RP_MIN}`;$('#rp-full').textContent=`Feuille · ${hi}`;
+  $('#rp-gap').textContent=RP.bpm>=hi?'au tempo de la feuille':`${hi-RP.bpm} sous la feuille`;}
+function rpRangeRead(){const n=rpG().grid.length;let a=intIn($('#rp-from').value,1,n),b=intIn($('#rp-to').value,1,n);if(!a)a=1;if(!b)b=n;if(b<a)[a,b]=[b,a];
+  $('#rp-from').value=a;$('#rp-to').value=b;RP.from=a-1;RP.to=b-1;}
+function rpMarkRange(){$$('#rp-grid .rp-m').forEach(el=>{const i=+el.dataset.m;el.classList.toggle('out',i<RP.from||i>RP.to);});}
+function rpGrid(){const g=rpG(),c=rpCues(),box=$('#rp-grid');box.style.setProperty('--rp-cols',g.b===3?3:4);
+  box.innerHTML=g.grid.map((ch,i)=>`<button class="chip rp-m${i===g.lead?' brk':''}${g.cro!=null&&i>=g.cro?' cro':''}${c[i+1]?' cue':''}" data-m="${i}" aria-label="Mesure ${i+1}, ${esc(ch)}${c[i+1]?', repère : '+esc(c[i+1]):''}"><small>${i+1}</small>${esc(ch)}</button>`).join('');
+  RP.cur=-1;rpMarkRange();}
+function rpDots(beat){const g=rpG();let h='';for(let b=0;b<g.b;b++)h+=`<i class="${b===0?'acc':''}${b===beat?' lit':''}"></i>`;$('#rp-dots').innerHTML=h;}
+function rpScroll(i){const box=$('#rp-grid'),el=box.querySelector(`[data-m="${i}"]`);if(el)box.scrollTop=Math.max(0,el.offsetTop-box.clientHeight/3);}
+// Affiche la mesure i (index) au temps beat (-1 : à l'arrêt) ; cnt : mesure de décompte avant la mesure i.
+function rpShow(i,beat,cnt){const g=rpG(),n=g.grid.length,c=rpCues();
+  $('#rp-where').textContent=cnt?`Décompte : ${beat+1} / ${g.b}`:`Mesure ${i+1} / ${n}${g.cro!=null&&i>=g.cro?' · en croches':''}`;
+  $('#rp-chord').textContent=g.grid[i];$('#rp-cue').textContent=c[i+1]||'';
+  const nx=cnt?i:(i<RP.to?i+1:(RP.loop?RP.from:-1));
+  $('#rp-next').textContent=cnt?`Départ mesure ${i+1}`:nx<0?'Dernière mesure':`Ensuite : ${g.grid[nx]}${c[nx+1]?' · '+c[nx+1]:''}`;
+  rpDots(beat);
+  if(i!==RP.cur||cnt!==RP.cnt){const old=$('#rp-grid .rp-m.now');if(old)old.classList.remove('now');const el=$(`#rp-grid [data-m="${i}"]`);if(el&&!cnt)el.classList.add('now');RP.cur=i;RP.cnt=cnt;rpScroll(i);}}
+function rpSchedule(){if(!RP.on)return;const a=AC;
+  if(a!==RP.ctx){rpStop('Le son a été coupé : relance la répétition.');return;}
+  if(RP.next<a.currentTime-.25){const m=Math.max(RP.cur,RP.from)+1;rpStop(`Répétition interrompue : reprends à la mesure ${m}.`);$('#rp-from').value=m;rpRangeRead();rpMarkRange();return;}
+  const g=rpG(),per=g.b*2;
+  while(!RP.done&&RP.next<a.currentTime+.12){const s=RP.step,beat=s>>1,isBeat=s%2===0,cnt=RP.bar<0;
+    if(isBeat)click(RP.next,beat===0?'acc':'beat');
+    else if(!cnt&&RP.sub&&g.cro!=null&&RP.bar>=g.cro)click(RP.next,'sub');   // croches de la feuille : le clic les marque aussi
+    if(isBeat)RP.queue.push({t:RP.next,bar:cnt?RP.from:RP.bar,beat,cnt});
+    RP.next+=60/RP.bpm/2;RP.step++;
+    if(RP.step>=per){RP.step=0;if(RP.bar<0)RP.bar=RP.from;else if(RP.bar<RP.to)RP.bar++;else if(RP.loop)RP.bar=RP.from;else{RP.done=true;RP.queue.push({t:RP.next,end:true});}}}}
+function rpDraw(){if(!RP.on)return;const a=AC;
+  while(RP.queue.length&&RP.queue[0].t<=a.currentTime){const q=RP.queue.shift();
+    if(q.end){rpStop(`Terminé : mesures ${RP.from+1} à ${RP.to+1}. Encore une fois, ou monte de 2 si c’était propre.`);rpShow(RP.to,-1,false);return;}
+    rpShow(q.bar,q.beat,q.cnt);}
+  RP.raf=requestAnimationFrame(rpDraw);}
+function rpStart(){const a=ac();if(!a)return;if(MT.on){mtStop();mtChip();}if(CC.run)ccStop();rpRangeRead();rpMarkRange();rpEdClose();
+  Object.assign(RP,{on:true,done:false,ctx:a,bar:-1,step:0,queue:[],loop:$('#rp-loop').checked,sub:$('#rp-sub').checked,next:a.currentTime+.1});
+  awake('repet',true);rpSchedule();RP.timer=setInterval(rpSchedule,25);RP.raf=requestAnimationFrame(rpDraw);
+  $('#rp-go').textContent='Arrêter';$('#rp-msg').textContent='';rpShow(RP.from,-1,true);
+  const nav=$('nav'),box=$('#rp-msg');window.scrollTo(0,box.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);}
+function rpStop(msg){const at=RP.cur;RP.on=false;clearInterval(RP.timer);cancelAnimationFrame(RP.raf);RP.queue=[];awake('repet',false);
+  $('#rp-go').textContent='Démarrer';rpDots(-1);
+  $('#rp-msg').textContent=msg!=null?msg:(at>=0?`Arrêté à la mesure ${at+1}.`:'');}
+function rpSelect(id){if(!RP_GRIDS[id])return;if(RP.on)rpStop('');RP.id=id;const g=rpG(),n=g.grid.length,cro=g.cro!=null;$('#rp-piece').value=id;
+  rpSet((RP_DATA[id]&&RP_DATA[id].bpm)||(S.rep[id]&&S.rep[id].bpm)||g.start);
+  ['#rp-from','#rp-to'].forEach(s=>{$(s).max=n;});$('#rp-from').value=1;$('#rp-to').value=n;rpRangeRead();
+  $('#rp-cro').classList.toggle('hidden',!cro);$('#rp-sub-l').classList.toggle('hidden',!cro);
+  if(cro){$('#rp-cro').textContent=`En croches (${g.cro+1}–${n})`;$('#rp-sub-t').textContent=`Croches audibles dès la mesure ${g.cro+1}`;}
+  $('#rp-note').textContent=`${n} mesures, numérotées comme ta feuille, une ligne par tour de grille. Tempo de ${RP_MIN} jusqu’à ${g.target}, le tempo de ta feuille : démarre lent, puis monte de 2 quand c’est propre trois fois.${cro?` En croches à partir de la mesure ${g.cro+1}.`:''}`;
+  $('#rp-msg').textContent='';rpEdClose();rpGrid();rpShow(RP.from,-1,false);}
+function rpRange(a,b){if(RP.on)rpStop('');$('#rp-from').value=a;$('#rp-to').value=b;rpRangeRead();rpMarkRange();rpShow(RP.from,-1,false);}
+function rpEdOpen(i){const g=rpG();RP.ed=i;$('#rp-ed-h').textContent=`Mesure ${i+1} · ${g.grid[i]}`;$('#rp-ed-t').value=rpCues()[i+1]||'';
+  $$('#rp-grid .rp-m.on').forEach(x=>x.classList.remove('on'));const el=$(`#rp-grid [data-m="${i}"]`);if(el)el.classList.add('on');$('#rp-ed').classList.remove('hidden');}
+function rpEdClose(){RP.ed=-1;$('#rp-ed').classList.add('hidden');$$('#rp-grid .rp-m.on').forEach(x=>x.classList.remove('on'));}
+function rpEdSave(del){const i=RP.ed;if(i<0)return;const t=del?'':$('#rp-ed-t').value.trim().slice(0,RP_CUE_MAX),c=rpMine().c;
+  if(t)c[i+1]=t;else delete c[i+1];if(!rpSave())return;rpEdClose();rpGrid();rpShow(RP.from,-1,false);toast(t?`Repère enregistré (mesure ${i+1})`:`Repère effacé (mesure ${i+1})`);}
 
 /* ---------- Répertoire ---------- */
 const STAGES=['À découvrir','Lecture','Mains séparées','Mains ensemble, lent','Tempo visé','Prêt pour le cours'];
@@ -2267,7 +2385,7 @@ function renderPieces(){const G=grouped(PIECES.map(p=>p.id));$('#pc-toc').innerH
   <div class="steps">${[1,2,3,4,5].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div>
   <details class="pc-more"><summary>Objectif, piège, tempo</summary><dl><dt>Objectif</dt><dd>${esc(p.obj)}</dd><dt>Piège</dt><dd>${esc(p.piege)}</dd><dt>Tempo</dt><dd>${esc(tempo)}</dd><dt>Dernière fois</dt><dd>${lw?esc(fmtDate(lw)):'pas encore noté'}</dd>${MGP[p.id]?`<dt>Main gauche</dt><dd>${esc(MGP[p.id].t)}</dd>`:''}</dl>
   ${p.extra?`<p class="small"><span class="tag verif">À vérifier</span> ${esc(p.extra)}</p>`:''}${p.tip?`<p class="small">${esc(p.tip)}</p>`:''}</details>
-  <div class="row"><button class="btn" data-act="up" data-id="${p.id}"${st>=5?' disabled':''}>Étape suivante</button><button class="btn" data-act="down" data-id="${p.id}"${st<=0?' disabled':''}>Revenir</button><button class="btn ghost" data-act="metro" data-id="${p.id}">Métronome</button>${p.mel?`<button class="btn ghost" data-act="mel" data-id="${p.mel}">Mélodie</button>`:''}${MGP[p.id]&&MGP[p.id].mg?`<button class="btn ghost" data-act="mg" data-id="${MGP[p.id].mg}">Main gauche</button>`:''}${WORK[p.id]?`<button class="btn ghost" data-act="wk" data-id="${p.id}">Mesure par mesure</button>`:''}${p.id==='sourire'?'<button class="btn ghost" data-act="concert" data-id="sourire">Préparer un concert</button>':''}${pdfLink(p.id)}</div>${WORK[p.id]||p.mel?'':`<p class="small muted nonotes">Pas de notes dans l’app : partition protégée, travaille-la sur ta feuille. Tu peux saisir sa main droite dans Mes partitions.</p><div class="row"><button class="btn ghost" data-act="mine" data-id="${p.id}">Saisir dans Mes partitions</button></div>`}</article>`;}).join('')+'</details>';}).join('');pcFilter();}
+  <div class="row"><button class="btn" data-act="up" data-id="${p.id}"${st>=5?' disabled':''}>Étape suivante</button><button class="btn" data-act="down" data-id="${p.id}"${st<=0?' disabled':''}>Revenir</button><button class="btn ghost" data-act="metro" data-id="${p.id}">Métronome</button>${RP_GRIDS[p.id]?`<button class="btn ghost" data-act="rp" data-id="${p.id}">Répéter</button>`:''}${p.mel?`<button class="btn ghost" data-act="mel" data-id="${p.mel}">Mélodie</button>`:''}${MGP[p.id]&&MGP[p.id].mg?`<button class="btn ghost" data-act="mg" data-id="${MGP[p.id].mg}">Main gauche</button>`:''}${WORK[p.id]?`<button class="btn ghost" data-act="wk" data-id="${p.id}">Mesure par mesure</button>`:''}${p.id==='sourire'?'<button class="btn ghost" data-act="concert" data-id="sourire">Préparer un concert</button>':''}${pdfLink(p.id)}</div>${WORK[p.id]||p.mel?'':`<p class="small muted nonotes">Pas de notes dans l’app : partition protégée, travaille-la sur ta feuille. Tu peux saisir sa main droite dans Mes partitions.</p><div class="row"><button class="btn ghost" data-act="mine" data-id="${p.id}">Saisir dans Mes partitions</button></div>`}</article>`;}).join('')+'</details>';}).join('');pcFilter();}
 let PC_OPEN=null;
 function pcFilter(){const i=$('#pc-q');const q=i?i.value.trim().toLowerCase():'';let n=0;
   $$('#pieces article.piece').forEach(a=>{const ok=!q||a.dataset.q.includes(q);a.hidden=!ok;if(ok)n++;});
@@ -4169,7 +4287,7 @@ let PREV_V='';
 function route(){let v=(location.hash||'').slice(1);if(!VIEWS.includes(v))v='seance';
   const left=PREV_V&&PREV_V!==v;PREV_V=v;
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));navSync(v);if(v==='seance')renderConcert();
-  mtChip();if(left&&BUS)stopBus();if(v!=='lecture')RY.listening=false;if(v!=='seance'&&v!=='coach')ecStop();if(v!=='solfege'&&SF.on)sfStop();if(v!=='alkan'&&AK_ON)akStop();if(v==='solfege')renderSolf();
+  mtChip();if(left&&BUS)stopBus();if(v!=='tempo'&&RP.on)rpStop('');if(v!=='lecture')RY.listening=false;if(v!=='seance'&&v!=='coach')ecStop();if(v!=='solfege'&&SF.on)sfStop();if(v!=='alkan'&&AK_ON)akStop();if(v==='solfege')renderSolf();
   // Une seule carte « Travailler un morceau » : elle passe dans le Coach, puis revient dans Séance.
   if(v==='coach'&&$('#wk-card').parentNode!==$('#co-slot')){$('#co-slot').appendChild($('#wk-card'));renderCoach();setTimeout(wkScroll,30);}
   $('#wk-card h2').textContent=v==='coach'?'2. Jouer':'Travailler un morceau';if(v==='coach'){renderDc();renderPz();}else dcStop();
@@ -4186,7 +4304,7 @@ function handleExtra(x){if(!x)return;const [k,v,w,span]=x.split(':');const goTo=
   if(k==='les'||k==='cul'){const d=$(`${k==='les'?'#sf-lessons':'#sf-cult'} details[data-id="${v}"]`);if(d){d.open=true;goTo(d);}}
   if(k==='ox'&&OX_LV[v]){oxSetMode(v);goTo($('#ox-card'));}
   if(k==='ry'){const l=intIn(v,1,8);if(l&&RY.lvl<l){RY.lvl=l;RY.run=0;ryRender();ryNew();}goTo($('#ry-card'));}   // affiche le niveau sans l'enregistrer
-  if(k==='akf'&&AK_I[v]){$('#ak-q').value='';akFillFilters();['#ak-fg','#ak-fd','#ak-fs'].forEach(s=>$(s).value='');$('#ak-fi').value=v;renderAkRep();goTo($('#ak-rep-card'));}if(k==='preset')applyPreset(v);
+  if(k==='akf'&&AK_I[v]){$('#ak-q').value='';akFillFilters();['#ak-fg','#ak-fd','#ak-fs'].forEach(s=>$(s).value='');$('#ak-fi').value=v;renderAkRep();goTo($('#ak-rep-card'));}if(k==='preset')applyPreset(v);if(k==='rp'&&RP_GRIDS[v]){rpSelect(v);goTo($('#rp-card'));}
   if(k==='sf'&&SF_GEN[v]||k==='sf'&&v==='mix'){$$('#sf-dur button').forEach(b=>b.classList.toggle('on',b.dataset.d==='1'));sfSelType(v);
     setTimeout(()=>{const c=$('#sf-chrono'),nav=$('nav');window.scrollTo(0,c.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);},120);}
   if(k==='jour'){const c=$('#blocks').closest('.card'),nav=$('nav');window.scrollTo(0,c.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);}
@@ -4345,6 +4463,20 @@ function init(){
   $('#mt-beats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;MT.beats=+b.dataset.b;$$('#mt-beats button').forEach(x=>x.classList.toggle('on',x===b));mtDots();mtRestartIfOn();});
   $('#mt-sub').addEventListener('change',e=>{MT.sub=e.target.checked;mtDots();mtRestartIfOn();});
   $('#mt-preset').addEventListener('change',e=>applyPreset(e.target.value));
+  // Répétition
+  $('#rp-piece').innerHTML=Object.keys(RP_GRIDS).map(id=>`<option value="${id}">${esc(RP_GRIDS[id].t)}</option>`).join('');rpSelect(RP.id);
+  $('#rp-piece').addEventListener('change',e=>rpSelect(e.target.value));
+  const rpTempo=b=>{rpSet(b);rpMine().bpm=RP.bpm;rpSave();};
+  $('#rp-minus').onclick=()=>rpTempo(RP.bpm-2);$('#rp-plus').onclick=()=>rpTempo(RP.bpm+2);
+  $('#rp-tempo').addEventListener('input',e=>rpSet(e.target.value));$('#rp-tempo').addEventListener('change',e=>rpTempo(e.target.value));
+  $('#rp-slow').onclick=()=>rpTempo(RP_MIN);$('#rp-full').onclick=()=>rpTempo(rpG().target);
+  $('#rp-go').onclick=()=>{RP.on?rpStop():rpStart();};
+  ['#rp-from','#rp-to'].forEach(s=>$(s).addEventListener('change',()=>{if(RP.on)rpStop('');rpRangeRead();rpMarkRange();rpShow(RP.from,-1,false);}));
+  $('#rp-all').onclick=()=>rpRange(1,rpG().grid.length);$('#rp-cro').onclick=()=>{const g=rpG();if(g.cro!=null)rpRange(g.cro+1,g.grid.length);};
+  $('#rp-grid').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;if(RP.on){toast('Arrête la répétition pour noter un repère.');return;}rpEdOpen(+b.dataset.m);});
+  $('#rp-ed-save').onclick=()=>rpEdSave(false);$('#rp-ed-del').onclick=()=>rpEdSave(true);$('#rp-ed-close').onclick=rpEdClose;
+  $('#rp-ed-t').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rpEdSave(false);}});
+  $('#rp-ed-from').onclick=()=>{const i=RP.ed;if(i<0)return;rpEdClose();rpRange(i+1,Math.max(i+1,RP.to+1));};
   $('#ld-ok').onclick=()=>{MT.koRun=0;MT.okRun++;if(MT.okRun>=3){const p=PRESETS.find(x=>x.id===MT.preset);const cap=p&&p.max?p.max:180;MT.okRun=0;if(MT.bpm<cap){mtSet(Math.min(cap,MT.bpm+4));ladderDraw(`Trois réussites : noire = ${MT.bpm}.`);}else ladderDraw('Cible atteinte. Garde ce tempo et soigne le son.');}else ladderDraw(`${MT.okRun}/3 réussites à ${MT.bpm}.`);};
   $('#ld-ko').onclick=()=>{MT.okRun=0;MT.koRun++;if(MT.koRun>=2){MT.koRun=0;mtSet(MT.bpm-4);ladderDraw(`Deux ratés : on redescend à ${MT.bpm}. Isole deux mesures.`);}else ladderDraw('Raté. Encore un essai calme, ou raccourcis le passage.');};
   $('#ld-save').onclick=()=>{const id=MT.preset;if(id==='libre'){toast('Choisis d’abord un morceau dans la liste');return;}S.rep[id]=Object.assign({},S.rep[id],{bpm:MT.bpm});saveRep();renderPieces();toast(`Tempo ${MT.bpm} gardé pour ${pieceT(id)}`);};
@@ -4353,6 +4485,7 @@ function init(){
     if(act==='up'&&!(await ask(`Passer « ${pieceT(id)} » à l’étape « ${STAGES[Math.min(5,((S.rep[id]||{}).stage||0)+1)]} » ?`)))return;
     if(act==='up'||act==='down'){const r=S.rep[id]=Object.assign({stage:0},S.rep[id]);r.stage=Math.max(0,Math.min(5,(r.stage||0)+(act==='up'?1:-1)));renderPieces();renderPath();saveRep();}
     if(act==='metro'){location.hash='#tempo';applyPreset(id);}
+    if(act==='rp'){location.hash='#tempo';setTimeout(()=>handleExtra('rp:'+id),50);}
     if(act==='mel'){location.hash='#clavier';handleExtra('mel:'+id);}
     if(act==='mg'){location.hash='#clavier';handleExtra('mg:'+id);}
     if(act==='wk'){location.hash='#seance';handleExtra('wk:'+id);}
