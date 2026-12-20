@@ -28,8 +28,9 @@ const ESPION = () => {
 // Grille de la feuille, réécrite ici : intro Em, puis Em C G D dix-sept fois (mesures 2 à 69), croches dès la 58.
 /** L'affichage du filage lit l'horloge du son ; dans le test, on la remplace par l'horloge simulée de page.clock. */
 // @ts-ignore
-// Les images (requestAnimationFrame) passent à 10 par seconde : même logique d'affichage, test 6 fois plus rapide.
-const horlogeSimulee = page => page.evaluate(() => { window.ccNow = () => performance.now() / 1000; window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 100); });
+// Les images (requestAnimationFrame) passent à 10 par seconde (pas : 100 ms) : même logique d'affichage, test 6 fois plus rapide.
+// Les tests qui n'attendent que la fin du morceau prennent une image par seconde (pas : 1000 ms) : la CI reste sous sa limite de durée.
+const horlogeSimulee = (page, pas = 100) => page.evaluate(pas => { window.ccNow = () => performance.now() / 1000; window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), pas); }, pas);
 const GRILLE = ['Em', ...Array(17).fill(['Em', 'C', 'G', 'D']).flat()];
 
 test('CC1. sans concert : aucune carte, rien d’enregistré, sauvegarde inchangée', async ({ page }) => {
@@ -184,12 +185,12 @@ test('CC8. bilan en 2 touches ; un départ à la mesure 34 ne compte pas ; 0 arr
   await page.clock.install({ time: new Date('2030-03-28T12:00:00Z') });
   await poser(page, { d: '2030-04-05', bpm: 90, f: [] });
   await page.goto('./#seance');
-  await horlogeSimulee(page);
+  await horlogeSimulee(page, 1000);                                                 // seule la fin compte ici
   const filer = async (depart) => {
     await page.locator('#cc-go').click();
     await page.locator(`#cc-start button[data-s="${depart}"]`).click();
     await page.locator('#cc-play').click();
-    await page.clock.runFor(((69 - depart + 1) * 4 + 4) * (60000 / 90) + 1000);
+    await page.clock.runFor(((69 - depart + 1) * 4 + 4) * (60000 / 90) + 1500);
   };
   await filer(34);
   await expect(page.locator('#cc-p-set')).toBeVisible();                           // pas de bilan
@@ -356,7 +357,7 @@ test('CC17. app quittée pendant le filage : il continue, mais il n’est pas no
   await page.clock.install({ time: new Date('2030-03-28T12:00:00Z') });
   await poser(page, { d: '2030-04-05', bpm: 90, f: [] });
   await page.goto('./#seance');
-  await horlogeSimulee(page);
+  await horlogeSimulee(page, 1000);                                                 // seule la fin compte ici
   await page.locator('#cc-go').click();
   await page.locator('#cc-play').click();
   await page.clock.runFor(20000);
@@ -386,12 +387,12 @@ test('CC19. un filage avec le piano de l’app est noté comme tel ; « Ne pas n
   await page.clock.install({ time: new Date('2030-03-28T12:00:00Z') });
   await poser(page, { d: '2030-04-05', bpm: 90, f: [] });
   await page.goto('./#seance');
-  await horlogeSimulee(page);
+  await horlogeSimulee(page, 1000);                                                 // seule la fin compte ici
   for (const [piano, noter] of [[true, true], [false, false]]) {
     await page.locator('#cc-go').click();
     await page.locator('#cc-piano').setChecked(piano);
     await page.locator('#cc-play').click();
-    await page.clock.runFor((69 * 4 + 4) * (60000 / 90) + 1000);
+    await page.clock.runFor((69 * 4 + 4) * (60000 / 90) + 1500);
     await expect(page.locator('#cc-p-bilan')).toBeVisible();
     if (noter) await page.locator('#cc-arr button[data-a="0"]').click(); else await page.locator('#cc-nonote').click();
     await expect(page.locator('#cc-fil')).toBeHidden();
