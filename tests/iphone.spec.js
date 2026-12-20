@@ -65,8 +65,10 @@ test('I5. Séance au doigt : mesure suivante, écoute et portée utilisables sur
   await page.locator('#wk-next').tap();
   await expect(page.locator('#wk-pos')).toHaveText('Mesure 2/16');
   await page.locator('#wk-play').tap();
+  // Le son démarre de façon asynchrone (AudioContext.resume) : on attend qu'il tourne, au lieu de lire l'état tout de suite
+  // (sous WebKit chargé, la lecture immédiate tombait parfois sur « suspended » alors que le son démarrait juste après).
   // @ts-ignore
-  expect(await page.evaluate(() => AC.state)).toBe('running');
+  await expect.poll(() => page.evaluate(() => AC.state)).toBe('running');
   const box = await page.locator('#wk-staff').boundingBox();
   expect(box && box.width).toBeGreaterThan(330);
   expect(box && box.x + box.width).toBeLessThanOrEqual(414);
