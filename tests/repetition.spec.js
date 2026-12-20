@@ -40,45 +40,65 @@ test('R2. décompte d’une mesure, puis les mesures choisies au clic ; croches 
   await compterClics(page);
   await page.locator('#rp-cro').click();                                             // 58 à 69
   await expect(page.locator('#rp-from')).toHaveValue('58');
-  await page.locator('#rp-to').fill('59');
+  await page.locator('#rp-to').fill('58');
   await page.locator('#rp-to').dispatchEvent('change');
-  for (let i = 0; i < 60; i++) await page.locator('#rp-plus').click();              // 180 au plus
-  await expect(page.locator('#rp-bpm')).toHaveText('180');
+  await page.locator('#rp-full').click();                                            // tempo de la feuille : 80
+  await expect(page.locator('#rp-bpm')).toHaveText('80');
   await page.locator('#rp-go').click();
   await expect(page.locator('#rp-go')).toHaveText('Arrêter');
   await expect(page.locator('#rp-where')).toContainText('Décompte');
-  await expect(page.locator('#rp-where')).toHaveText('Mesure 58 / 69 · en croches', { timeout: 4000 });
+  await expect(page.locator('#rp-where')).toHaveText('Mesure 58 / 69 · en croches', { timeout: 6000 });
   await expect(page.locator('#rp-chord')).toHaveText('Em');
   await expect(page.locator('#rp-grid .rp-m.now')).toHaveAttribute('data-m', '57');
-  await expect(page.locator('#rp-where')).toHaveText('Mesure 59 / 69 · en croches', { timeout: 4000 });
-  await expect(page.locator('#rp-chord')).toHaveText('C');
-  await expect(page.locator('#rp-msg')).toContainText('Terminé : mesures 58 à 59', { timeout: 5000 });
+  await expect(page.locator('#rp-next')).toHaveText('Dernière mesure');
+  await expect(page.locator('#rp-msg')).toContainText('Terminé : mesures 58 à 58', { timeout: 6000 });
   await expect(page.locator('#rp-go')).toHaveText('Démarrer');
-  // décompte (4 temps) + 2 mesures de 4 temps, chacune avec 4 croches intermédiaires
+  // décompte (4 temps) + 1 mesure de 4 temps avec ses 4 croches intermédiaires
   // @ts-ignore
-  expect(await page.evaluate(() => window.__k)).toEqual({ acc: 3, beat: 9, sub: 8 });
+  expect(await page.evaluate(() => window.__k)).toEqual({ acc: 2, beat: 6, sub: 4 });
   // Sans « croches audibles » : seulement les temps.
   await page.locator('#rp-sub').uncheck();
   await compterClics(page);
   await page.locator('#rp-go').click();
-  await expect(page.locator('#rp-msg')).toContainText('Terminé', { timeout: 8000 });
+  await expect(page.locator('#rp-msg')).toContainText('Terminé', { timeout: 10000 });
   // @ts-ignore
-  expect(await page.evaluate(() => window.__k)).toEqual({ acc: 3, beat: 9, sub: 0 });
-  // Le tempo choisi est gardé pour la prochaine fois.
+  expect(await page.evaluate(() => window.__k)).toEqual({ acc: 2, beat: 6, sub: 0 });
+});
+
+test('R7. tempo : du plus lent (30) jusqu’au tempo de la feuille (80), jamais au-dessus ; gardé d’une fois sur l’autre', async ({ page }) => {
+  await page.goto('./#tempo');
+  await expect(page.locator('#rp-bpm')).toHaveText('66');                            // départ plus lent que la feuille
+  await expect(page.locator('#rp-gap')).toHaveText('14 sous la feuille');
+  await expect(page.locator('#rp-full')).toHaveText('Feuille · 80');
+  await expect(page.locator('#rp-slow')).toHaveText('Minimum · 30');
+  for (let i = 0; i < 12; i++) await page.locator('#rp-plus').click({ force: true });
+  await expect(page.locator('#rp-bpm')).toHaveText('80');
+  await expect(page.locator('#rp-plus')).toBeDisabled();
+  await expect(page.locator('#rp-gap')).toHaveText('au tempo de la feuille');
+  await page.locator('#rp-slow').click();
+  await expect(page.locator('#rp-bpm')).toHaveText('30');
+  await expect(page.locator('#rp-minus')).toBeDisabled();
+  await page.locator('#rp-tempo').evaluate(r => { /** @type {HTMLInputElement} */ (r).value = '72'; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); });
+  await expect(page.locator('#rp-bpm')).toHaveText('72');
+  expect(await page.locator('#rp-tempo').getAttribute('max')).toBe('80');
   await page.reload();
-  await expect(page.locator('#rp-bpm')).toHaveText('180');
+  await expect(page.locator('#rp-bpm')).toHaveText('72');
+  // Un tempo enregistré au-dessus de la feuille est ramené à 80.
+  await page.evaluate(() => localStorage.setItem('vestale-repet-v1', JSON.stringify({ v: 1, p: { sourire: { c: {}, bpm: 150 } } })));
+  await page.reload();
+  await expect(page.locator('#rp-bpm')).toHaveText('80');
 });
 
 test('R3. en boucle : la section repart au début sans décompte, jusqu’à « Arrêter »', async ({ page }) => {
   await page.goto('./#tempo');
   await page.locator('#rp-from').fill('68');
   await page.locator('#rp-from').dispatchEvent('change');
-  for (let i = 0; i < 60; i++) await page.locator('#rp-plus').click();
+  await page.locator('#rp-full').click();
   await page.locator('#rp-loop').check();
   await page.locator('#rp-go').click();
-  await expect(page.locator('#rp-where')).toHaveText('Mesure 69 / 69 · en croches', { timeout: 5000 });
+  await expect(page.locator('#rp-where')).toHaveText('Mesure 69 / 69 · en croches', { timeout: 10000 });
   await expect(page.locator('#rp-next')).toContainText('Ensuite : G');               // repart à la mesure 68
-  await expect(page.locator('#rp-where')).toHaveText('Mesure 68 / 69 · en croches', { timeout: 4000 });
+  await expect(page.locator('#rp-where')).toHaveText('Mesure 68 / 69 · en croches', { timeout: 6000 });
   await expect(page.locator('#rp-go')).toHaveText('Arrêter');
   await page.locator('#rp-go').click();
   await expect(page.locator('#rp-msg')).toContainText('Arrêté à la mesure');
@@ -102,9 +122,9 @@ test('R4. repère : saisi au toucher, gardé sur l’appareil, jamais dans la sa
   await page.locator('#rp-ed-from').click();
   await expect(page.locator('#rp-from')).toHaveValue('11');
   await expect(page.locator('#rp-next')).toHaveText('Ensuite : G · repère test');
-  for (let i = 0; i < 60; i++) await page.locator('#rp-plus').click();
+  await page.locator('#rp-full').click();
   await page.locator('#rp-go').click();
-  await expect(page.locator('#rp-cue')).toHaveText('repère test', { timeout: 5000 });
+  await expect(page.locator('#rp-cue')).toHaveText('repère test', { timeout: 9000 });
   await page.locator('#rp-go').click();
   // Effacer
   await page.locator('#rp-grid .rp-m[data-m="11"]').click();

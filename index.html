@@ -771,6 +771,9 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     <div class="row between"><h2>Répétition</h2><select id="rp-piece" aria-label="Morceau à répéter" style="max-width:60%"></select></div>
     <p class="small muted" id="rp-note"></p>
     <div class="bpm"><button class="btn round" id="rp-minus" aria-label="Moins 2">−</button><b id="rp-bpm">66</b><button class="btn round" id="rp-plus" aria-label="Plus 2">+</button></div>
+    <input type="range" id="rp-tempo" min="30" max="80" value="66" aria-label="Tempo de la répétition">
+    <span class="small muted" id="rp-gap" style="text-align:center"></span>
+    <div class="row"><button class="chip" id="rp-slow">Le plus lent</button><button class="chip" id="rp-full">Tempo de la feuille</button></div>
     <div class="row rp-range"><label class="field">De la mesure<input type="number" id="rp-from" inputmode="numeric" min="1" value="1"></label><label class="field">à la mesure<input type="number" id="rp-to" inputmode="numeric" min="1" value="1"></label></div>
     <div class="row"><button class="chip" id="rp-all">Tout</button><button class="chip" id="rp-cro">En croches</button></div>
     <div class="row between"><label class="toggle"><input type="checkbox" id="rp-loop"> En boucle</label><label class="toggle" id="rp-sub-l"><input type="checkbox" id="rp-sub" checked> <span id="rp-sub-t">Croches audibles</span></label></div>
@@ -2105,7 +2108,12 @@ function rpSave(){try{localStorage.setItem(RP_LS,JSON.stringify({v:1,p:RP_DATA})
 const rpG=()=>RP_GRIDS[RP.id];
 const rpCues=()=>(RP_DATA[RP.id]&&RP_DATA[RP.id].c)||{};
 const rpMine=()=>RP_DATA[RP.id]||(RP_DATA[RP.id]={c:{}});
-function rpSet(b){RP.bpm=Math.max(30,Math.min(180,Math.round(b)));$('#rp-bpm').textContent=RP.bpm;}
+// Tempo de répétition : du plus lent (30, comme le métronome) jusqu'au tempo de la feuille, jamais au-dessus.
+const RP_MIN=30;
+function rpSet(b){const hi=rpG().target;RP.bpm=Math.max(RP_MIN,Math.min(hi,Math.round(+b||RP_MIN)));$('#rp-bpm').textContent=RP.bpm;
+  const r=$('#rp-tempo');r.min=RP_MIN;r.max=hi;r.value=RP.bpm;$('#rp-minus').disabled=RP.bpm<=RP_MIN;$('#rp-plus').disabled=RP.bpm>=hi;
+  $('#rp-slow').textContent=`Minimum · ${RP_MIN}`;$('#rp-full').textContent=`Feuille · ${hi}`;
+  $('#rp-gap').textContent=RP.bpm>=hi?'au tempo de la feuille':`${hi-RP.bpm} sous la feuille`;}
 function rpRangeRead(){const n=rpG().grid.length;let a=intIn($('#rp-from').value,1,n),b=intIn($('#rp-to').value,1,n);if(!a)a=1;if(!b)b=n;if(b<a)[a,b]=[b,a];
   $('#rp-from').value=a;$('#rp-to').value=b;RP.from=a-1;RP.to=b-1;}
 function rpMarkRange(){$$('#rp-grid .rp-m').forEach(el=>{const i=+el.dataset.m;el.classList.toggle('out',i<RP.from||i>RP.to);});}
@@ -2150,7 +2158,7 @@ function rpSelect(id){if(!RP_GRIDS[id])return;if(RP.on)rpStop('');RP.id=id;const
   ['#rp-from','#rp-to'].forEach(s=>{$(s).max=n;});$('#rp-from').value=1;$('#rp-to').value=n;rpRangeRead();
   $('#rp-cro').classList.toggle('hidden',!cro);$('#rp-sub-l').classList.toggle('hidden',!cro);
   if(cro){$('#rp-cro').textContent=`En croches (${g.cro+1}–${n})`;$('#rp-sub-t').textContent=`Croches audibles dès la mesure ${g.cro+1}`;}
-  $('#rp-note').textContent=`${n} mesures, numérotées comme ta feuille, une ligne par tour de grille. Démarre plus lent que ${g.target} (tempo de ta feuille), puis monte de 2 quand c’est propre trois fois.${cro?` En croches à partir de la mesure ${g.cro+1}.`:''}`;
+  $('#rp-note').textContent=`${n} mesures, numérotées comme ta feuille, une ligne par tour de grille. Tempo de ${RP_MIN} jusqu’à ${g.target}, le tempo de ta feuille : démarre lent, puis monte de 2 quand c’est propre trois fois.${cro?` En croches à partir de la mesure ${g.cro+1}.`:''}`;
   $('#rp-msg').textContent='';rpEdClose();rpGrid();rpShow(RP.from,-1,false);}
 function rpRange(a,b){if(RP.on)rpStop('');$('#rp-from').value=a;$('#rp-to').value=b;rpRangeRead();rpMarkRange();rpShow(RP.from,-1,false);}
 function rpEdOpen(i){const g=rpG();RP.ed=i;$('#rp-ed-h').textContent=`Mesure ${i+1} · ${g.grid[i]}`;$('#rp-ed-t').value=rpCues()[i+1]||'';
@@ -4289,8 +4297,10 @@ function init(){
   // Répétition
   $('#rp-piece').innerHTML=Object.keys(RP_GRIDS).map(id=>`<option value="${id}">${esc(RP_GRIDS[id].t)}</option>`).join('');rpSelect(RP.id);
   $('#rp-piece').addEventListener('change',e=>rpSelect(e.target.value));
-  const rpStep=d=>{rpSet(RP.bpm+d);rpMine().bpm=RP.bpm;rpSave();};
-  $('#rp-minus').onclick=()=>rpStep(-2);$('#rp-plus').onclick=()=>rpStep(2);
+  const rpTempo=b=>{rpSet(b);rpMine().bpm=RP.bpm;rpSave();};
+  $('#rp-minus').onclick=()=>rpTempo(RP.bpm-2);$('#rp-plus').onclick=()=>rpTempo(RP.bpm+2);
+  $('#rp-tempo').addEventListener('input',e=>rpSet(e.target.value));$('#rp-tempo').addEventListener('change',e=>rpTempo(e.target.value));
+  $('#rp-slow').onclick=()=>rpTempo(RP_MIN);$('#rp-full').onclick=()=>rpTempo(rpG().target);
   $('#rp-go').onclick=()=>{RP.on?rpStop():rpStart();};
   ['#rp-from','#rp-to'].forEach(s=>$(s).addEventListener('change',()=>{if(RP.on)rpStop('');rpRangeRead();rpMarkRange();rpShow(RP.from,-1,false);}));
   $('#rp-all').onclick=()=>rpRange(1,rpG().grid.length);$('#rp-cro').onclick=()=>{const g=rpG();if(g.cro!=null)rpRange(g.cro+1,g.grid.length);};
