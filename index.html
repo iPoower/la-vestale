@@ -68,6 +68,21 @@ ol.blocks li>div,.pf-item,#pf-hist,#pf-bilan,#pf-today,#pf-done,#rb-sub{min-widt
 .wk-resume{margin-top:8px;width:100%;justify-content:flex-start;text-align:left}.wk-resume[hidden]{display:none}
 .ex-pick{border-color:var(--laiton)!important;background:#2a2219}
 .tour{border-color:var(--laiton)}.tour h2{margin:6px 0}.go-big{width:100%;font-size:1.1rem;min-height:54px;margin:6px 0 4px}
+.cc-card{border-color:var(--laiton)}
+.cc-rp{display:inline-flex;align-items:center;min-height:44px;color:var(--laiton);font-weight:700}
+.cc-fil{position:fixed;inset:0;z-index:60;background:var(--ebene);overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.cc-fil.hidden{display:none}
+.cc-panel{max-width:560px;margin:0 auto}
+.cc-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;overflow:hidden;padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}
+.cc-ch{font-size:min(34vw,26vh,180px);font-weight:800;line-height:1;color:var(--laiton);min-height:1em}
+.cc-next{font-size:1.4rem;margin:0}
+.cc-bar{font-size:1.1rem;margin:0;opacity:.85}
+.cc-beats{display:flex;gap:14px;margin:12px 0}
+.cc-beats i{font-style:normal;width:44px;height:44px;border-radius:50%;border:2px solid var(--ligne);display:flex;align-items:center;justify-content:center;font-weight:700}
+.cc-beats i.on{background:var(--laiton);color:#1b1612;border-color:var(--laiton)}
+.cc-ann{min-height:1.6em;font-size:1.2rem;font-weight:700;color:var(--laiton);margin:0}
+.cc-stop{min-height:56px;min-width:160px;font-size:1.1rem;margin-top:10px}
+.cc-fil .seg button,.cc-fil .btn{min-height:44px}
 nav a.on{background:var(--laiton);color:#1a140c}
 nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--laiton);outline-offset:2px}
 main{max-width:760px;margin:0 auto;padding:14px 16px 80px}
@@ -312,6 +327,20 @@ input[type=range]{width:100%;accent-color:var(--laiton);min-height:30px}
 .dots i.sub{width:10px;height:10px}
 .dots i.sub.lit{background:var(--feutre)}
 .count{text-align:center;font-family:var(--display);font-size:1.5rem;color:var(--muted);min-height:2rem}
+/* Répétition : la grille du morceau calée sur le clic (une ligne = un tour de grille). */
+.rp-range label.field{flex:1;min-width:120px}
+.rp-now{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;border-top:1px solid var(--ligne);padding-top:10px}
+.rp-now b{font-family:var(--display);font-size:4.2rem;color:var(--ivoire);line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.rp-cue{font-size:1.2rem;font-weight:700;color:var(--laiton);min-height:1.5em;overflow-wrap:anywhere}
+.rp-grid{display:grid;grid-template-columns:repeat(var(--rp-cols,4),minmax(0,1fr));gap:6px;max-height:36vh;overflow-y:auto;position:relative;padding:2px;overscroll-behavior:contain}
+.rp-m{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:5px 4px;min-width:0;touch-action:manipulation}
+.rp-m small{font-size:.72rem;font-weight:400;color:var(--muted)}
+.rp-m.now small{color:#1a140c}
+.rp-m.brk{grid-column-start:1}
+.rp-m.cro{border-style:dashed}
+.rp-m.cue{box-shadow:inset 0 -3px 0 var(--feutre)}
+.rp-m.out{opacity:.4}
+.rp-ed{border:1px solid var(--laiton-d);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .ladder{display:flex;gap:8px}
 .ladder i{width:26px;height:26px;border-radius:50%;border:2px solid var(--ligne)}
 .ladder i.on{background:var(--ok);border-color:var(--ok)}
@@ -373,6 +402,16 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     <div class="row between"><b id="tour-step"></b><button class="btn ghost" id="tour-skip" type="button">Passer</button></div>
     <h2 id="tour-h"></h2><p id="tour-p"></p>
     <div class="row"><button class="btn primary" id="tour-next" type="button">Suivant</button></div>
+  </div>
+  <div class="card cc-card" id="cc-card" hidden>
+    <div class="row between"><h2>Mon concert</h2><span class="tag" id="cc-j"></span></div>
+    <p class="small muted">Il y a ton sourire</p>
+    <p><b id="cc-step"></b></p>
+    <p class="small" id="cc-desc"></p>
+    <button class="btn primary go-big" id="cc-go" type="button">▶ Filer le morceau</button>
+    <a class="small cc-rp" id="cc-rp" href="#tempo" hidden></a>
+    <button class="btn" id="cc-off" type="button" hidden>Retirer la carte (tes filages restent)</button>
+    <p class="small muted" id="cc-res"></p>
   </div>
   <div class="card hero">
     <div class="eyebrow" id="today-date">Aujourd’hui</div>
@@ -771,6 +810,28 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     </div>
     <button class="btn primary big" id="mt-go">Démarrer</button>
   </div>
+  <div class="card" id="rp-card">
+    <div class="row between"><h2>Répétition</h2><select id="rp-piece" aria-label="Morceau à répéter" style="max-width:60%"></select></div>
+    <p class="small muted" id="rp-note"></p>
+    <div class="bpm"><button class="btn round" id="rp-minus" aria-label="Moins 2">−</button><b id="rp-bpm">66</b><button class="btn round" id="rp-plus" aria-label="Plus 2">+</button></div>
+    <input type="range" id="rp-tempo" min="30" max="80" value="66" aria-label="Tempo de la répétition">
+    <span class="small muted" id="rp-gap" style="text-align:center"></span>
+    <div class="row"><button class="chip" id="rp-slow">Le plus lent</button><button class="chip" id="rp-full">Tempo de la feuille</button></div>
+    <div class="row rp-range"><label class="field">De la mesure<input type="number" id="rp-from" inputmode="numeric" min="1" value="1"></label><label class="field">à la mesure<input type="number" id="rp-to" inputmode="numeric" min="1" value="1"></label></div>
+    <div class="row"><button class="chip" id="rp-all">Tout</button><button class="chip" id="rp-cro">En croches</button></div>
+    <div class="row between"><label class="toggle"><input type="checkbox" id="rp-loop"> En boucle</label><label class="toggle" id="rp-sub-l"><input type="checkbox" id="rp-sub" checked> <span id="rp-sub-t">Croches audibles</span></label></div>
+    <button class="btn primary big" id="rp-go">Démarrer</button>
+    <p class="small" id="rp-msg" aria-live="polite"></p>
+    <div class="rp-now" id="rp-now"><span class="small muted" id="rp-where"></span><b id="rp-chord"></b><span class="rp-cue" id="rp-cue"></span><span class="small muted" id="rp-next"></span></div>
+    <div class="dots" id="rp-dots"></div>
+    <div class="rp-grid" id="rp-grid"></div>
+    <div class="rp-ed hidden" id="rp-ed">
+      <span class="small muted" id="rp-ed-h"></span>
+      <label class="field">Ton repère (quelques mots de ta feuille)<input type="text" id="rp-ed-t" maxlength="60" autocomplete="off"></label>
+      <div class="row"><button class="btn primary" id="rp-ed-save">Enregistrer</button><button class="btn" id="rp-ed-del">Effacer</button><button class="btn ghost" id="rp-ed-from">Partir d’ici</button><button class="btn ghost" id="rp-ed-close">Fermer</button></div>
+    </div>
+    <p class="small muted">Touche une mesure pour y noter un repère ou pour partir de là. Tes repères restent sur cet appareil : ils ne sont ni envoyés, ni dans la sauvegarde. L’app ne contient ni la mélodie ni les paroles (œuvre protégée) : lis-les sur ta feuille.</p>
+  </div>
   <div class="card">
     <h2>Échelle des 3 réussites</h2>
     <p class="small muted">Joue ton passage. Trois fois propre d’affilée : le tempo monte de 4. Deux ratés : il redescend de 4.</p>
@@ -1020,6 +1081,47 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
 </section>
 </main>
 <button class="btn primary mt-chip hidden" id="mt-chip" aria-label="Arrêter le métronome"></button>
+<div id="cc-cfg" class="dialog hidden" role="dialog" aria-modal="true" aria-labelledby="cc-cfg-h"><div class="card">
+  <h2 id="cc-cfg-h">Préparer un concert</h2>
+  <p class="small muted">Il y a ton sourire. La date et le tempo restent sur ce téléphone.</p>
+  <label class="field">Date du concert<input type="date" id="cc-date"></label>
+  <label class="field">Tempo choisi (noire, de 40 à 90)<input type="number" id="cc-bpm" min="40" max="90" step="1" inputmode="numeric"></label>
+  <p class="small fb ko" id="cc-err" aria-live="polite"></p>
+  <div class="row"><button class="btn primary" id="cc-cfg-ok" type="button">Enregistrer</button><button class="btn ghost" id="cc-cfg-no" type="button">Annuler</button></div>
+  <button class="btn ghost" id="cc-cfg-off" type="button" hidden>Retirer le concert (les filages restent)</button>
+</div></div>
+<div id="cc-fil" class="cc-fil hidden" role="dialog" aria-modal="true" aria-label="Filage d’Il y a ton sourire">
+  <div id="cc-p-set" class="cc-panel">
+    <div class="row between"><h2>Filage</h2><button class="btn ghost" id="cc-close" type="button">Fermer</button></div>
+    <p class="small muted">Une mesure de décompte (toujours audible), puis le morceau sans t’arrêter. L’app ne t’arrête jamais : pas de micro, pas de correction. Si tu rates, continue.</p>
+    <p class="small" id="cc-wl" hidden>Ce navigateur ne peut pas garder l’écran allumé : mets « Verrouillage automatique » sur « Jamais » (Réglages › Luminosité et affichage) pendant la répétition.</p>
+    <p class="small"><b>Départ</b></p>
+    <div class="seg" id="cc-start"><button data-s="1" type="button">Mesure 1</button><button data-s="34" type="button">Mesure 34</button><button data-s="58" type="button">Mesure 58</button></div>
+    <p class="small"><b>Clic</b></p>
+    <div class="seg" id="cc-clic"><button data-c="0" type="button">Tous les temps</button><button data-c="1" type="button">Temps 1 seulement</button><button data-c="2" type="button">Sans clic (pulsation à l’écran)</button></div>
+    <label class="field">Tempo (noire)<input type="number" id="cc-tempo" min="40" max="90" step="1" inputmode="numeric"></label>
+    <label class="toggle"><input type="checkbox" id="cc-piano" autocomplete="off"> L’app joue aussi les accords (par défaut : non)</label>
+    <button class="btn primary go-big" id="cc-play" type="button">▶ Démarrer</button>
+  </div>
+  <div id="cc-p-play" class="cc-panel cc-stage" hidden>
+    <p class="cc-bar" id="cc-bar" aria-live="off"></p>
+    <div class="cc-ch" id="cc-ch" aria-live="off"></div>
+    <p class="cc-next" id="cc-next"></p>
+    <div class="cc-beats" id="cc-beats" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i></div>
+    <p class="cc-ann" id="cc-ann" role="status"></p>
+    <button class="btn cc-stop" id="cc-stop" type="button">■ Stop</button>
+  </div>
+  <div id="cc-p-bilan" class="cc-panel" hidden>
+    <h2>Bilan du filage</h2>
+    <p>Combien d’arrêts ?</p>
+    <div class="answers" id="cc-arr"><button class="btn" data-a="0" type="button">0</button><button class="btn" data-a="1" type="button">1</button><button class="btn" data-a="2" type="button">2 ou plus</button></div>
+    <div id="cc-zones" hidden>
+      <p>Où ? (facultatif)</p>
+      <div class="answers"><button class="btn" data-z="1" type="button">Mesures 1 à 17</button><button class="btn" data-z="2" type="button">Mesures 18 à 33</button><button class="btn" data-z="3" type="button">Mesures 34 à 57</button><button class="btn" data-z="4" type="button">Mesures 58 à 69</button><button class="btn ghost" data-z="0" type="button">Sans préciser</button></div>
+    </div>
+    <button class="btn ghost" id="cc-nonote" type="button">Ne pas noter ce filage</button>
+  </div>
+</div>
 <div id="dlg" class="dialog hidden"><div class="card"><p id="dlg-t"></p><div class="row"><button class="btn primary" id="dlg-ok">Confirmer</button><button class="btn ghost" id="dlg-no">Annuler</button></div></div></div>
 
 <script>
@@ -1069,7 +1171,7 @@ function cleanData(d){d=isObj(d)?d:{};const rep={},st=isObj(d.stats)?d.stats:{},
   return {seances:ss,rep,
     stats:{lecture:cleanCounts(st.lecture,k=>/^(sol|fa):\d{1,2}$/.test(k)),oreille:cleanCounts(st.oreille,k=>Object.prototype.hasOwnProperty.call(EAR,k)||OX_KEYS.includes(k)),...cleanOw(st.ow),...cleanGc(st.gc),...(isObj(st.rythme)?{rythme:{lvl:intIn(st.rythme.lvl,1,8)||1,ok:intIn(st.rythme.ok,0,1e7)||0,ko:intIn(st.rythme.ko,0,1e7)||0}}:{}),
       ...(isObj(st.noms)?{noms:{ok:intIn(st.noms.ok,0,1e7)||0,ko:intIn(st.noms.ko,0,1e7)||0,best:intIn(st.noms.best,0,1e6)||0}}:{}),
-      ...(isObj(st.sprint)?{sprint:{n:intIn(st.sprint.n,0,1e6)||0,best:intIn(st.sprint.best,0,20)||0,sec:intIn(st.sprint.sec,0,36000)||0}}:{})},questions:{done,items},mine,coach:cleanCoach(d.coach),solf:cleanSolf(d.solf),prof:cleanProf(d.prof),ak:cleanAk(d.ak)};}
+      ...(isObj(st.sprint)?{sprint:{n:intIn(st.sprint.n,0,1e6)||0,best:intIn(st.sprint.best,0,20)||0,sec:intIn(st.sprint.sec,0,36000)||0}}:{})},questions:{done,items},mine,coach:cleanCoach(d.coach),solf:cleanSolf(d.solf),prof:cleanProf(d.prof),ak:cleanAk(d.ak),...cleanCc(d.cc)};}
 // Solfège : les = meilleur score par leçon (sur 10), best = record par chrono (« type:minutes »), hist = [date, type, secondes, justes, erreurs],
 // w = points faibles (« type:clé » → poids).
 function cleanSolf(o){const out={les:{},best:{},hist:[],w:{},lv:{}};if(!isObj(o))return out;
@@ -1137,9 +1239,9 @@ const SNAP='vestale-copies-v1',SNAP_MAX=10;
 const SNAP_WHY={auto:'copie du jour',suppression:'avant suppression',import:'avant import',restauration:'avant restauration'};
 function loadSnaps(){try{const a=JSON.parse(localStorage.getItem(SNAP)||'[]');return Array.isArray(a)?a.filter(s=>isObj(s)&&Number.isFinite(+s.ts)&&isObj(s.data)&&Object.prototype.hasOwnProperty.call(SNAP_WHY,s.why)):[];}catch(e){return [];}}
 function saveSnaps(a){for(let n=a.length;n>0;n=Math.floor(n/2)){try{localStorage.setItem(SNAP,JSON.stringify(a.slice(0,n)));return true;}catch(e){}}return false;}
-function snapData(){return {seances:S.seances,rep:S.rep,stats:S.stats,questions:S.questions,mine:S.mine,coach:S.coach,solf:S.solf,prof:profP(),ak:S.ak};}
+function snapData(){return {seances:S.seances,rep:S.rep,stats:S.stats,questions:S.questions,mine:S.mine,coach:S.coach,solf:S.solf,prof:profP(),ak:S.ak,...(S.cc?{cc:S.cc}:{})};}
 function snapshot(why){try{syncJournal();const list=loadSnaps(),data=snapData(),json=JSON.stringify(data);
-    if(!S.seances.length&&!Object.keys(S.rep).length&&!Object.keys(S.stats.lecture).length&&!Object.keys(S.stats.oreille).length&&!Object.keys(S.questions.done).length&&!S.questions.items.length&&!S.mine.length&&!profP().cours.length&&!profP().obj.length&&!Object.keys(S.ak).length)return false;
+    if(!S.seances.length&&!Object.keys(S.rep).length&&!Object.keys(S.stats.lecture).length&&!Object.keys(S.stats.oreille).length&&!Object.keys(S.questions.done).length&&!S.questions.items.length&&!S.mine.length&&!profP().cours.length&&!profP().obj.length&&!Object.keys(S.ak).length&&!S.cc)return false;
     if(why==='auto'&&list.some(s=>dkey(new Date(+s.ts))===dkey(new Date())))return false;
     if(list.length&&JSON.stringify(list[0].data)===json)return false;
     list.unshift({ts:Date.now(),why,n:S.seances.length,data:JSON.parse(json)});return saveSnaps(list.slice(0,SNAP_MAX));}catch(e){return false;}}
@@ -1150,7 +1252,7 @@ async function restoreSnap(){const list=loadSnaps(),s=list[+$('#snap-sel').value
   if(!(await ask(`Revenir à la copie du ${fmtDate(dkey(d))} à ${pad(d.getHours())}:${pad(d.getMinutes())} (${s.n} séance(s)) ? L’état actuel est d’abord gardé en copie.`)))return;
   const c=cleanData(s.data);
   if(!(await updateJournal(()=>{snapshot('restauration');return c.seances;})))return;
-  S.rep=c.rep;S.stats=c.stats;S.questions=c.questions;if(Object.prototype.hasOwnProperty.call(s.data,'mine'))S.mine=c.mine;if(Object.prototype.hasOwnProperty.call(s.data,'coach'))S.coach=c.coach;if(Object.prototype.hasOwnProperty.call(s.data,'solf'))S.solf=c.solf;if(Object.prototype.hasOwnProperty.call(s.data,'prof'))S.prof=c.prof;if(Object.prototype.hasOwnProperty.call(s.data,'ak'))S.ak=c.ak;saveLocal();mineSync();renderAll();updateBackupChip();toast('Copie restaurée');}
+  S.rep=c.rep;S.stats=c.stats;S.questions=c.questions;if(Object.prototype.hasOwnProperty.call(s.data,'mine'))S.mine=c.mine;if(Object.prototype.hasOwnProperty.call(s.data,'coach'))S.coach=c.coach;if(Object.prototype.hasOwnProperty.call(s.data,'solf'))S.solf=c.solf;if(Object.prototype.hasOwnProperty.call(s.data,'prof'))S.prof=c.prof;if(Object.prototype.hasOwnProperty.call(s.data,'ak'))S.ak=c.ak;if(c.cc)S.cc=c.cc;saveLocal();mineSync();renderAll();updateBackupChip();toast('Copie restaurée');}
 /* Rappel d'export : après une séance notée, si le dernier export date de plus de 7 jours (ou n'a jamais eu lieu). */
 /* Sauvegarde hors du téléphone, selon le réglage du Journal :
    « Après chaque séance » (par défaut) : le bandeau revient après chaque séance notée qui n'est pas encore sauvegardée ;
@@ -2028,6 +2130,109 @@ function gcInit(){$('#gc-sel').innerHTML=Object.entries(GC).map(([k,x])=>`<butto
   $('#gc-play').onclick=gcPlay;$('#gc-again').onclick=()=>gcStart(GCS.id);$('#gc-rand').onclick=()=>gcStart(gcPick());
   $('#gc-show').onclick=()=>{GCS.show=!GCS.show;if(GCS.show&&GCS.pos<GC[GCS.id].g.length)GCS.help=true;gcDraw();};
   gcStart(GCS.id,true);}
+/* ---------- Mode « Concert » : Il y a ton sourire ----------
+   Préparer un concert : une date et un tempo (40 à 90), saisis depuis la carte du morceau (Morceaux). Tout reste sur l'appareil (S.cc),
+   avec l'export, l'import, la fusion et les copies automatiques ; rien n'est enregistré tant que le mode n'est pas utilisé.
+   S.cc = {d:'AAAA-MM-JJ', bpm, f:[[horodatage, arrêts 0|1|2 (2 = 2 ou plus), zone 0..4 (0 = non précisée), tempo, clic 0|1|2, piano de l'app 0|1]], off:1 si la carte est retirée}.
+   Filage : décompte d'une mesure, puis les 69 mesures de la feuille (SOUR_GRID), sans jamais s'arrêter seul ; un seul bouton Stop.
+   Seul un filage complet (de la mesure 1 à la fin) se note, en deux touches. */
+const CC_BARS=69,CC_CRO=SOUR_CRO+1;   // mesure 58 : « en croches »
+const CC_ZONES=['','Mesures 1 à 17','Mesures 18 à 33','Mesures 34 à 57','Mesures 58 à 69'];
+const CC_CLIC=['Tous les temps','Temps 1 seulement','Sans clic (pulsation à l’écran)'];
+const CC={start:1,clic:0,piano:false,bpm:0,run:null};
+// Jours avant le concert : différence de dates du calendrier (pas d'heures), juste au Nouvel An et aux changements d'heure.
+function ccDays(d,now){now=now||new Date();const [y,m,j]=d.split('-').map(Number);return Math.round((Date.UTC(y,m-1,j)-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);}
+function ccStep(n,bpm){
+  if(n<0)return {k:'apres',t:'Concert passé',d:'Bravo d’avoir joué devant quelqu’un. Tu peux retirer la carte : tes filages restent enregistrés sur ce téléphone et dans tes sauvegardes.'};
+  if(n===0)return {k:'jour',t:'Jour J',d:'Respire. Un seul filage lent pour te chauffer les mains, puis laisse venir la musique. Tu connais ce morceau.',bpm:Math.max(40,bpm-10)};
+  if(n<=4)return {k:'calme',t:'Rien de nouveau',d:`Un filage au tempo choisi (${bpm}), puis repos. On ne change plus rien.`,bpm};
+  if(n<=11)return {k:'tout',t:'Tout jouer sans s’arrêter',d:'Le filage complet, de la mesure 1 à 69 : si tu rates, continue, retombe sur l’accord suivant.',bpm};
+  if(n<=18)return {k:'cro',t:'Les croches de la mesure 58',d:'Départ mesure 58, à 70 : passer des noires aux croches sans accélérer.',bpm:70,start:58};
+  if(n<=25)return {k:'sec',t:'Le morceau par sections',d:'Départ mesure 1, 34 ou 58 : une section à la fois, sans t’arrêter dedans.',bpm};
+  return {k:'acc',t:'Les 4 accords sans regarder',d:'Em, C, G, D par cœur, les yeux sur la personne qui chante : entre 50 et 60.',bpm:55};}
+function cleanCc(o){if(!isObj(o)||typeof o.d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(o.d))return {};
+  const [y,m,j]=o.d.split('-').map(Number),t=new Date(Date.UTC(y,m-1,j));if(y<2000||y>2100||t.getUTCMonth()!==m-1||t.getUTCDate()!==j)return {};
+  const bpm=intIn(o.bpm,40,90);if(!bpm)return {};
+  const f=(Array.isArray(o.f)?o.f.slice(-300):[]).filter(Array.isArray).map(x=>[intIn(x[0],1e12,9e12),intIn(x[1],0,2),intIn(x[2],0,4),intIn(x[3],40,90),intIn(x[4],0,2),x.length>5?intIn(x[5],0,1):0]).filter(x=>x.every(v=>v!=null));
+  return {cc:{d:o.d,bpm,f,...(o.off===1||o.off===true?{off:1}:{})}};}
+function ccMerge(b){if(!b)return;if(!S.cc){S.cc=b;return;}const seen=new Set(S.cc.f.map(x=>x[0]));b.f.forEach(x=>{if(!seen.has(x[0]))S.cc.f.push(x);});S.cc.f.sort((x,y)=>x[0]-y[0]);if(S.cc.f.length>300)S.cc.f.splice(0,S.cc.f.length-300);}   // ce téléphone garde sa date et son tempo
+function ccSave(){saveLocal();updateBackupChip();}
+// Carte « Mon concert » (Aujourd'hui) : J-n, l'étape, un seul gros bouton.
+function renderConcert(){const c=$('#cc-card');if(!c)return;const x=S.cc;if(!x||x.off){c.hidden=true;return;}c.hidden=false;
+  const n=ccDays(x.d),s=ccStep(n,x.bpm);$('#cc-j').textContent=n>0?`J-${n}`:n===0?'Jour J':'Passé';
+  $('#cc-step').textContent=s.t;$('#cc-desc').textContent=s.d;
+  const ok=x.f.filter(f=>f[1]===0).length;$('#cc-res').textContent=x.f.length?`Filages complets : ${x.f.length} · sans arrêt : ${ok}`:'Aucun filage noté pour l’instant.';
+  $('#cc-go').hidden=n<0;$('#cc-off').hidden=n>=0;
+  // Travail par sections : la Répétition (Plus › Tempo) ; le filage reste le test en conditions de concert.
+  const rp=$('#cc-rp');rp.hidden=!(s.k==='sec'||s.k==='cro');rp.dataset.k=s.k;rp.textContent=s.k==='cro'?'Les croches (mesures 58 à 69) en boucle : Répétition ›':'Travailler une section : Répétition ›';}
+// Formulaire « Préparer un concert » (depuis Morceaux).
+function ccOpenSet(){const x=S.cc;$('#cc-cfg-off').hidden=!x||!!x.off;$('#cc-date').value=x?x.d:'';$('#cc-bpm').value=x?x.bpm:80;$('#cc-err').textContent='';$('#cc-cfg').classList.remove('hidden');$('#cc-date').focus();}
+function ccSaveSet(){const d=$('#cc-date').value,bpm=intIn($('#cc-bpm').value,40,90),err=$('#cc-err');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!cleanCc({d,bpm:80}).cc){err.textContent='Choisis la date du concert.';return;}
+  if(!bpm){err.textContent='Le tempo va de 40 à 90.';return;}
+  if(ccDays(d)<0){err.textContent='Cette date est déjà passée.';return;}
+  S.cc={d,bpm,f:S.cc?S.cc.f:[]};$('#cc-cfg').classList.add('hidden');ccSave();renderConcert();toast('Carte « Mon concert » ajoutée à Aujourd’hui');}
+// Plan du filage (horloge audio, en secondes depuis le 1er clic du décompte) : clics, temps affichés, notes de l'app si demandées.
+function ccPlan(start,bpm,clic,piano){const spb=60/bpm,ev=[],beats=[],notes=[];
+  for(let k=0;k<4;k++)ev.push([k*spb,k===0?'acc':'beat']);   // décompte : toujours une mesure de clics
+  const bars=piano?workBars('sourire'):null;
+  for(let b=start;b<=CC_BARS;b++)for(let k=0;k<4;k++){const t=(4+(b-start)*4+k)*spb;beats.push([t,b,k+1]);
+    if(clic===0||(clic===1&&k===0))ev.push([t,k===0?'acc':'beat']);}
+  if(piano)for(let b=start;b<=CC_BARS;b++){const t0=(4+(b-start)*4)*spb,bar=bars[b-1];['rh','lh'].forEach(h=>{let t=t0;bar[h].forEach(e=>{if(e[0])e[0].forEach(m=>notes.push([t,m,e[1]*spb*.9,h]));t+=e[1]*spb;});});}
+  return {spb,ev,beats,notes,end:(4+(CC_BARS-start+1)*4)*spb};}
+function ccChord(b){return b>=1&&b<=CC_BARS?SOUR_GRID[b-1]:'';}
+function ccShow(b,k){$('#cc-ch').textContent=ccChord(b)||'';$('#cc-next').textContent=b<CC_BARS?'puis '+ccChord(b+1):'Dernière mesure';
+  $('#cc-bar').textContent=`Mesure ${b}/${CC_BARS}`;$$('#cc-beats i').forEach((d,i)=>d.classList.toggle('on',i===k-1));
+  ccAnn(b===CC_CRO-2?'Croches dans 2 mesures':b===CC_CRO-1?'Croches à la prochaine mesure':b===CC_CRO?'Croches':'');}
+function ccOpenFil(){const x=S.cc;if(!x)return;const s=ccStep(ccDays(x.d),x.bpm);CC.start=s.start||1;CC.bpm=s.bpm||x.bpm;
+  $('#cc-tempo').value=CC.bpm;$('#cc-piano').checked=CC.piano;ccSeg();$('#cc-wl').hidden=!!navigator.wakeLock;$('#cc-fil').classList.remove('hidden');ccMode('set');$('#cc-play').focus();}
+function ccSeg(){$$('#cc-start button').forEach(b=>{const on=+b.dataset.s===CC.start;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+  $$('#cc-clic button').forEach(b=>{const on=+b.dataset.c===CC.clic;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});}
+function ccMode(m){['set','play','bilan'].forEach(k=>{$('#cc-p-'+k).hidden=k!==m;});}
+// Horloge de l'affichage : celle du son (comme le métronome, mtDraw), lue à chaque image ; les tests peuvent la remplacer.
+function ccNow(){return AC?AC.currentTime:0;}
+function ccPlay(){const a=ac();if(!a)return;const bpm=intIn($('#cc-tempo').value,40,90);if(!bpm){toast('Le tempo va de 40 à 90.');return;}
+  ecStop();if(MT.on){mtStop();mtChip();}if(RP.on)rpStop('');   // ni micro, ni métronome, ni répétition pendant le filage
+  CC.bpm=bpm;CC.piano=$('#cc-piano').checked;
+  const p=ccPlan(CC.start,bpm,CC.clic,CC.piano),run={start:CC.start,bpm,clic:CC.clic,piano:CC.piano?1:0,done:false,broken:false,shown:-1};CC.run=run;
+  const bus=newBus(()=>{awake('cc',false);if(CC.run===run){CC.run=null;ccMode('set');$('#cc-play').focus();}});
+  const t0=a.currentTime+.15,lat=Math.min(.1,(a.outputLatency||0)+(a.baseLatency||0)),d0=ccNow()+.15+lat;   // l'affichage suit le son qui sort du haut-parleur
+  p.ev.forEach(([t,k])=>click(t0+t,k,bus));p.notes.forEach(([t,m,d,h])=>playNote(m,t0+t,d,h==='lh'?.6:.72,bus));
+  ccMode('play');$('#cc-ch').textContent='';$('#cc-next').textContent=`Décompte… départ mesure ${CC.start} : ${ccChord(CC.start)}`;$('#cc-bar').textContent='';ccAnn('');$$('#cc-beats i').forEach(d=>d.classList.remove('on'));
+  awake('cc',true);$('#cc-stop').focus();
+  const tick=()=>{if(CC.run!==run)return;const e=ccNow()-d0;if(e>=p.end){ccEnd(run,bus);return;}
+    const i=Math.floor(e/p.spb);   // temps écoulés depuis le 1er clic du décompte
+    if(i>=0&&i!==run.shown){run.shown=i;if(i<4){$('#cc-ch').textContent=String(i+1);$$('#cc-beats i').forEach((d,j)=>d.classList.toggle('on',j===i));}else ccShow(CC.start+Math.floor((i-4)/4),(i-4)%4+1);}
+    requestAnimationFrame(tick);};
+  requestAnimationFrame(tick);}
+// Fin du morceau (lue sur l'horloge du son) : le canal se ferme ; bilan seulement pour un filage complet, non interrompu.
+function ccEnd(run,bus){if(BUS===bus){BUS=null;BUS_ONSTOP=null;setTimeout(()=>{try{bus.disconnect();}catch(e){}},1200);}
+  run.done=true;awake('cc',false);CC.run=null;
+  if(run.broken){ccMode('set');toast('Filage interrompu (app quittée ou écran verrouillé) : il n’est pas noté.');$('#cc-play').focus();return;}
+  if(run.start===1){CC.last=run;ccMode('bilan');$('#cc-zones').hidden=true;$('#cc-arr button').focus();}
+  else{ccMode('set');toast(`Section jouée jusqu’à la fin (départ mesure ${run.start})`);$('#cc-play').focus();}}
+function ccAnn(t){const a=$('#cc-ann');if(a.textContent!==t)a.textContent=t;}   // annonce lue une fois, pas à chaque temps
+function ccStop(){stopBus();}
+// Bilan en deux touches : le nombre d'arrêts, puis (facultatif) l'endroit.
+function ccNote(arr,zone){const r=CC.last;if(!r||!S.cc)return;S.cc.f.push([Date.now(),arr,zone||0,r.bpm,r.clic,r.piano]);if(S.cc.f.length>300)S.cc.f.splice(0,S.cc.f.length-300);
+  CC.last=null;ccSave();renderConcert();$('#cc-fil').classList.add('hidden');$('#cc-go').focus();toast(arr===0?'Filage sans arrêt noté. Bravo.':'Filage noté. Reprends l’endroit qui a lâché, lentement.');}
+function ccInit(){
+  $('#cc-go').onclick=ccOpenFil;
+  $('#cc-rp').onclick=e=>{e.preventDefault();const cro=e.currentTarget.dataset.k==='cro';location.hash='#tempo';
+    setTimeout(()=>{handleExtra('rp:sourire');if(cro){const g=rpG();if(g.cro!=null)rpRange(g.cro+1,g.grid.length);$('#rp-loop').checked=true;}},60);};
+  // (la case « En boucle » n'est pas enregistrée : les données de la Répétition ne changent pas)
+  $('#cc-off').onclick=()=>{if(!S.cc)return;S.cc.off=1;ccSave();renderConcert();toast('Carte retirée : tes filages restent enregistrés');};
+  $('#cc-cfg-ok').onclick=ccSaveSet;$('#cc-cfg-no').onclick=()=>$('#cc-cfg').classList.add('hidden');
+  $('#cc-cfg-off').onclick=()=>{if(!S.cc)return;S.cc.off=1;$('#cc-cfg').classList.add('hidden');ccSave();renderConcert();toast('Carte retirée : tes filages restent enregistrés');};
+  $('#cc-nonote').onclick=()=>{CC.last=null;$('#cc-fil').classList.add('hidden');$('#cc-go').focus();};
+  // App quittée ou écran verrouillé pendant le filage : il continue, mais ne sera pas noté ; au retour, J-n à jour.
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(CC.run)CC.run.broken=true;}else renderConcert();});
+  $('#cc-start').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b){CC.start=+b.dataset.s;ccSeg();}});
+  $('#cc-clic').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b){CC.clic=+b.dataset.c;ccSeg();}});
+  $('#cc-play').onclick=ccPlay;$('#cc-stop').onclick=ccStop;$('#cc-close').onclick=()=>{ccStop();$('#cc-fil').classList.add('hidden');$('#cc-go').focus();};
+  $('#cc-arr').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=+b.dataset.a;if(a===0)ccNote(0,0);else{CC.arr=a;$('#cc-zones').hidden=false;}});
+  $('#cc-zones').addEventListener('click',e=>{const b=e.target.closest('button[data-z]');if(b)ccNote(CC.arr||1,+b.dataset.z);});
+  renderConcert();}
 
 /* ---------- Lecture ---------- */
 const LET=[0,2,4,5,7,9,11];
@@ -2117,7 +2322,7 @@ function mtSchedule(){const a=AC;const step=60/MT.bpm/(MT.sub?2:1);const per=MT.
 function mtDraw(){const a=AC;while(MT.queue.length&&MT.queue[0].t<=a.currentTime){const q=MT.queue.shift();$$('#mt-dots i').forEach(x=>x.classList.remove('lit'));
     const el=$(`#mt-dots i[data-k="${q.isBeat?'b':'s'}${q.beat}"]`);if(el)el.classList.add('lit');$('#mt-count').textContent=q.isBeat?String(q.beat+1):'et';}
   if(MT.on)MT.raf=requestAnimationFrame(mtDraw);}
-function mtStart(){const a=ac();if(!a)return;MT.on=true;awake('metro',true);MT.i=0;MT.queue=[];MT.next=a.currentTime+.08;mtSchedule();MT.timer=setInterval(mtSchedule,25);MT.raf=requestAnimationFrame(mtDraw);$('#mt-go').textContent='Arrêter';}
+function mtStart(){const a=ac();if(!a)return;if(RP.on)rpStop('');if(CC.run)ccStop();MT.on=true;awake('metro',true);MT.i=0;MT.queue=[];MT.next=a.currentTime+.08;mtSchedule();MT.timer=setInterval(mtSchedule,25);MT.raf=requestAnimationFrame(mtDraw);$('#mt-go').textContent='Arrêter';}
 function mtStop(){MT.on=false;awake('metro',false);clearInterval(MT.timer);cancelAnimationFrame(MT.raf);$$('#mt-dots i').forEach(x=>x.classList.remove('lit'));$('#mt-count').textContent='';$('#mt-go').textContent='Démarrer';}
 function mtChip(){const c=$('#mt-chip');if(!c)return;const v=(location.hash||'').slice(1)||'seance';c.classList.toggle('hidden',!MT.on||v==='tempo');c.textContent=`♩ = ${MT.bpm} · Arrêter`;}
 function mtRestartIfOn(){if(MT.on){mtStop();mtStart();}}
@@ -2125,6 +2330,82 @@ function applyPreset(id){const p=PRESETS.find(x=>x.id===id)||PRESETS[0];MT.prese
   $$('#mt-beats button').forEach(b=>b.classList.toggle('on',+b.dataset.b===p.b));const saved=S.rep[p.id]&&S.rep[p.id].bpm;mtSet(saved||p.start);
   $('#mt-target').textContent=(p.note||'')+(saved?` Ton dernier tempo propre : ${saved}.`:'');$('#mt-preset').value=p.id;MT.okRun=0;MT.koRun=0;ladderDraw();mtDots();mtRestartIfOn();}
 function ladderDraw(msg){$$('#ld-dots i').forEach((d,i)=>d.classList.toggle('on',i<MT.okRun));if(msg!=null)$('#ld-msg').textContent=msg;}
+
+/* ---------- Répétition : la grille du morceau, mesure par mesure, calée sur le clic ---------- */
+// Grilles connues de l'app : noms d'accords seulement (œuvre protégée : ni mélodie ni paroles).
+// lead : mesures avant le premier tour de grille (l'intro) ; cro : première mesure en croches sur la feuille (index à partir de 0).
+// Les repères sont saisis par l'élève, d'après sa feuille : ils restent sur l'appareil (clé à part), jamais dans le dépôt ni l'export.
+const RP_GRIDS={sourire:{t:'Il y a ton sourire',b:4,grid:SOUR_GRID,lead:1,cro:SOUR_CRO,start:66,target:80}};
+const RP_LS='vestale-repet-v1',RP_CUE_MAX=60;
+const RP={on:false,id:'sourire',bpm:66,from:0,to:0,loop:false,sub:true,bar:-1,step:0,next:0,ctx:null,timer:null,raf:0,queue:[],done:false,cur:-1,cnt:false,ed:-1};
+function rpLoad(){let j=null;try{j=JSON.parse(localStorage.getItem(RP_LS)||'null');}catch(e){}const out={};
+  if(isObj(j)&&isObj(j.p))Object.keys(RP_GRIDS).forEach(id=>{const p=j.p[id];if(!isObj(p))return;const n=RP_GRIDS[id].grid.length,c={};
+    if(isObj(p.c))Object.keys(p.c).slice(0,400).forEach(k=>{const m=intIn(k,1,n),t=str(p.c[k],RP_CUE_MAX).trim();if(m&&t&&String(m)===k)c[m]=t;});
+    const o={c};const b=intIn(p.bpm,30,180);if(b)o.bpm=b;out[id]=o;});
+  return out;}
+let RP_DATA=rpLoad();
+function rpSave(){try{localStorage.setItem(RP_LS,JSON.stringify({v:1,p:RP_DATA}));return true;}catch(e){toast('Stockage plein : repère non enregistré.');return false;}}
+const rpG=()=>RP_GRIDS[RP.id];
+const rpCues=()=>(RP_DATA[RP.id]&&RP_DATA[RP.id].c)||{};
+const rpMine=()=>RP_DATA[RP.id]||(RP_DATA[RP.id]={c:{}});
+// Tempo de répétition : du plus lent (30, comme le métronome) jusqu'au tempo de la feuille, jamais au-dessus.
+const RP_MIN=30;
+function rpSet(b){const hi=rpG().target;RP.bpm=Math.max(RP_MIN,Math.min(hi,Math.round(+b||RP_MIN)));$('#rp-bpm').textContent=RP.bpm;
+  const r=$('#rp-tempo');r.min=RP_MIN;r.max=hi;r.value=RP.bpm;$('#rp-minus').disabled=RP.bpm<=RP_MIN;$('#rp-plus').disabled=RP.bpm>=hi;
+  $('#rp-slow').textContent=`Minimum · ${RP_MIN}`;$('#rp-full').textContent=`Feuille · ${hi}`;
+  $('#rp-gap').textContent=RP.bpm>=hi?'au tempo de la feuille':`${hi-RP.bpm} sous la feuille`;}
+function rpRangeRead(){const n=rpG().grid.length;let a=intIn($('#rp-from').value,1,n),b=intIn($('#rp-to').value,1,n);if(!a)a=1;if(!b)b=n;if(b<a)[a,b]=[b,a];
+  $('#rp-from').value=a;$('#rp-to').value=b;RP.from=a-1;RP.to=b-1;}
+function rpMarkRange(){$$('#rp-grid .rp-m').forEach(el=>{const i=+el.dataset.m;el.classList.toggle('out',i<RP.from||i>RP.to);});}
+function rpGrid(){const g=rpG(),c=rpCues(),box=$('#rp-grid');box.style.setProperty('--rp-cols',g.b===3?3:4);
+  box.innerHTML=g.grid.map((ch,i)=>`<button class="chip rp-m${i===g.lead?' brk':''}${g.cro!=null&&i>=g.cro?' cro':''}${c[i+1]?' cue':''}" data-m="${i}" aria-label="Mesure ${i+1}, ${esc(ch)}${c[i+1]?', repère : '+esc(c[i+1]):''}"><small>${i+1}</small>${esc(ch)}</button>`).join('');
+  RP.cur=-1;rpMarkRange();}
+function rpDots(beat){const g=rpG();let h='';for(let b=0;b<g.b;b++)h+=`<i class="${b===0?'acc':''}${b===beat?' lit':''}"></i>`;$('#rp-dots').innerHTML=h;}
+function rpScroll(i){const box=$('#rp-grid'),el=box.querySelector(`[data-m="${i}"]`);if(el)box.scrollTop=Math.max(0,el.offsetTop-box.clientHeight/3);}
+// Affiche la mesure i (index) au temps beat (-1 : à l'arrêt) ; cnt : mesure de décompte avant la mesure i.
+function rpShow(i,beat,cnt){const g=rpG(),n=g.grid.length,c=rpCues();
+  $('#rp-where').textContent=cnt?`Décompte : ${beat+1} / ${g.b}`:`Mesure ${i+1} / ${n}${g.cro!=null&&i>=g.cro?' · en croches':''}`;
+  $('#rp-chord').textContent=g.grid[i];$('#rp-cue').textContent=c[i+1]||'';
+  const nx=cnt?i:(i<RP.to?i+1:(RP.loop?RP.from:-1));
+  $('#rp-next').textContent=cnt?`Départ mesure ${i+1}`:nx<0?'Dernière mesure':`Ensuite : ${g.grid[nx]}${c[nx+1]?' · '+c[nx+1]:''}`;
+  rpDots(beat);
+  if(i!==RP.cur||cnt!==RP.cnt){const old=$('#rp-grid .rp-m.now');if(old)old.classList.remove('now');const el=$(`#rp-grid [data-m="${i}"]`);if(el&&!cnt)el.classList.add('now');RP.cur=i;RP.cnt=cnt;rpScroll(i);}}
+function rpSchedule(){if(!RP.on)return;const a=AC;
+  if(a!==RP.ctx){rpStop('Le son a été coupé : relance la répétition.');return;}
+  if(RP.next<a.currentTime-.25){const m=Math.max(RP.cur,RP.from)+1;rpStop(`Répétition interrompue : reprends à la mesure ${m}.`);$('#rp-from').value=m;rpRangeRead();rpMarkRange();return;}
+  const g=rpG(),per=g.b*2;
+  while(!RP.done&&RP.next<a.currentTime+.12){const s=RP.step,beat=s>>1,isBeat=s%2===0,cnt=RP.bar<0;
+    if(isBeat)click(RP.next,beat===0?'acc':'beat');
+    else if(!cnt&&RP.sub&&g.cro!=null&&RP.bar>=g.cro)click(RP.next,'sub');   // croches de la feuille : le clic les marque aussi
+    if(isBeat)RP.queue.push({t:RP.next,bar:cnt?RP.from:RP.bar,beat,cnt});
+    RP.next+=60/RP.bpm/2;RP.step++;
+    if(RP.step>=per){RP.step=0;if(RP.bar<0)RP.bar=RP.from;else if(RP.bar<RP.to)RP.bar++;else if(RP.loop)RP.bar=RP.from;else{RP.done=true;RP.queue.push({t:RP.next,end:true});}}}}
+function rpDraw(){if(!RP.on)return;const a=AC;
+  while(RP.queue.length&&RP.queue[0].t<=a.currentTime){const q=RP.queue.shift();
+    if(q.end){rpStop(`Terminé : mesures ${RP.from+1} à ${RP.to+1}. Encore une fois, ou monte de 2 si c’était propre.`);rpShow(RP.to,-1,false);return;}
+    rpShow(q.bar,q.beat,q.cnt);}
+  RP.raf=requestAnimationFrame(rpDraw);}
+function rpStart(){const a=ac();if(!a)return;if(MT.on){mtStop();mtChip();}if(CC.run)ccStop();rpRangeRead();rpMarkRange();rpEdClose();
+  Object.assign(RP,{on:true,done:false,ctx:a,bar:-1,step:0,queue:[],loop:$('#rp-loop').checked,sub:$('#rp-sub').checked,next:a.currentTime+.1});
+  awake('repet',true);rpSchedule();RP.timer=setInterval(rpSchedule,25);RP.raf=requestAnimationFrame(rpDraw);
+  $('#rp-go').textContent='Arrêter';$('#rp-msg').textContent='';rpShow(RP.from,-1,true);
+  const nav=$('nav'),box=$('#rp-msg');window.scrollTo(0,box.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);}
+function rpStop(msg){const at=RP.cur;RP.on=false;clearInterval(RP.timer);cancelAnimationFrame(RP.raf);RP.queue=[];awake('repet',false);
+  $('#rp-go').textContent='Démarrer';rpDots(-1);
+  $('#rp-msg').textContent=msg!=null?msg:(at>=0?`Arrêté à la mesure ${at+1}.`:'');}
+function rpSelect(id){if(!RP_GRIDS[id])return;if(RP.on)rpStop('');RP.id=id;const g=rpG(),n=g.grid.length,cro=g.cro!=null;$('#rp-piece').value=id;
+  rpSet((RP_DATA[id]&&RP_DATA[id].bpm)||(S.rep[id]&&S.rep[id].bpm)||g.start);
+  ['#rp-from','#rp-to'].forEach(s=>{$(s).max=n;});$('#rp-from').value=1;$('#rp-to').value=n;rpRangeRead();
+  $('#rp-cro').classList.toggle('hidden',!cro);$('#rp-sub-l').classList.toggle('hidden',!cro);
+  if(cro){$('#rp-cro').textContent=`En croches (${g.cro+1}–${n})`;$('#rp-sub-t').textContent=`Croches audibles dès la mesure ${g.cro+1}`;}
+  $('#rp-note').textContent=`${n} mesures, numérotées comme ta feuille, une ligne par tour de grille. Tempo de ${RP_MIN} jusqu’à ${g.target}, le tempo de ta feuille : démarre lent, puis monte de 2 quand c’est propre trois fois.${cro?` En croches à partir de la mesure ${g.cro+1}.`:''}`;
+  $('#rp-msg').textContent='';rpEdClose();rpGrid();rpShow(RP.from,-1,false);}
+function rpRange(a,b){if(RP.on)rpStop('');$('#rp-from').value=a;$('#rp-to').value=b;rpRangeRead();rpMarkRange();rpShow(RP.from,-1,false);}
+function rpEdOpen(i){const g=rpG();RP.ed=i;$('#rp-ed-h').textContent=`Mesure ${i+1} · ${g.grid[i]}`;$('#rp-ed-t').value=rpCues()[i+1]||'';
+  $$('#rp-grid .rp-m.on').forEach(x=>x.classList.remove('on'));const el=$(`#rp-grid [data-m="${i}"]`);if(el)el.classList.add('on');$('#rp-ed').classList.remove('hidden');}
+function rpEdClose(){RP.ed=-1;$('#rp-ed').classList.add('hidden');$$('#rp-grid .rp-m.on').forEach(x=>x.classList.remove('on'));}
+function rpEdSave(del){const i=RP.ed;if(i<0)return;const t=del?'':$('#rp-ed-t').value.trim().slice(0,RP_CUE_MAX),c=rpMine().c;
+  if(t)c[i+1]=t;else delete c[i+1];if(!rpSave())return;rpEdClose();rpGrid();rpShow(RP.from,-1,false);toast(t?`Repère enregistré (mesure ${i+1})`:`Repère effacé (mesure ${i+1})`);}
 
 /* ---------- Répertoire ---------- */
 const STAGES=['À découvrir','Lecture','Mains séparées','Mains ensemble, lent','Tempo visé','Prêt pour le cours'];
@@ -2176,7 +2457,7 @@ function renderPieces(){const G=grouped(PIECES.map(p=>p.id));$('#pc-toc').innerH
   <div class="steps">${[1,2,3,4,5].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div>
   <details class="pc-more"><summary>Objectif, piège, tempo</summary><dl><dt>Objectif</dt><dd>${esc(p.obj)}</dd><dt>Piège</dt><dd>${esc(p.piege)}</dd><dt>Tempo</dt><dd>${esc(tempo)}</dd><dt>Dernière fois</dt><dd>${lw?esc(fmtDate(lw)):'pas encore noté'}</dd>${MGP[p.id]?`<dt>Main gauche</dt><dd>${esc(MGP[p.id].t)}</dd>`:''}</dl>
   ${p.extra?`<p class="small"><span class="tag verif">À vérifier</span> ${esc(p.extra)}</p>`:''}${p.tip?`<p class="small">${esc(p.tip)}</p>`:''}</details>
-  <div class="row"><button class="btn" data-act="up" data-id="${p.id}"${st>=5?' disabled':''}>Étape suivante</button><button class="btn" data-act="down" data-id="${p.id}"${st<=0?' disabled':''}>Revenir</button><button class="btn ghost" data-act="metro" data-id="${p.id}">Métronome</button>${p.mel?`<button class="btn ghost" data-act="mel" data-id="${p.mel}">Mélodie</button>`:''}${MGP[p.id]&&MGP[p.id].mg?`<button class="btn ghost" data-act="mg" data-id="${MGP[p.id].mg}">Main gauche</button>`:''}${WORK[p.id]?`<button class="btn ghost" data-act="wk" data-id="${p.id}">Mesure par mesure</button>`:''}${pdfLink(p.id)}</div>${WORK[p.id]||p.mel?'':`<p class="small muted nonotes">Pas de notes dans l’app : partition protégée, travaille-la sur ta feuille. Tu peux saisir sa main droite dans Mes partitions.</p><div class="row"><button class="btn ghost" data-act="mine" data-id="${p.id}">Saisir dans Mes partitions</button></div>`}</article>`;}).join('')+'</details>';}).join('');pcFilter();}
+  <div class="row"><button class="btn" data-act="up" data-id="${p.id}"${st>=5?' disabled':''}>Étape suivante</button><button class="btn" data-act="down" data-id="${p.id}"${st<=0?' disabled':''}>Revenir</button><button class="btn ghost" data-act="metro" data-id="${p.id}">Métronome</button>${RP_GRIDS[p.id]?`<button class="btn ghost" data-act="rp" data-id="${p.id}">Répéter</button>`:''}${p.mel?`<button class="btn ghost" data-act="mel" data-id="${p.mel}">Mélodie</button>`:''}${MGP[p.id]&&MGP[p.id].mg?`<button class="btn ghost" data-act="mg" data-id="${MGP[p.id].mg}">Main gauche</button>`:''}${WORK[p.id]?`<button class="btn ghost" data-act="wk" data-id="${p.id}">Mesure par mesure</button>`:''}${p.id==='sourire'?'<button class="btn ghost" data-act="concert" data-id="sourire">Préparer un concert</button>':''}${pdfLink(p.id)}</div>${WORK[p.id]||p.mel?'':`<p class="small muted nonotes">Pas de notes dans l’app : partition protégée, travaille-la sur ta feuille. Tu peux saisir sa main droite dans Mes partitions.</p><div class="row"><button class="btn ghost" data-act="mine" data-id="${p.id}">Saisir dans Mes partitions</button></div>`}</article>`;}).join('')+'</details>';}).join('');pcFilter();}
 let PC_OPEN=null;
 function pcFilter(){const i=$('#pc-q');const q=i?i.value.trim().toLowerCase():'';let n=0;
   $$('#pieces article.piece').forEach(a=>{const ok=!q||a.dataset.q.includes(q);a.hidden=!ok;if(ok)n++;});
@@ -3599,7 +3880,7 @@ const fmt=s=>`${pad(Math.floor(s/60))}:${pad(Math.floor(s%60))}`;
 function tick(){const bs=blocks();renderRunBar(bs);const now=Date.now();const bEl=RUN.blockAcc+(RUN.on?(now-RUN.blockStart)/1000:0);const lim=bs[RUN.idx][1]*60;const left=Math.max(0,lim-bEl);
   setTxt($('#t-clock'),fmt(left));setTxt($('#t-label'),`${RUN.idx+1}/${bs.length} · ${bs[RUN.idx][0]}`+(RUN.on?(left<=0?' · temps écoulé':''):' · en pause'));
   if(RUN.on&&now-RUN.lastSave>10000){RUN.lastSave=now;runSave();}
-  if(RUN.on&&left<=0&&RUN.chimed!==RUN.idx){RUN.chimed=RUN.idx;chime();}}
+  if(RUN.on&&left<=0&&RUN.chimed!==RUN.idx){RUN.chimed=RUN.idx;if(!CC.run)chime();}}
 function runToggle(){if(RUN.done)runReset();ac();if(RUN.on){RUN.on=false;awake('seance',false);RUN.acc+=(Date.now()-RUN.start)/1000;RUN.blockAcc+=(Date.now()-RUN.blockStart)/1000;$('#t-start').textContent='Reprendre';}
   else{chooseFormat(sessionFormat());RUN.started=true;RUN.on=true;awake('seance',true);RUN.start=Date.now();RUN.blockStart=Date.now();if(!RUN.iv)RUN.iv=setInterval(tick,500);$('#t-start').textContent='Pause';}runSave();renderBlocks();tick();}
 function runSkip(){const bs=blocks();if(RUN.idx<bs.length-1){RUN.idx++;RUN.blockAcc=0;RUN.blockStart=Date.now();RUN.chimed=-1;runSave();renderBlocks();tick();}}
@@ -3726,7 +4007,7 @@ async function importData(f){let d,j;if(f&&f.size>IMPORT_MAX){toast('Fichier tro
     const all=new Map([...entries,...d.seances].map(s=>[s.id,s]));
     return [...all.values()].sort((a,b)=>b.ts-a.ts);
   });
-  if(!saved){if(before)Object.assign(S,JSON.parse(before));if(mergeFailed)toast('Fichier non reconnu');return;}
+  if(!saved){if(before){const b=JSON.parse(before);Object.assign(S,b);if(!('cc' in b))Reflect.deleteProperty(S,'cc');}if(mergeFailed)toast('Fichier non reconnu');return;}
   importSettings(j.data.settings);saveLocal();mineSync();renderAll();updateBackupChip();toast(importSummary());}
 // Fusion d'une sauvegarde : compteurs au maximum, listes réunies, niveaux et records au meilleur ; ce qui est sur le téléphone n'est jamais perdu.
 const mx=(a,b)=>Math.max(+a||0,+b||0);
@@ -3756,7 +4037,8 @@ function mergeInto(d,keys){const has=k=>keys.includes(k);
     for(const k in b.w)a.w[k]=mx(a.w[k],b.w[k]);const seen=new Set(a.hist.map(h=>h[0]+'|'+h[1]));b.hist.forEach(h=>{if(!seen.has(h[0]+'|'+h[1]))a.hist.push(h);});
     a.hist.sort((x,y)=>x[0]-y[0]);if(a.hist.length>400)a.hist.splice(0,a.hist.length-400);}
   if(has('prof'))mergeProf(profP(),d.prof);
-  if(has('ak'))for(const k in d.ak){const a=S.ak[k],b=d.ak[k];if(!a||b.u>a.u)S.ak[k]=b;}}   // statut Alkan : le plus récent gagne
+  if(has('ak'))for(const k in d.ak){const a=S.ak[k],b=d.ak[k];if(!a||b.u>a.u)S.ak[k]=b;}   // statut Alkan : le plus récent gagne
+  if(has('cc'))ccMerge(d.cc);}   // concert : filages réunis, ce téléphone garde sa date et son tempo
 // Réglages : appliqués seulement s'ils manquent sur ce téléphone (un nouvel appareil les retrouve, l'actuel garde les siens).
 function importSettings(s){if(!isObj(s))return;S.meta=S.meta||{};const a4=+s.a4;
   if(S.meta.a4==null&&a4>=370&&a4<=475)S.meta.a4=a4;if(!S.meta.bk&&['seance','semaine','jamais'].includes(s.bk))S.meta.bk=s.bk;
@@ -3764,7 +4046,7 @@ function importSettings(s){if(!isObj(s))return;S.meta=S.meta||{};const a4=+s.a4;
   try{ecCalMsg();}catch(e){}}
 function importSummary(){const so=S.solf||{les:{}},lec=Object.values(S.stats.lecture||{}).reduce((n,x)=>n+(x.ok||0)+(x.ko||0),0),les=Object.values(so.les||{}).filter(v=>v>=9).length,
     bars=Object.values(S.coach||{}).reduce((n,c)=>n+Object.keys(c.d||{}).length,0),ns=S.stats.noms;
-  return `Import réussi · progression reprise : ${S.seances.length} séance${S.seances.length>1?'s':''} · ${lec} notes lues · ${les} leçon${les>1?'s':''} de solfège acquise${les>1?'s':''} · ${bars} mesure${bars>1?'s':''} déchiffrée${bars>1?'s':''}`+(ns&&(ns.ok+ns.ko)?` · Do Ré Mi ⇄ C D E : ${ns.ok} justes`:'')+(profP().obj.length?` · ${profP().obj.length} consigne${profP().obj.length>1?'s':''} du prof`:'');}
+  return `Import réussi · progression reprise : ${S.seances.length} séance${S.seances.length>1?'s':''} · ${lec} notes lues · ${les} leçon${les>1?'s':''} de solfège acquise${les>1?'s':''} · ${bars} mesure${bars>1?'s':''} déchiffrée${bars>1?'s':''}`+(ns&&(ns.ok+ns.ko)?` · Do Ré Mi ⇄ C D E : ${ns.ok} justes`:'')+(profP().obj.length?` · ${profP().obj.length} consigne${profP().obj.length>1?'s':''} du prof`:'')+(S.cc&&S.cc.f.length?` · ${S.cc.f.length} filage${S.cc.f.length>1?'s':''} du concert`:'');}
 
 /* ---------- Navigation ---------- */
 const VIEWS=['seance','coach','clavier','oreille','lecture','solfege','accords4','alkan','tempo','morceaux','gauche','astuces','journal','carnet'];
@@ -4077,8 +4359,8 @@ function navSync(v){const g=NAV[v]||'aujourdhui';if(NAV_SUB[g])NAV_LAST[g]=v;
 let PREV_V='';
 function route(){let v=(location.hash||'').slice(1);if(!VIEWS.includes(v))v='seance';
   const left=PREV_V&&PREV_V!==v;PREV_V=v;
-  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));navSync(v);
-  mtChip();if(left&&BUS)stopBus();if(v!=='lecture')RY.listening=false;if(v!=='seance'&&v!=='coach')ecStop();if(v!=='solfege'&&SF.on)sfStop();if(v!=='alkan'&&AK_ON)akStop();if(v==='solfege')renderSolf();
+  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));navSync(v);if(v==='seance')renderConcert();
+  mtChip();if(left&&BUS)stopBus();if(v!=='tempo'&&RP.on)rpStop('');if(v!=='lecture')RY.listening=false;if(v!=='seance'&&v!=='coach')ecStop();if(v!=='solfege'&&SF.on)sfStop();if(v!=='alkan'&&AK_ON)akStop();if(v==='solfege')renderSolf();
   // Une seule carte « Travailler un morceau » : elle passe dans le Coach, puis revient dans Séance.
   if(v==='coach'&&$('#wk-card').parentNode!==$('#co-slot')){$('#co-slot').appendChild($('#wk-card'));renderCoach();setTimeout(wkScroll,30);}
   $('#wk-card h2').textContent=v==='coach'?'2. Jouer':'Travailler un morceau';if(v==='coach'){renderDc();renderPz();}else dcStop();
@@ -4095,7 +4377,7 @@ function handleExtra(x){if(!x)return;const [k,v,w,span]=x.split(':');const goTo=
   if(k==='les'||k==='cul'){const d=$(`${k==='les'?'#sf-lessons':'#sf-cult'} details[data-id="${v}"]`);if(d){d.open=true;goTo(d);}}
   if(k==='ox'&&OX_LV[v]){oxSetMode(v);goTo($('#ox-card'));}
   if(k==='ry'){const l=intIn(v,1,8);if(l&&RY.lvl<l){RY.lvl=l;RY.run=0;ryRender();ryNew();}goTo($('#ry-card'));}   // affiche le niveau sans l'enregistrer
-  if(k==='akf'&&AK_I[v]){$('#ak-q').value='';akFillFilters();['#ak-fg','#ak-fd','#ak-fs'].forEach(s=>$(s).value='');$('#ak-fi').value=v;renderAkRep();goTo($('#ak-rep-card'));}if(k==='preset')applyPreset(v);
+  if(k==='akf'&&AK_I[v]){$('#ak-q').value='';akFillFilters();['#ak-fg','#ak-fd','#ak-fs'].forEach(s=>$(s).value='');$('#ak-fi').value=v;renderAkRep();goTo($('#ak-rep-card'));}if(k==='preset')applyPreset(v);if(k==='rp'&&RP_GRIDS[v]){rpSelect(v);goTo($('#rp-card'));}
   if(k==='sf'&&SF_GEN[v]||k==='sf'&&v==='mix'){$$('#sf-dur button').forEach(b=>b.classList.toggle('on',b.dataset.d==='1'));sfSelType(v);
     setTimeout(()=>{const c=$('#sf-chrono'),nav=$('nav');window.scrollTo(0,c.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);},120);}
   if(k==='jour'){const c=$('#blocks').closest('.card'),nav=$('nav');window.scrollTo(0,c.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);}
@@ -4117,7 +4399,7 @@ function handleExtra(x){if(!x)return;const [k,v,w,span]=x.split(':');const goTo=
 
 /* ---------- Rendu ---------- */
 let KB;
-function renderAll(){renderTips();renderMine();renderToday();renderBlocks();renderPieces();renderPath();renderChart();renderEntries();renderQ();renderWeak();earUpdateScore();renderSnaps();
+function renderAll(){renderConcert();renderTips();renderMine();renderToday();renderBlocks();renderPieces();renderPath();renderChart();renderEntries();renderQ();renderWeak();earUpdateScore();renderSnaps();
   renderSolf();if(inCoach()){renderCoach();renderDc();renderPz();}renderLecTot();renderTrTot();if($('#ry-tot'))$('#ry-tot').textContent=(S.stats.rythme&&S.stats.rythme.ok)||0;if($('#ox-rate'))oxScore();if($('#gc-grid'))gcDraw();}   // après un import ou une restauration : Solfège et Coach à jour aussi
 
 function init(){
@@ -4210,7 +4492,7 @@ function init(){
   $('#mel-sel').innerHTML=Object.entries(MEL).map(([k,m])=>`<button data-m="${k}" class="${k===curMel?'on':''}">${esc(m.t)}</button>`).join('');
   $('#ear-mode').innerHTML=Object.entries(EAR).map(([k,e])=>`<button data-m="${k}" class="${k===earMode?'on':''}">${esc(e.t)}</button>`).join('');
   {const po=x=>`<option value="${x.id}">${esc(x.t)}</option>`;$('#mt-preset').innerHTML=PRESETS.filter(x=>x.id==='libre').map(po).join('')+grouped(PRESETS.filter(x=>x.id!=='libre').map(x=>x.id)).map(([g,ks])=>`<optgroup label="${esc(g)}">${ks.map(k=>po(PRESETS.find(x=>x.id===k))).join('')}</optgroup>`).join('');}
-  renderChordInfo();renderProg();renderMel();earRenderOpts();oxInit();gcInit();renderLecAns();drawStaff(null);applyPreset('libre');renderAll();
+  renderChordInfo();renderProg();renderMel();earRenderOpts();oxInit();ccInit();gcInit();renderLecAns();drawStaff(null);applyPreset('libre');renderAll();
 
   $('#noms').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b)setNoms(b.dataset.n,true);});
   {let n='fr';try{n=localStorage.getItem('vestale-noms')||'fr';}catch(e){}if(n!=='fr')setNoms(n,false);}
@@ -4254,6 +4536,20 @@ function init(){
   $('#mt-beats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;MT.beats=+b.dataset.b;$$('#mt-beats button').forEach(x=>x.classList.toggle('on',x===b));mtDots();mtRestartIfOn();});
   $('#mt-sub').addEventListener('change',e=>{MT.sub=e.target.checked;mtDots();mtRestartIfOn();});
   $('#mt-preset').addEventListener('change',e=>applyPreset(e.target.value));
+  // Répétition
+  $('#rp-piece').innerHTML=Object.keys(RP_GRIDS).map(id=>`<option value="${id}">${esc(RP_GRIDS[id].t)}</option>`).join('');rpSelect(RP.id);
+  $('#rp-piece').addEventListener('change',e=>rpSelect(e.target.value));
+  const rpTempo=b=>{rpSet(b);rpMine().bpm=RP.bpm;rpSave();};
+  $('#rp-minus').onclick=()=>rpTempo(RP.bpm-2);$('#rp-plus').onclick=()=>rpTempo(RP.bpm+2);
+  $('#rp-tempo').addEventListener('input',e=>rpSet(e.target.value));$('#rp-tempo').addEventListener('change',e=>rpTempo(e.target.value));
+  $('#rp-slow').onclick=()=>rpTempo(RP_MIN);$('#rp-full').onclick=()=>rpTempo(rpG().target);
+  $('#rp-go').onclick=()=>{RP.on?rpStop():rpStart();};
+  ['#rp-from','#rp-to'].forEach(s=>$(s).addEventListener('change',()=>{if(RP.on)rpStop('');rpRangeRead();rpMarkRange();rpShow(RP.from,-1,false);}));
+  $('#rp-all').onclick=()=>rpRange(1,rpG().grid.length);$('#rp-cro').onclick=()=>{const g=rpG();if(g.cro!=null)rpRange(g.cro+1,g.grid.length);};
+  $('#rp-grid').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;if(RP.on){toast('Arrête la répétition pour noter un repère.');return;}rpEdOpen(+b.dataset.m);});
+  $('#rp-ed-save').onclick=()=>rpEdSave(false);$('#rp-ed-del').onclick=()=>rpEdSave(true);$('#rp-ed-close').onclick=rpEdClose;
+  $('#rp-ed-t').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rpEdSave(false);}});
+  $('#rp-ed-from').onclick=()=>{const i=RP.ed;if(i<0)return;rpEdClose();rpRange(i+1,Math.max(i+1,RP.to+1));};
   $('#ld-ok').onclick=()=>{MT.koRun=0;MT.okRun++;if(MT.okRun>=3){const p=PRESETS.find(x=>x.id===MT.preset);const cap=p&&p.max?p.max:180;MT.okRun=0;if(MT.bpm<cap){mtSet(Math.min(cap,MT.bpm+4));ladderDraw(`Trois réussites : noire = ${MT.bpm}.`);}else ladderDraw('Cible atteinte. Garde ce tempo et soigne le son.');}else ladderDraw(`${MT.okRun}/3 réussites à ${MT.bpm}.`);};
   $('#ld-ko').onclick=()=>{MT.okRun=0;MT.koRun++;if(MT.koRun>=2){MT.koRun=0;mtSet(MT.bpm-4);ladderDraw(`Deux ratés : on redescend à ${MT.bpm}. Isole deux mesures.`);}else ladderDraw('Raté. Encore un essai calme, ou raccourcis le passage.');};
   $('#ld-save').onclick=()=>{const id=MT.preset;if(id==='libre'){toast('Choisis d’abord un morceau dans la liste');return;}S.rep[id]=Object.assign({},S.rep[id],{bpm:MT.bpm});saveRep();renderPieces();toast(`Tempo ${MT.bpm} gardé pour ${pieceT(id)}`);};
@@ -4262,9 +4558,11 @@ function init(){
     if(act==='up'&&!(await ask(`Passer « ${pieceT(id)} » à l’étape « ${STAGES[Math.min(5,((S.rep[id]||{}).stage||0)+1)]} » ?`)))return;
     if(act==='up'||act==='down'){const r=S.rep[id]=Object.assign({stage:0},S.rep[id]);r.stage=Math.max(0,Math.min(5,(r.stage||0)+(act==='up'?1:-1)));renderPieces();renderPath();saveRep();}
     if(act==='metro'){location.hash='#tempo';applyPreset(id);}
+    if(act==='rp'){location.hash='#tempo';setTimeout(()=>handleExtra('rp:'+id),50);}
     if(act==='mel'){location.hash='#clavier';handleExtra('mel:'+id);}
     if(act==='mg'){location.hash='#clavier';handleExtra('mg:'+id);}
     if(act==='wk'){location.hash='#seance';handleExtra('wk:'+id);}
+    if(act==='concert')ccOpenSet();
     if(act==='mine'){const pc=PIECES.find(x=>x.id===id);$('#my-title').value=pc?pc.t:'';$('#my-card').scrollIntoView({block:'start'});$('#my-title').focus();}});
 
   $('#fmt').addEventListener('click',async e=>{

@@ -15,7 +15,8 @@ jobs:
   playwright:
     name: Playwright (Chromium + WebKit)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # La suite (Chromium + WebKit, --repeat-each=2) dure 20 à 29 min en CI et grandit à chaque lot : 40 min laissent de la marge.
+    timeout-minutes: 40
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v7.0.1
