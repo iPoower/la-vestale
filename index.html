@@ -1776,27 +1776,44 @@ const FRB=['Do','Ré♭','Ré','Mi♭','Mi','Fa','Sol♭','Sol','La♭','La','Si
 const nmb=m=>NOMS==='both'?nm1(FRB,m,true)+' ('+nm1(ENB,m,true)+')':nm1(useEN?ENB:FRB,m,true);
 function wkEvLabel(e,hand){if(!e[0])return 'silence ('+durName(e[1])+')';
   const fl=WORK[WK.id].flats;const notes=e[0].map(m=>(fl===true||(Array.isArray(fl)&&fl.includes(m%12)))?nmb(m):nm(m)).join(' + ');const fg=e[2]?' · doigt'+(e[2].length>1?'s ':' ')+e[2].join('-'):'';
-  return (e[3]&&e[0].length>1?(hand==='lh'&&LHNAME[e[3]]||'accord '+e[3])+' : ':'')+notes+fg+' ('+durName(e[1])+')';}
+  return (e[3]&&e[0].length>1?(hand==='lh'?lhLabel(e):'accord '+e[3])+' : ':'')+notes+fg+' ('+durName(e[1])+')';}
 function wkJoin(evs,hand){const out=[];evs.map(e=>wkEvLabel(e,hand)).forEach(s=>{const l=out[out.length-1];if(l&&l.s===s)l.n++;else out.push({s,n:1});});return out.map(o=>esc(o.s)+(o.n>1?' ×'+o.n:'')).join(' · ');}
 function wkScroll(){if(!WKKB)return;const b=workBars(WK.id)[WK.bar];const ms=[];if(WK.hands!=='lh')b.rh.forEach(e=>e[0]&&ms.push(...e[0]));if(WK.hands!=='rh')b.lh.forEach(e=>e[0]&&ms.push(...e[0]));if(ms.length)WKKB.scrollTo(Math.round((Math.min(...ms)+Math.max(...ms))/2));}
-// Comptage et « pourquoi » des durées (mesures simples : la noire vaut 1 temps). Repris de la PR #51 (jamais fusionnée).
-const DUR_WHY=[[4,'Ronde','tête blanche, sans hampe','4 temps'],[3,'Blanche pointée','blanche suivie d’un point : le point ajoute la moitié, 2 + 1','3 temps'],[2,'Blanche','tête blanche avec une hampe','2 temps'],[1.5,'Noire pointée','noire suivie d’un point : 1 + ½','1 temps et demi'],[1,'Noire','tête noire avec une hampe','1 temps'],[.75,'Croche pointée','croche suivie d’un point : ½ + ¼','¾ de temps'],[.5,'Croche','noire avec un crochet, ou reliée à sa voisine par une barre','½ temps, on compte « 1 et »'],[.25,'Double croche','deux crochets ou deux barres','¼ de temps']];
+// Comptage et « pourquoi » des durées. Repris de la PR #51 (jamais fusionnée).
+// Mesure simple : la noire vaut 1 temps. Mesure composée (6/8, 9/8 : beat 1.5) : le temps est la noire pointée.
+// [durée en noires, nom, aspect, durée en mesure simple]
+const DUR_WHY=[[4,'Ronde','tête blanche, sans hampe','4 temps'],[3,'Blanche pointée','blanche suivie d’un point : le point ajoute la moitié de sa valeur','3 temps (2 + 1)'],[2,'Blanche','tête blanche avec une hampe','2 temps'],[1.5,'Noire pointée','noire suivie d’un point : le point ajoute la moitié de sa valeur','1 temps et demi (1 + ½)'],[1,'Noire','tête noire avec une hampe','1 temps'],[.75,'Croche pointée','croche suivie d’un point : le point ajoute la moitié de sa valeur','¾ de temps (½ + ¼)'],[.5,'Croche','noire avec un crochet, ou reliée à sa voisine par une barre','½ temps : deux croches par temps, on compte « 1 et »'],[.25,'Double croche','deux crochets ou deux barres','¼ de temps : quatre doubles croches par temps']];
+// En mesure composée, seules ces figures sont nommées : une autre durée vient de notes liées, additionnées par l'app.
+const DUR_CPS=[3,1.5,1,.75,.5,.25];
 const durNear=(a,b)=>Math.abs(a-b)<1e-6;
-function wkEvShort(e,hand){if(!e[0])return 'silence';if(hand==='lh'&&e[3]&&e[0].length>1)return LHNAME[e[3]]||'accord '+e[3];if(e[3]&&e[0].length>1)return e[3];   // accord nommé (main droite) : son nom, les notes sont juste au-dessus
+const durTri=d=>!durNear(d*8,Math.round(d*8))&&durNear(d*12,Math.round(d*12));   // triolet (ou sextolet) : ni binaire, ni autre
+const DUR_FR=[[1/6,'⅙'],[1/4,'¼'],[1/3,'⅓'],[1/2,'½'],[2/3,'⅔'],[3/4,'¾'],[5/6,'⅚']];
+function beatFrac(x){const n=Math.floor(x+1e-6),r=x-n;if(durNear(r,0))return n+' temps';const f=(DUR_FR.find(z=>durNear(z[0],r))||[])[1];
+  if(!f)return String(+x.toFixed(3)).replace('.',',')+' temps';return n?`${n} temps ${f}`:`${f} de temps`;}
+function lhLabel(e){const c=LHC[e[3]];return LHNAME[e[3]]&&c&&c[0].length===e[0].length&&c[0].every((m,i)=>m===e[0][i])?LHNAME[e[3]]:'accord '+e[3];}   // le nom détaillé seulement s'il décrit bien ces notes
+function wkEvShort(e,hand){if(!e[0])return 'silence';if(e[3]&&e[0].length>1)return hand==='lh'?lhLabel(e):e[3];   // accord nommé : son nom, les notes sont détaillées juste au-dessus
   const fl=WORK[WK.id].flats;return e[0].map(m=>(fl===true||(Array.isArray(fl)&&fl.includes(m%12)))?nmb(m):nm(m)).join(' + ');}
-function wkCount(evs,hand,off){const w=WORK[WK.id];if(w.beat||!Number.isInteger(w.bpb))return '';
+function wkCount(evs,hand,off,label){const w=WORK[WK.id];if(w.beat||!Number.isInteger(w.bpb)||!evs.length)return '';
+  const line=x=>`<p class="wk-count"><b>${label}</b> : ${x}</p>`;
   const all=[off,...evs.map(e=>e[1])];const step=all.every(x=>durNear(x,Math.round(x)))?1:all.every(x=>durNear(x*2,Math.round(x*2)))?.5:0;
-  if(!step){let t=off;const g=[];evs.forEach(e=>{const k=Math.floor(t+1e-6);(g[k]=g[k]||[]).push(esc(wkEvShort(e,hand)));t+=e[1];});
-    return `<p class="wk-count"><b>Compte</b> : ${g.map((x,k)=>x?`temps ${k+1} : ${x.join(', ')}`:'').filter(Boolean).join(' · ')}</p>`;}
+  if(!step){let t=off;const g=[],cur=[];evs.forEach(e=>{const k=Math.floor(t+1e-6);(g[k]=g[k]||[]).push(esc(wkEvShort(e,hand)));
+      for(let j=Math.ceil(t-1e-6);j<t+e[1]-1e-6;j++)cur[j]=e;t+=e[1];});
+    const out=[];for(let k=Math.floor(off+1e-6);k<Math.ceil(t-1e-6);k++)out.push(`temps ${k+1} : ${g[k]?g[k].join(', '):cur[k]&&!cur[k][0]?'silence':'tenu'}`);
+    return line(out.join(' · '));}
   let t=off;const parts=evs.map(e=>{const syl=[];for(let p=t;p<t+e[1]-1e-6;p+=step)syl.push(durNear(p,Math.round(p))?String(Math.round(p)+1):'et');t+=e[1];return esc(wkEvShort(e,hand))+' ('+syl.join(' ')+')';});
-  return `<p class="wk-count"><b>Compte</b> : ${parts.join(' · ')}</p>`;}
-function wkWhy(b,off){const w=WORK[WK.id],evs=[...(WK.hands!=='lh'?b.rh:[]),...(WK.hands!=='rh'?b.lh:[])];
-  const seen=DUR_WHY.filter(x=>evs.some(e=>e[0]&&durNear(e[1],x[0])));const rest=evs.some(e=>!e[0]);if(!seen.length&&!rest)return '';
-  let h=seen.map(x=>`<li><b>${x[1]}</b> : ${x[2]}. Elle dure ${x[3]}.</li>`).join('');
-  if(evs.some(e=>e[0]&&!DUR_WHY.some(x=>durNear(x[0],e[1]))&&durNear(e[1]*3,Math.round(e[1]*3))))h+='<li><b>Triolet</b> : trois notes jouées à la place de deux, marquées d’un petit 3. Trois croches de triolet remplissent 1 temps.</li>';
+  return line(parts.join(' · '));}
+function wkWhy(b,off){const w=WORK[WK.id],cps=w.beat===1.5,evs=[...(WK.hands!=='lh'?b.rh:[]),...(WK.hands!=='rh'?b.lh:[])];
+  const named=d=>DUR_WHY.find(x=>durNear(x[0],d)&&(!cps||DUR_CPS.some(c=>durNear(c,d))));
+  const seen=DUR_WHY.filter(x=>evs.some(e=>e[0]&&named(e[1])===x)),rest=evs.some(e=>!e[0]);
+  const tri=!cps&&evs.some(e=>e[0]&&durTri(e[1])),tied=evs.some(e=>e[0]&&!named(e[1])&&!(!cps&&durTri(e[1])));
+  if(!seen.length&&!rest&&!tri&&!tied)return '';
+  let h=seen.map(x=>`<li><b>${x[1]}</b> : ${x[2]}. Elle dure ${cps?beatFrac(x[0]/w.beat)+(durNear(x[0],.5)?' : trois croches par temps':''):x[3]}.</li>`).join('');
+  if(tri)h+='<li><b>Triolet</b> : trois notes jouées à la place de deux, marquées d’un petit 3. Trois croches de triolet remplissent 1 temps.</li>';
+  if(tied)h+='<li><b>Note tenue</b> : une durée qui ne tient pas dans une seule figure s’écrit avec des notes liées ; l’app additionne leurs durées.</li>';
   if(rest)h+='<li><b>Silence</b> : on ne joue pas, mais on continue de compter.</li>';
-  let m='';if(!w.beat&&Number.isInteger(w.bpb)){const ev=WK.hands!=='lh'?b.rh:b.lh,sum=ev.reduce((a,e)=>a+e[1],0);
-    m=`<p>Chaque mesure contient ${w.bpb} temps : c’est le chiffre du haut au début de la partition, et la noire vaut 1 temps.`+(ev.length&&ev.every(e=>DUR_WHY.some(x=>durNear(x[0],e[1])))?` Ici : ${ev.map(e=>String(+e[1].toFixed(3)).replace('.',',')).join(' + ')} = ${String(+sum.toFixed(3)).replace('.',',')}`+(durNear(sum,w.bpb)?', la mesure est complète.':off?', mesure incomplète (anacrouse) : la musique commence sur un temps de levée.':'.'):'')+'</p>';}
+  let m='';if(cps){m=`<p>En ${Math.round(w.bpb*2)}/8, le temps est la noire pointée, soit trois croches : chaque mesure contient ${+(w.bpb/w.beat).toFixed(3)} temps.</p>`;}
+  else if(!w.beat&&Number.isInteger(w.bpb)){const ev=WK.hands!=='lh'?b.rh:b.lh,sum=ev.reduce((a,e)=>a+e[1],0);
+    m=`<p>Chaque mesure contient ${w.bpb} temps : c’est le chiffre du haut du chiffrage (${w.bpb}/4${w.bpb===4?' ; un C au début de la partition veut dire la même chose':''}), et la noire vaut 1 temps.`+(ev.length&&ev.every(e=>DUR_WHY.some(x=>durNear(x[0],e[1])))?` Ici : ${ev.map(e=>String(+e[1].toFixed(3)).replace('.',',')).join(' + ')} = ${String(+sum.toFixed(3)).replace('.',',')}`+(durNear(sum,w.bpb)?', la mesure est complète.':off?', mesure incomplète (anacrouse) : la musique commence sur un temps de levée.':'.'):'')+'</p>';}
   return `<details class="wk-why"${WK.why?' open':''}><summary>Pourquoi ces durées ?</summary>${m}<ul>${h}</ul></details>`;}
 function renderWork(){wkResume();const w=WORK[WK.id],bars=workBars(WK.id);WK.bar=Math.max(0,Math.min(bars.length-1,WK.bar));const b=bars[WK.bar];
   $('#wk-pos').textContent=`Mesure ${WK.bar+1}/${bars.length}`;$('#wk-src').textContent=w.src;$('#wk-pdf').innerHTML=PDF[WK.id]?pdfLink(WK.id):'';
@@ -1807,7 +1824,8 @@ function renderWork(){wkResume();const w=WORK[WK.id],bars=workBars(WK.id);WK.bar
   let h='';if(WK.hands!=='lh')h+=`<p><b>Main droite</b> (touches laiton) : ${wkJoin(b.rh,'rh')}</p>`;
   if(WK.hands!=='rh')h+=`<p><b>Main gauche</b> (touches vertes) : ${wkJoin(b.lh,'lh')}</p>`;
   if(acc.length)h+=`<p class="wk-accd">À contrôler : ${acc.map(m=>`<b>${esc(wkNm(m))}</b>`).join(', ')} (altération écrite devant la note, valable jusqu’à la barre).</p>`;
-  {const off=WK.bar===0&&w.pickup?w.bpb-w.pickup:0;h+=WK.hands!=='lh'?wkCount(b.rh,'rh',off):wkCount(b.lh,'lh',off);h+=wkWhy(b,off);}
+  {const off=WK.bar===0&&w.pickup?w.bpb-w.pickup:0;if(WK.hands==='both'&&b.rh.length&&b.lh.length)h+=wkCount(b.rh,'rh',off,'Compte main droite')+wkCount(b.lh,'lh',off,'Compte main gauche');
+    else h+=WK.hands==='lh'||!b.rh.length?wkCount(b.lh,'lh',off,'Compte'):wkCount(b.rh,'rh',off,'Compte');h+=wkWhy(b,off);}
   $('#wk-info').innerHTML=h;{const d=$('#wk-info .wk-why');if(d)d.addEventListener('toggle',()=>{WK.why=d.open;});}$('#wk-key').textContent=keyLine(dcKey(WK.id));wkStaff(b,WK.bar===0&&w.pickup?w.bpb-w.pickup:0);wkHist();$('#wk-prev').disabled=WK.bar===0;$('#wk-next').disabled=WK.bar===bars.length-1;
   $$('#wk-dots i').forEach((d,i)=>d.classList.toggle('on',i<WK.okRun));wkScroll();if(EC.on&&EC.mode==='play')ecPrep();if(inCoach()){renderCoach();renderDc();renderPz();}}
 // Notes de la mesure qui portent une altération écrite (♯, ♭ ou ♮ devant la note), pour les mains affichées.

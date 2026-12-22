@@ -87,6 +87,10 @@ Case « Vérifier aussi le rythme » (Séance et Coach) : un décompte d'une mes
 
 Dans « Jouer », les notes qui portent une altération écrite dans la mesure (♯, ♭ ou ♮ devant la note, hors armure) sont entourées en orange sur le clavier, avec un rappel « À contrôler : Fa♯4… ». Au micro, une note naturelle jouée à la place d'une note altérée donne un conseil précis (« Fa♯4, pas Fa4 : le ♯ vaut jusqu'à la barre. Touche noire juste à droite. »). Pour Il y a ton sourire (sans armure), l'exercice « contrôle du Fa♯ » enchaîne G → D → Em, là où le Fa♯ arrive et repart.
 
+### Compter les temps (Mesure par mesure)
+
+Sous chaque mesure, une ligne « Compte » dit quelle note tombe sur quels temps : « Do4 (1 2 3 4) » pour une ronde, « 1 et » pour les croches ; doubles croches et triolets sont regroupés par temps, et un temps sans nouvelle note est dit « tenu ». En mode deux mains, chaque main a sa ligne. Le volet « Pourquoi ces durées ? » décrit chaque figure de la mesure, sa durée et le total de la mesure (anacrouse comprise). En 6/8 et 9/8, le temps est la noire pointée : les durées sont comptées en ces temps, et le compte note par note n'est pas affiché. Une durée qui ne tient pas dans une seule figure vient de notes liées, additionnées par l'app.
+
 ### Le clavier, accord par accord
 
 Dans « Jouer », le clavier n'allume que ce qui se joue ensuite : au repos, l'accord en cours de la mesure (main droite en laiton, main gauche en vert, avec les doigtés), et « ◀ ▶ » passe d'un accord à l'autre (« Accord 2/7 ») ; les notes tenues ne se rallument pas. Pendant l'écoute et au micro, seule la note jouée ou attendue s'allume ; à l'arrêt, l'accord en cours revient.
