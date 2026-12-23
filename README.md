@@ -158,6 +158,13 @@ le suivant, la mesure sur 69 et les temps ; « croches dans 2 mesures » avant l
 touches après un filage complet (de la mesure 1 à la fin). Sans concert préparé, rien n'est enregistré.
 Le filage est le test en conditions de concert ; le travail par sections se fait dans la Répétition (Plus › Tempo), que la carte propose aux
 étapes « par sections » et « croches de la mesure 58 ». Filage, Répétition et métronome ne jouent jamais ensemble.
+Dans le filage, deux options : « Boucle 56–59 » (deux mesures en noires, deux en croches, en boucle au tempo choisi ; au Stop,
+on note sa meilleure série de tours tenus, jamais plus que les tours joués) et « Imprévu » (de temps en temps, l'accord disparaît 1 ou
+2 mesures, jamais au début ni à la fin ; le clic et la pulsation continuent, l'accord revient au temps 1).
+La carte « Suis-je prêt ? » note six preuves sur 6 : la grille par cœur 3 fois sans faute, le contrôle du Fa♯ propre à 80 (Coach, micro,
+« Vérifier aussi le rythme »), les mesures 56 à 59 tenues 3 fois de suite, 3 filages sans arrêt au tempo choisi sur 3 jours différents,
+1 filage sans arrêt et sans clic, 2 répétitions avec la voix cochées par toi. Elle ne dit « prêt » que si les six sont là ; sinon, elle
+désigne la première qui manque, avec un bouton pour s'y mettre.
 
 ## Écoute réaliste
 

@@ -83,6 +83,15 @@ ol.blocks li>div,.pf-item,#pf-hist,#pf-bilan,#pf-today,#pf-done,#rb-sub{min-widt
 .cc-ann{min-height:1.6em;font-size:1.2rem;font-weight:700;color:var(--laiton);margin:0}
 .cc-stop{min-height:56px;min-width:160px;font-size:1.1rem;margin-top:10px}
 .cc-fil .seg button,.cc-fil .btn{min-height:44px}
+.cc-stage.cc-imp .cc-next{color:var(--laiton);font-weight:700}
+.cc-ready{border-color:var(--laiton)}
+.cc-crit{list-style:none;padding:0;margin:8px 0 10px}
+.cc-crit li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--ligne);min-width:0;overflow-wrap:anywhere}
+.cc-crit li>div{min-width:0}
+.cc-mk{flex:0 0 auto;width:28px;height:28px;border-radius:50%;border:2px solid var(--ligne);display:flex;align-items:center;justify-content:center;font-weight:800}
+.cc-crit li.ok .cc-mk{background:var(--ok);border-color:var(--ok);color:#10200c}
+.cc-do{min-height:44px;margin-top:4px}
+.cc-det summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--laiton)}
 nav a.on{background:var(--laiton);color:#1a140c}
 nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--laiton);outline-offset:2px}
 main{max-width:760px;margin:0 auto;padding:14px 16px 80px}
@@ -412,6 +421,16 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     <a class="small cc-rp" id="cc-rp" href="#tempo" hidden></a>
     <button class="btn" id="cc-off" type="button" hidden>Retirer la carte (tes filages restent)</button>
     <p class="small muted" id="cc-res"></p>
+  </div>
+  <div class="card cc-ready" id="cc-ready" hidden>
+    <div class="row between"><h2>Suis-je prêt ?</h2><span class="tag" id="cc-score"></span></div>
+    <p id="cc-verdict"></p>
+    <div class="row" id="cc-first"></div>
+    <details class="cc-det" id="cc-det"><summary>Les 6 preuves</summary>
+      <ul class="cc-crit" id="cc-crit"></ul>
+      <p class="small muted">Notées sur ce téléphone. La carte ne dit « prêt » que si les six sont là ; sinon, elle montre quoi travailler.</p>
+    </details>
+    <div class="row"><button class="btn" id="cc-voix" type="button">J’ai répété avec la voix</button><button class="btn ghost" id="cc-voix-undo" type="button" hidden>Annuler la dernière</button></div>
   </div>
   <div class="card hero">
     <div class="eyebrow" id="today-date">Aujourd’hui</div>
@@ -1096,11 +1115,13 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
     <p class="small muted">Une mesure de décompte (toujours audible), puis le morceau sans t’arrêter. L’app ne t’arrête jamais : pas de micro, pas de correction. Si tu rates, continue.</p>
     <p class="small" id="cc-wl" hidden>Ce navigateur ne peut pas garder l’écran allumé : mets « Verrouillage automatique » sur « Jamais » (Réglages › Luminosité et affichage) pendant la répétition.</p>
     <p class="small"><b>Départ</b></p>
-    <div class="seg" id="cc-start"><button data-s="1" type="button">Mesure 1</button><button data-s="34" type="button">Mesure 34</button><button data-s="58" type="button">Mesure 58</button></div>
+    <div class="seg" id="cc-start"><button data-s="1" type="button">Mesure 1</button><button data-s="34" type="button">Mesure 34</button><button data-s="58" type="button">Mesure 58</button><button data-s="56" data-loop="1" type="button">Boucle 56–59</button></div>
+    <p class="small muted" id="cc-loop-t" hidden>Mesures 56 à 59 en boucle, tempo fixe : deux mesures en noires, deux en croches. Arrête quand tu veux, puis note ta meilleure série.</p>
     <p class="small"><b>Clic</b></p>
     <div class="seg" id="cc-clic"><button data-c="0" type="button">Tous les temps</button><button data-c="1" type="button">Temps 1 seulement</button><button data-c="2" type="button">Sans clic (pulsation à l’écran)</button></div>
     <label class="field">Tempo (noire)<input type="number" id="cc-tempo" min="40" max="90" step="1" inputmode="numeric"></label>
     <label class="toggle"><input type="checkbox" id="cc-piano" autocomplete="off"> L’app joue aussi les accords (par défaut : non)</label>
+    <label class="toggle"><input type="checkbox" id="cc-imp" autocomplete="off"> Imprévu : de temps en temps, l’écran cache l’accord 1 ou 2 mesures ; le clic continue, retombe sur le bon accord au temps 1</label>
     <button class="btn primary go-big" id="cc-play" type="button">▶ Démarrer</button>
   </div>
   <div id="cc-p-play" class="cc-panel cc-stage" hidden>
@@ -1120,6 +1141,12 @@ details summary{cursor:pointer;color:var(--laiton);font-weight:700;font-size:.9r
       <div class="answers"><button class="btn" data-z="1" type="button">Mesures 1 à 17</button><button class="btn" data-z="2" type="button">Mesures 18 à 33</button><button class="btn" data-z="3" type="button">Mesures 34 à 57</button><button class="btn" data-z="4" type="button">Mesures 58 à 69</button><button class="btn ghost" data-z="0" type="button">Sans préciser</button></div>
     </div>
     <button class="btn ghost" id="cc-nonote" type="button">Ne pas noter ce filage</button>
+  </div>
+  <div id="cc-p-boucle" class="cc-panel" hidden>
+    <h2>Bilan de la boucle 56–59</h2>
+    <p>Au mieux, combien de tours d’affilée as-tu tenus, sans t’arrêter et en passant bien aux croches ?</p>
+    <div class="answers" id="cc-tours"><button class="btn" data-t="0" type="button">0</button><button class="btn" data-t="1" type="button">1</button><button class="btn" data-t="2" type="button">2</button><button class="btn" data-t="3" type="button">3 ou plus</button></div>
+    <button class="btn ghost" id="cc-nonote2" type="button">Ne pas noter cette boucle</button>
   </div>
 </div>
 <div id="dlg" class="dialog hidden"><div class="card"><p id="dlg-t"></p><div class="row"><button class="btn primary" id="dlg-ok">Confirmer</button><button class="btn ghost" id="dlg-no">Annuler</button></div></div></div>
@@ -2172,13 +2199,16 @@ function gcInit(){$('#gc-sel').innerHTML=Object.entries(GC).map(([k,x])=>`<butto
 /* ---------- Mode « Concert » : Il y a ton sourire ----------
    Préparer un concert : une date et un tempo (40 à 90), saisis depuis la carte du morceau (Morceaux). Tout reste sur l'appareil (S.cc),
    avec l'export, l'import, la fusion et les copies automatiques ; rien n'est enregistré tant que le mode n'est pas utilisé.
-   S.cc = {d:'AAAA-MM-JJ', bpm, f:[[horodatage, arrêts 0|1|2 (2 = 2 ou plus), zone 0..4 (0 = non précisée), tempo, clic 0|1|2, piano de l'app 0|1]], off:1 si la carte est retirée}.
+   S.cc = {d:'AAAA-MM-JJ', bpm, f:[[horodatage, arrêts 0|1|2 (2 = 2 ou plus), zone 0..4 (0 = non précisée), tempo, clic 0|1|2, piano de l'app 0|1, (1 si « Imprévu »)]], off:1 si la carte est retirée,
+   lot 2, clés présentes seulement si utilisées : b:[[horodatage, tours tenus d'affilée 0..3 (3 = 3 ou plus), tempo]] (boucle 56–59),
+   v:[horodatages] (répétitions avec la voix, cochées), fa:{mesure (index) : tempo le plus rapide joué propre, rythme vérifié} (contrôle du Fa♯)}.
    Filage : décompte d'une mesure, puis les 69 mesures de la feuille (SOUR_GRID), sans jamais s'arrêter seul ; un seul bouton Stop.
    Seul un filage complet (de la mesure 1 à la fin) se note, en deux touches. */
 const CC_BARS=69,CC_CRO=SOUR_CRO+1;   // mesure 58 : « en croches »
 const CC_ZONES=['','Mesures 1 à 17','Mesures 18 à 33','Mesures 34 à 57','Mesures 58 à 69'];
 const CC_CLIC=['Tous les temps','Temps 1 seulement','Sans clic (pulsation à l’écran)'];
-const CC={start:1,clic:0,piano:false,bpm:0,run:null};
+const CC={start:1,clic:0,piano:false,bpm:0,run:null,loop:false,imp:false,rand:Math.random};   // rand : tirage de l'Imprévu (remplaçable par les tests)
+const CC_LOOP=[56,59],CC_LOOP_N=20,CC_FA_BPM=80;   // boucle des mesures 56 à 59 (20 tours au plus) ; contrôle du Fa♯ à 80
 // Jours avant le concert : différence de dates du calendrier (pas d'heures), juste au Nouvel An et aux changements d'heure.
 function ccDays(d,now){now=now||new Date();const [y,m,j]=d.split('-').map(Number);return Math.round((Date.UTC(y,m-1,j)-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);}
 function ccStep(n,bpm){
@@ -2192,12 +2222,19 @@ function ccStep(n,bpm){
 function cleanCc(o){if(!isObj(o)||typeof o.d!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(o.d))return {};
   const [y,m,j]=o.d.split('-').map(Number),t=new Date(Date.UTC(y,m-1,j));if(y<2000||y>2100||t.getUTCMonth()!==m-1||t.getUTCDate()!==j)return {};
   const bpm=intIn(o.bpm,40,90);if(!bpm)return {};
-  const f=(Array.isArray(o.f)?o.f.slice(-300):[]).filter(Array.isArray).map(x=>[intIn(x[0],1e12,9e12),intIn(x[1],0,2),intIn(x[2],0,4),intIn(x[3],40,90),intIn(x[4],0,2),x.length>5?intIn(x[5],0,1):0]).filter(x=>x.every(v=>v!=null));
-  return {cc:{d:o.d,bpm,f,...(o.off===1||o.off===true?{off:1}:{})}};}
-function ccMerge(b){if(!b)return;if(!S.cc){S.cc=b;return;}const seen=new Set(S.cc.f.map(x=>x[0]));b.f.forEach(x=>{if(!seen.has(x[0]))S.cc.f.push(x);});S.cc.f.sort((x,y)=>x[0]-y[0]);if(S.cc.f.length>300)S.cc.f.splice(0,S.cc.f.length-300);}   // ce téléphone garde sa date et son tempo
+  const f=(Array.isArray(o.f)?o.f.slice(-300):[]).filter(Array.isArray).map(x=>{const e=[intIn(x[0],1e12,9e12),intIn(x[1],0,2),intIn(x[2],0,4),intIn(x[3],40,90),intIn(x[4],0,2),x.length>5?intIn(x[5],0,1):0];
+    if(x.length>6&&intIn(x[6],0,1)===1)e.push(1);return e;}).filter(x=>x.every(v=>v!=null));
+  const b=(Array.isArray(o.b)?o.b.slice(-300):[]).filter(Array.isArray).map(x=>[intIn(x[0],1e12,9e12),intIn(x[1],0,3),intIn(x[2],40,90)]).filter(x=>x.every(v=>v!=null));
+  const v=(Array.isArray(o.v)?o.v.slice(-100):[]).map(t=>intIn(t,1e12,9e12)).filter(t=>t!=null);
+  const fa={};if(isObj(o.fa))Object.keys(o.fa).slice(0,40).forEach(k=>{const i=intIn(k,0,39),t=intIn(o.fa[k],20,300);if(i!=null&&t&&String(i)===k)fa[i]=t;});
+  return {cc:{d:o.d,bpm,f,...(b.length?{b}:{}),...(v.length?{v}:{}),...(Object.keys(fa).length?{fa}:{}),...(o.off===1||o.off===true?{off:1}:{})}};}
+function ccMerge(b){if(!b)return;if(!S.cc){S.cc=b;return;}const seen=new Set(S.cc.f.map(x=>x[0]));b.f.forEach(x=>{if(!seen.has(x[0]))S.cc.f.push(x);});S.cc.f.sort((x,y)=>x[0]-y[0]);if(S.cc.f.length>300)S.cc.f.splice(0,S.cc.f.length-300);   // ce téléphone garde sa date et son tempo
+  if(b.b){const a=S.cc.b=S.cc.b||[],sb=new Set(a.map(x=>x[0]));b.b.forEach(x=>{if(!sb.has(x[0]))a.push(x);});a.sort((x,y)=>x[0]-y[0]);if(a.length>300)a.splice(0,a.length-300);}
+  if(b.v){const a=S.cc.v=S.cc.v||[],sv=new Set(a);b.v.forEach(t=>{if(!sv.has(t))a.push(t);});a.sort((x,y)=>x-y);if(a.length>100)a.splice(0,a.length-100);}
+  if(b.fa){const a=S.cc.fa=S.cc.fa||{};Object.keys(b.fa).forEach(k=>{a[k]=Math.max(a[k]||0,b.fa[k]);});}}
 function ccSave(){saveLocal();updateBackupChip();}
 // Carte « Mon concert » (Aujourd'hui) : J-n, l'étape, un seul gros bouton.
-function renderConcert(){const c=$('#cc-card');if(!c)return;const x=S.cc;if(!x||x.off){c.hidden=true;return;}c.hidden=false;
+function renderConcert(){const c=$('#cc-card');if(!c)return;renderReady();const x=S.cc;if(!x||x.off){c.hidden=true;return;}c.hidden=false;
   const n=ccDays(x.d),s=ccStep(n,x.bpm);$('#cc-j').textContent=n>0?`J-${n}`:n===0?'Jour J':'Passé';
   $('#cc-step').textContent=s.t;$('#cc-desc').textContent=s.d;
   const ok=x.f.filter(f=>f[1]===0).length;$('#cc-res').textContent=x.f.length?`Filages complets : ${x.f.length} · sans arrêt : ${ok}`:'Aucun filage noté pour l’instant.';
@@ -2212,51 +2249,101 @@ function ccSaveSet(){const d=$('#cc-date').value,bpm=intIn($('#cc-bpm').value,40
   if(ccDays(d)<0){err.textContent='Cette date est déjà passée.';return;}
   S.cc={d,bpm,f:S.cc?S.cc.f:[]};$('#cc-cfg').classList.add('hidden');ccSave();renderConcert();toast('Carte « Mon concert » ajoutée à Aujourd’hui');}
 // Plan du filage (horloge audio, en secondes depuis le 1er clic du décompte) : clics, temps affichés, notes de l'app si demandées.
-function ccPlan(start,bpm,clic,piano){const spb=60/bpm,ev=[],beats=[],notes=[];
+// seq : les mesures jouées dans l'ordre (de start à 69, ou la boucle 56–59 répétée CC_LOOP_N fois).
+function ccPlan(start,bpm,clic,piano,loop){const spb=60/bpm,ev=[],beats=[],notes=[];
+  const seq=loop?Array.from({length:CC_LOOP_N*(CC_LOOP[1]-CC_LOOP[0]+1)},(_,i)=>CC_LOOP[0]+i%(CC_LOOP[1]-CC_LOOP[0]+1)):Array.from({length:CC_BARS-start+1},(_,i)=>start+i);
   for(let k=0;k<4;k++)ev.push([k*spb,k===0?'acc':'beat']);   // décompte : toujours une mesure de clics
   const bars=piano?workBars('sourire'):null;
-  for(let b=start;b<=CC_BARS;b++)for(let k=0;k<4;k++){const t=(4+(b-start)*4+k)*spb;beats.push([t,b,k+1]);
+  seq.forEach((b,s)=>{for(let k=0;k<4;k++){const t=(4+s*4+k)*spb;beats.push([t,b,k+1]);
     if(clic===0||(clic===1&&k===0))ev.push([t,k===0?'acc':'beat']);}
-  if(piano)for(let b=start;b<=CC_BARS;b++){const t0=(4+(b-start)*4)*spb,bar=bars[b-1];['rh','lh'].forEach(h=>{let t=t0;bar[h].forEach(e=>{if(e[0])e[0].forEach(m=>notes.push([t,m,e[1]*spb*.9,h]));t+=e[1]*spb;});});}
-  return {spb,ev,beats,notes,end:(4+(CC_BARS-start+1)*4)*spb};}
+    if(piano){const t0=(4+s*4)*spb,bar=bars[b-1];['rh','lh'].forEach(h=>{let t=t0;bar[h].forEach(e=>{if(e[0])e[0].forEach(m=>notes.push([t,m,e[1]*spb*.9,h]));t+=e[1]*spb;});});}});
+  return {spb,ev,beats,notes,seq,end:(4+seq.length*4)*spb};}
+// Imprévu : mesures (positions dans seq) où l'écran cache l'accord, 1 ou 2 de suite, puis au moins 6 mesures visibles ;
+// jamais la dernière mesure, ni les 4 premières : on doit pouvoir retomber sur l'accord au temps 1.
+function ccImp(len,rand){const h=new Set();let i=4+Math.floor(rand()*4);
+  while(i<len-1){const n=rand()<.5?1:2;for(let j=0;j<n&&i+j<len-1;j++)h.add(i+j);i+=n+6+Math.floor(rand()*5);}
+  return h;}
 function ccChord(b){return b>=1&&b<=CC_BARS?SOUR_GRID[b-1]:'';}
-function ccShow(b,k){$('#cc-ch').textContent=ccChord(b)||'';$('#cc-next').textContent=b<CC_BARS?'puis '+ccChord(b+1):'Dernière mesure';
-  $('#cc-bar').textContent=`Mesure ${b}/${CC_BARS}`;$$('#cc-beats i').forEach((d,i)=>d.classList.toggle('on',i===k-1));
+// b : mesure, k : temps, nb : mesure suivante (0 = fin), hid : écran caché (Imprévu), pass : tour de la boucle (0 hors boucle).
+function ccShow(b,k,nb,hid,pass){$('#cc-p-play').classList.toggle('cc-imp',!!hid);$$('#cc-beats i').forEach((d,i)=>d.classList.toggle('on',i===k-1));   // la pulsation reste visible
+  if(hid){$('#cc-ch').textContent='';$('#cc-bar').textContent='';$('#cc-next').textContent='Imprévu : continue, l’accord revient au temps 1';ccAnn('');return;}
+  $('#cc-ch').textContent=ccChord(b)||'';$('#cc-next').textContent=nb?'puis '+ccChord(nb):'Dernière mesure';
+  $('#cc-bar').textContent=`Mesure ${b}/${CC_BARS}`+(pass?` · tour ${pass}`:'');
   ccAnn(b===CC_CRO-2?'Croches dans 2 mesures':b===CC_CRO-1?'Croches à la prochaine mesure':b===CC_CRO?'Croches':'');}
-function ccOpenFil(){const x=S.cc;if(!x)return;const s=ccStep(ccDays(x.d),x.bpm);CC.start=s.start||1;CC.bpm=s.bpm||x.bpm;
-  $('#cc-tempo').value=CC.bpm;$('#cc-piano').checked=CC.piano;ccSeg();$('#cc-wl').hidden=!!navigator.wakeLock;$('#cc-fil').classList.remove('hidden');ccMode('set');$('#cc-play').focus();}
-function ccSeg(){$$('#cc-start button').forEach(b=>{const on=+b.dataset.s===CC.start;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+// o (facultatif, depuis « Suis-je prêt ? ») : {start, loop, clic, bpm}.
+function ccOpenFil(o){const x=S.cc;if(!x)return;o=o||{};const s=ccStep(ccDays(x.d),x.bpm);CC.loop=!!o.loop;CC.start=CC.loop?CC_LOOP[0]:(o.start||s.start||1);CC.bpm=o.bpm||s.bpm||x.bpm;if(o.clic!=null)CC.clic=o.clic;
+  $('#cc-tempo').value=CC.bpm;$('#cc-piano').checked=CC.piano;$('#cc-imp').checked=CC.imp;ccSeg();$('#cc-wl').hidden=!!navigator.wakeLock;$('#cc-fil').classList.remove('hidden');ccMode('set');$('#cc-play').focus();}
+function ccSeg(){$$('#cc-start button').forEach(b=>{const on=b.dataset.loop?CC.loop:!CC.loop&&+b.dataset.s===CC.start;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});$('#cc-loop-t').hidden=!CC.loop;
   $$('#cc-clic button').forEach(b=>{const on=+b.dataset.c===CC.clic;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});}
-function ccMode(m){['set','play','bilan'].forEach(k=>{$('#cc-p-'+k).hidden=k!==m;});}
+function ccMode(m){['set','play','bilan','boucle'].forEach(k=>{$('#cc-p-'+k).hidden=k!==m;});}
 // Horloge de l'affichage : celle du son (comme le métronome, mtDraw), lue à chaque image ; les tests peuvent la remplacer.
 function ccNow(){return AC?AC.currentTime:0;}
 function ccPlay(){const a=ac();if(!a)return;const bpm=intIn($('#cc-tempo').value,40,90);if(!bpm){toast('Le tempo va de 40 à 90.');return;}
   ecStop();if(MT.on){mtStop();mtChip();}if(RP.on)rpStop('');   // ni micro, ni métronome, ni répétition pendant le filage
-  CC.bpm=bpm;CC.piano=$('#cc-piano').checked;
-  const p=ccPlan(CC.start,bpm,CC.clic,CC.piano),run={start:CC.start,bpm,clic:CC.clic,piano:CC.piano?1:0,done:false,broken:false,shown:-1};CC.run=run;
-  const bus=newBus(()=>{awake('cc',false);if(CC.run===run){CC.run=null;ccMode('set');$('#cc-play').focus();}});
+  CC.bpm=bpm;CC.piano=$('#cc-piano').checked;CC.imp=$('#cc-imp').checked;
+  const p=ccPlan(CC.start,bpm,CC.clic,CC.piano,CC.loop),run={start:CC.start,bpm,clic:CC.clic,piano:CC.piano?1:0,loop:CC.loop,imp:CC.imp?1:0,hide:CC.imp?ccImp(p.seq.length,CC.rand):new Set(),done:false,broken:false,shown:-1};CC.run=run;
+  // Stop : retour aux réglages ; pour la boucle, bilan des tours entiers déjà joués.
+  const bus=newBus(()=>{awake('cc',false);if(CC.run===run){CC.run=null;if(run.loop&&!run.broken)ccLoopBilan(run,Math.floor(Math.max(0,run.shown-4)/16));else{ccMode('set');$('#cc-play').focus();}}});
   const t0=a.currentTime+.15,lat=Math.min(.1,(a.outputLatency||0)+(a.baseLatency||0)),d0=ccNow()+.15+lat;   // l'affichage suit le son qui sort du haut-parleur
   p.ev.forEach(([t,k])=>click(t0+t,k,bus));p.notes.forEach(([t,m,d,h])=>playNote(m,t0+t,d,h==='lh'?.6:.72,bus));
-  ccMode('play');$('#cc-ch').textContent='';$('#cc-next').textContent=`Décompte… départ mesure ${CC.start} : ${ccChord(CC.start)}`;$('#cc-bar').textContent='';ccAnn('');$$('#cc-beats i').forEach(d=>d.classList.remove('on'));
+  ccMode('play');$('#cc-p-play').classList.remove('cc-imp');$('#cc-ch').textContent='';$('#cc-next').textContent=CC.loop?`Décompte… boucle des mesures ${CC_LOOP[0]} à ${CC_LOOP[1]} : ${ccChord(CC_LOOP[0])}`:`Décompte… départ mesure ${CC.start} : ${ccChord(CC.start)}`;$('#cc-bar').textContent='';ccAnn('');$$('#cc-beats i').forEach(d=>d.classList.remove('on'));
   awake('cc',true);$('#cc-stop').focus();
   const tick=()=>{if(CC.run!==run)return;const e=ccNow()-d0;if(e>=p.end){ccEnd(run,bus);return;}
     const i=Math.floor(e/p.spb);   // temps écoulés depuis le 1er clic du décompte
-    if(i>=0&&i!==run.shown){run.shown=i;if(i<4){$('#cc-ch').textContent=String(i+1);$$('#cc-beats i').forEach((d,j)=>d.classList.toggle('on',j===i));}else ccShow(CC.start+Math.floor((i-4)/4),(i-4)%4+1);}
+    if(i>=0&&i!==run.shown){run.shown=i;if(i<4){$('#cc-ch').textContent=String(i+1);$$('#cc-beats i').forEach((d,j)=>d.classList.toggle('on',j===i));}
+      else{const q=Math.floor((i-4)/4);ccShow(p.seq[q],(i-4)%4+1,q+1<p.seq.length?p.seq[q+1]:0,run.hide.has(q),run.loop?Math.floor(q/4)+1:0);}}
     requestAnimationFrame(tick);};
   requestAnimationFrame(tick);}
 // Fin du morceau (lue sur l'horloge du son) : le canal se ferme ; bilan seulement pour un filage complet, non interrompu.
 function ccEnd(run,bus){if(BUS===bus){BUS=null;BUS_ONSTOP=null;setTimeout(()=>{try{bus.disconnect();}catch(e){}},1200);}
   run.done=true;awake('cc',false);CC.run=null;
   if(run.broken){ccMode('set');toast('Filage interrompu (app quittée ou écran verrouillé) : il n’est pas noté.');$('#cc-play').focus();return;}
+  if(run.loop){ccLoopBilan(run,CC_LOOP_N);return;}
   if(run.start===1){CC.last=run;ccMode('bilan');$('#cc-zones').hidden=true;$('#cc-arr button').focus();}
   else{ccMode('set');toast(`Section jouée jusqu’à la fin (départ mesure ${run.start})`);$('#cc-play').focus();}}
 function ccAnn(t){const a=$('#cc-ann');if(a.textContent!==t)a.textContent=t;}   // annonce lue une fois, pas à chaque temps
 function ccStop(){stopBus();}
 // Bilan en deux touches : le nombre d'arrêts, puis (facultatif) l'endroit.
-function ccNote(arr,zone){const r=CC.last;if(!r||!S.cc)return;S.cc.f.push([Date.now(),arr,zone||0,r.bpm,r.clic,r.piano]);if(S.cc.f.length>300)S.cc.f.splice(0,S.cc.f.length-300);
+function ccNote(arr,zone){const r=CC.last;if(!r||!S.cc)return;const e=[Date.now(),arr,zone||0,r.bpm,r.clic,r.piano];if(r.imp)e.push(1);S.cc.f.push(e);if(S.cc.f.length>300)S.cc.f.splice(0,S.cc.f.length-300);
   CC.last=null;ccSave();renderConcert();$('#cc-fil').classList.add('hidden');$('#cc-go').focus();toast(arr===0?'Filage sans arrêt noté. Bravo.':'Filage noté. Reprends l’endroit qui a lâché, lentement.');}
+// Bilan de la boucle 56–59 : la meilleure série de tours tenus d'affilée (au plus le nombre de tours entiers joués).
+function ccLoopBilan(run,passes){if(passes<1){ccMode('set');toast('Boucle arrêtée avant la fin du premier tour : rien à noter.');$('#cc-play').focus();return;}
+  CC.lastLoop={bpm:run.bpm,passes};ccMode('boucle');$$('#cc-tours button').forEach(b=>{b.disabled=+b.dataset.t>passes;});$('#cc-tours button').focus();}
+function ccLoopNote(t){const r=CC.lastLoop;if(!r||!S.cc)return;const a=S.cc.b=S.cc.b||[];a.push([Date.now(),Math.min(t,r.passes,3),r.bpm]);if(a.length>300)a.splice(0,a.length-300);
+  CC.lastLoop=null;ccSave();renderConcert();$('#cc-fil').classList.add('hidden');$('#cc-go').focus();toast(t>=3?'Boucle tenue 3 fois de suite : notée. Bravo.':'Boucle notée. Reprends-la au même tempo jusqu’à 3 tours de suite.');}
+// Contrôle du Fa♯ (Coach, micro) : tempo le plus rapide d'un passage propre avec « Vérifier aussi le rythme » ; seulement si un concert est préparé.
+function ccFaRec(clean){if(!clean||!S.cc||WK.id!=='sourireFa'||!RZ.on||!EC.rzN)return;const t=intIn(60/RZ.spb,20,300);if(!t)return;
+  const fa=S.cc.fa=S.cc.fa||{};if(!(fa[WK.bar]>=t))fa[WK.bar]=t;}
+// Carte « Suis-je prêt ? » : six preuves ; jamais « prêt » s'il en manque une, et la première qui manque est désignée.
+function ccReady(x){const gc=((S.stats.gc||{}).sourire||{}).ok||0,n=workBars('sourireFa').length,fa=x.fa||{};
+  let faOk=0;for(let i=0;i<n;i++)if((fa[i]||0)>=CC_FA_BPM)faOk++;
+  const best=Math.max(0,...(x.b||[]).map(e=>e[1])),days=new Set(x.f.filter(e=>e[1]===0&&e[3]>=x.bpm).map(e=>dayN(new Date(e[0])))).size,
+    nc=x.f.filter(e=>e[1]===0&&e[4]===2).length,v=(x.v||[]).length;
+  return [
+    {k:'gc',ok:gc>=3,t:'La grille par cœur, 3 fois sans faute',p:`${Math.min(gc,3)}/3 (4 accords › Grilles par cœur)`,go:'Réciter la grille'},
+    {k:'fa',ok:faOk===n,t:`Le contrôle du Fa♯ propre à ${CC_FA_BPM}`,p:`${faOk}/${n} mesures (Coach, micro, « Vérifier aussi le rythme » à ${CC_FA_BPM})`,go:'Ouvrir le contrôle du Fa♯'},
+    {k:'loop',ok:best>=3,t:'Les mesures 56 à 59 tenues 3 fois de suite',p:best?`au mieux ${best} de suite`:'pas encore notée',go:'Boucle 56–59'},
+    {k:'fil',ok:days>=3,t:`3 filages sans arrêt à ${x.bpm}, sur 3 jours différents`,p:`${Math.min(days,3)}/3 jours`,go:'Filer le morceau'},
+    {k:'nc',ok:nc>=1,t:'1 filage sans arrêt et sans clic',p:nc?'1/1':'0/1',go:'Filer sans clic'},
+    {k:'voix',ok:v>=2,t:'2 répétitions avec la voix',p:`${Math.min(v,2)}/2 cochées par toi`,go:null}];}
+function renderReady(){const c=$('#cc-ready');if(!c)return;const x=S.cc;if(!x||x.off||ccDays(x.d)<0){c.hidden=true;return;}c.hidden=false;
+  const r=ccReady(x),ok=r.filter(e=>e.ok).length,miss=r.find(e=>!e.ok);
+  $('#cc-score').textContent=`${ok}/6`;
+  $('#cc-verdict').textContent=miss?`${ok} preuve${ok>1?'s':''} sur 6. À travailler d’abord : ${miss.t.charAt(0).toLowerCase()+miss.t.slice(1)}.`:'Prêt : les six preuves sont là. Ne change plus rien, garde ce niveau.';
+  $('#cc-first').innerHTML=miss&&miss.go?`<button class="btn primary cc-do" type="button" data-k="${miss.k}">${esc(miss.go)} ›</button>`:'';
+  $('#cc-crit').innerHTML=r.map(e=>`<li class="${e.ok?'ok':'ko'}" data-k="${e.k}"><span class="cc-mk" aria-hidden="true">${e.ok?'✓':''}</span><div><b>${esc(e.t)}</b><br><span class="small muted">${e.ok?'Fait':'À faire'} · ${esc(e.p)}</span>${!e.ok&&e.go?`<br><button class="btn ghost cc-do" type="button" data-k="${e.k}">${esc(e.go)} ›</button>`:''}</div></li>`).join('');
+  const v=(x.v||[]).length;$('#cc-voix').textContent=`J’ai répété avec la voix${v?` (${v})`:''}`;$('#cc-voix-undo').hidden=!v;}
+function ccGo(k){const x=S.cc;if(!x)return;
+  if(k==='gc'){location.hash='#accords4';setTimeout(()=>{gcStart('sourire');const el=$('#gc-card'),nav=$('nav');if(el)window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);},80);return;}
+  if(k==='fa'){location.hash='#coach';setTimeout(()=>handleExtra('bar:sourireFa:0:1'),80);return;}
+  if(k==='loop')ccOpenFil({loop:true});else if(k==='fil')ccOpenFil({start:1,bpm:x.bpm});else if(k==='nc')ccOpenFil({start:1,clic:2,bpm:x.bpm});}
 function ccInit(){
-  $('#cc-go').onclick=ccOpenFil;
+  $('#cc-go').onclick=()=>ccOpenFil();
+  $('#cc-ready').addEventListener('click',e=>{const b=e.target.closest('button.cc-do');if(b)ccGo(b.dataset.k);});
+  $('#cc-voix').onclick=()=>{if(!S.cc)return;const a=S.cc.v=S.cc.v||[];a.push(Date.now());if(a.length>100)a.splice(0,a.length-100);ccSave();renderReady();toast('Répétition avec la voix notée');};
+  $('#cc-voix-undo').onclick=()=>{if(!S.cc||!S.cc.v||!S.cc.v.length)return;S.cc.v.pop();if(!S.cc.v.length)Reflect.deleteProperty(S.cc,'v');ccSave();renderReady();toast('Dernière répétition avec la voix retirée');};
+  $('#cc-tours').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b&&!b.disabled)ccLoopNote(+b.dataset.t);});
+  $('#cc-nonote2').onclick=()=>{CC.lastLoop=null;$('#cc-fil').classList.add('hidden');$('#cc-go').focus();};
   $('#cc-rp').onclick=e=>{e.preventDefault();const cro=e.currentTarget.dataset.k==='cro';location.hash='#tempo';
     setTimeout(()=>{handleExtra('rp:sourire');if(cro){const g=rpG();if(g.cro!=null)rpRange(g.cro+1,g.grid.length);$('#rp-loop').checked=true;}},60);};
   // (la case « En boucle » n'est pas enregistrée : les données de la Répétition ne changent pas)
@@ -2266,7 +2353,7 @@ function ccInit(){
   $('#cc-nonote').onclick=()=>{CC.last=null;$('#cc-fil').classList.add('hidden');$('#cc-go').focus();};
   // App quittée ou écran verrouillé pendant le filage : il continue, mais ne sera pas noté ; au retour, J-n à jour.
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(CC.run)CC.run.broken=true;}else renderConcert();});
-  $('#cc-start').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b){CC.start=+b.dataset.s;ccSeg();}});
+  $('#cc-start').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b){CC.start=+b.dataset.s;CC.loop=!!b.dataset.loop;ccSeg();}});
   $('#cc-clic').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b){CC.clic=+b.dataset.c;ccSeg();}});
   $('#cc-play').onclick=ccPlay;$('#cc-stop').onclick=ccStop;$('#cc-close').onclick=()=>{ccStop();$('#cc-fil').classList.add('hidden');$('#cc-go').focus();};
   $('#cc-arr').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=+b.dataset.a;if(a===0)ccNote(0,0);else{CC.arr=a;$('#cc-zones').hidden=false;}});
@@ -2846,7 +2933,7 @@ function coachSave(){saveLocal();renderCoach();}   // tout de suite : rien de pe
 // Une faute par tentative de note ou d'accord ; chaque note manquante ou confondue est retenue.
 function coachErr(pairs){const c=coachRec();c.b[WK.bar][0]++;EC.bErr=(EC.bErr||0)+1;
   pairs.forEach(([w,g])=>{const k=w+'>'+(g==null?'x':g);c.c[k]=(c.c[k]||0)+1;EC.same[w]=(EC.same[w]||0)+1;});coachSave();}
-function coachBar(clean){const r=coachRec().b[WK.bar];r[2]++;if(clean)r[1]++;const sr=srUpdate(clean);coachSave();return sr;}
+function coachBar(clean){const r=coachRec().b[WK.bar];r[2]++;if(clean)r[1]++;ccFaRec(clean);const sr=srUpdate(clean);coachSave();return sr;}
 // Hésitation : plus de 4 s entre l'affichage d'une note et la bonne réponse.
 function ecHes(){if(EC.shownAt&&performance.now()-EC.shownAt>4000){coachRec().b[WK.bar][3]++;coachSave();}}
 // Conseil immédiat, selon l'écart entre la note jouée et la note attendue.
