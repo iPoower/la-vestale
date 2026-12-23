@@ -214,9 +214,15 @@ test('B6. « Suis-je prêt ? » : note sur 6, jamais « prêt » tant qu’une p
   // @ts-ignore
   await maj(() => { S.cc.fa[0] = 80; });
   await voir(2, 'les mesures 56 à 59');
-  // 3. la boucle : une série de 3
+  // 3. la boucle : une série de 3, au tempo choisi ou plus, sans les accords de l'app
   // @ts-ignore
-  await maj(([a, b]) => { S.cc.b = [[a, 2, 70], [b, 3, 60]]; }, [ts('2030-03-20T10:00:00+01:00'), ts('2030-03-21T10:00:00+01:00')]);
+  await maj(([a, b]) => { S.cc.b = [[a, 2, 80], [b, 3, 70]]; }, [ts('2030-03-20T10:00:00+01:00'), ts('2030-03-21T10:00:00+01:00')]);
+  await voir(2, 'les mesures 56 à 59 tenues 3 fois de suite, à 80');                 // 3 de suite, mais à 70
+  // @ts-ignore
+  await maj(t => { S.cc.b.push([t, 3, 84, 1]); }, ts('2030-03-22T10:00:00+01:00'));
+  await voir(2, 'les mesures 56 à 59');                                             // l'app jouait les accords
+  // @ts-ignore
+  await maj(t => { S.cc.b.push([t, 3, 84]); }, ts('2030-03-23T10:00:00+01:00'));
   await voir(3, '3 filages sans arrêt à 80, sur 3 jours différents');
   // 4. trois jours différents (jour de Paris), sans arrêt, au tempo choisi ou plus
   const f = [
@@ -224,6 +230,7 @@ test('B6. « Suis-je prêt ? » : note sur 6, jamais « prêt » tant qu’une p
     [ts('2030-03-21T23:30:00+01:00'), 0, 0, 80, 0, 0],                                                       // 21 mars, 23 h 30 à Paris : 2e jour
     [ts('2030-03-23T10:00:00+01:00'), 0, 0, 70, 0, 0],                                                       // trop lent
     [ts('2030-03-24T10:00:00+01:00'), 1, 4, 80, 0, 0],                                                       // un arrêt
+    [ts('2030-03-19T10:00:00+01:00'), 0, 0, 80, 0, 1],                                                       // l'app jouait les accords
   ];
   // @ts-ignore
   await maj(f => { S.cc.f = f; }, f);
@@ -232,9 +239,12 @@ test('B6. « Suis-je prêt ? » : note sur 6, jamais « prêt » tant qu’une p
   // @ts-ignore
   await maj(t => { S.cc.f.push([t, 0, 0, 80, 0, 0]); }, ts('2030-03-22T00:30:00+01:00'));   // juste après minuit à Paris : un 3e jour
   await voir(4, '1 filage sans arrêt et sans clic');
-  // 5. sans clic : un arrêt ne compte pas
+  // 5. sans clic : un arrêt ne compte pas, ni un filage où l'app jouait les accords
   // @ts-ignore
   await maj(t => { S.cc.f.push([t, 1, 0, 60, 2, 0]); }, ts('2030-03-25T10:00:00+01:00'));
+  await voir(4, '1 filage sans arrêt et sans clic');
+  // @ts-ignore
+  await maj(t => { S.cc.f.push([t, 0, 0, 60, 2, 1]); }, ts('2030-03-25T12:00:00+01:00'));
   await voir(4, '1 filage sans arrêt et sans clic');
   // @ts-ignore
   await maj(t => { S.cc.f.push([t, 0, 0, 60, 2, 0]); }, ts('2030-03-26T10:00:00+01:00'));
@@ -279,15 +289,18 @@ test('B7. « Suis-je prêt ? » : le bouton mène à la preuve qui manque', asyn
   await expect(page).toHaveURL(/#coach$/);
   // @ts-ignore
   await expect.poll(() => page.evaluate(() => WK.id)).toBe('sourireFa');
+  // @ts-ignore
+  await expect.poll(() => page.evaluate(() => [WK.hands, $('#wk-bpm').value, $('#ec-rz').checked])).toEqual(['rh', '80', true]);
   await page.goto('./#seance');
   // @ts-ignore
   await page.evaluate(() => { const n = workBars('sourireFa').length; S.cc.fa = {}; for (let i = 0; i < n; i++)S.cc.fa[i] = 80; renderConcert(); });
   await aller();
   await expect(page.locator('#cc-fil')).toBeVisible();
   await expect(page.locator('#cc-start button[data-loop="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#cc-tempo')).toHaveValue('76');                        // la boucle, au tempo du concert
   await page.locator('#cc-close').click();
   // @ts-ignore
-  await page.evaluate(() => { S.cc.b = [[1900000000000, 3, 70]]; renderConcert(); });
+  await page.evaluate(() => { S.cc.b = [[1900000000000, 3, 76]]; renderConcert(); });
   await aller();
   await expect(page.locator('#cc-start button[data-s="1"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#cc-tempo')).toHaveValue('76');                        // le tempo choisi pour le concert
@@ -298,25 +311,38 @@ test('B7. « Suis-je prêt ? » : le bouton mène à la preuve qui manque', asyn
   await aller();
   await expect(page.locator('#cc-clic button[data-c="2"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#cc-start button[data-s="1"]')).toHaveAttribute('aria-pressed', 'true');
+  // ce choix ne vaut que pour ce départ : « Filer le morceau » rend le clic choisi par l'élève
+  await page.locator('#cc-close').click();
+  await page.locator('#cc-go').click();
+  await expect(page.locator('#cc-clic button[data-c="0"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#cc-clic button[data-c="1"]').click();
+  await page.locator('#cc-close').click();
+  await page.locator('#cc-go').click();
+  await expect(page.locator('#cc-clic button[data-c="1"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('B8. contrôle du Fa♯ : noté seulement propre, avec le rythme vérifié, et si un concert est préparé ; le tempo le plus rapide reste', async ({ page }) => {
   await poser(page, null);
   await page.goto('./#coach');
   // @ts-ignore
-  const jouer = (bpm, propre, rythme) => page.evaluate(([bpm, propre, rythme]) => {
+  const jouer = (bpm, propre, rythme, main = 'rh', passee = false) => page.evaluate(([bpm, propre, rythme, main, passee]) => {
     // @ts-ignore
-    wkSelect('sourireFa'); RZ.on = rythme; RZ.spb = 60 / bpm;
+    wkSelect('sourireFa'); WK.hands = main; RZ.on = rythme; RZ.spb = 60 / bpm;
     // @ts-ignore
-    for (let i = 0; i < workBars('sourireFa').length; i++) { WK.bar = i; EC.rzN = 4; coachBar(propre); }
+    for (let i = 0; i < workBars('sourireFa').length; i++) { WK.bar = i; EC.rzN = 4; EC.skip = passee; coachBar(propre); }
     // @ts-ignore
-    RZ.on = false; return S.cc ? S.cc.fa || null : 'pas de concert';
-  }, [bpm, propre, rythme]);
+    RZ.on = false; EC.skip = false; return S.cc ? S.cc.fa || null : 'pas de concert';
+  }, [bpm, propre, rythme, main, passee]);
   expect(await jouer(80, true, true)).toBe('pas de concert');                        // rien d'enregistré sans concert
   // @ts-ignore
   await page.evaluate(() => { S.cc = { d: '2030-04-05', bpm: 80, f: [] }; });
   expect(await jouer(84, true, false)).toBe(null);                                  // sans « Vérifier aussi le rythme »
   expect(await jouer(84, false, true)).toBe(null);                                  // pas propre
+  expect(await jouer(84, true, true, 'lh')).toBe(null);                             // main gauche : jamais de Fa♯
+  expect(await jouer(84, true, true, 'rh', true)).toBe(null);                       // une note passée
+  // le bouton « Passer la note » marque bien la mesure
+  // @ts-ignore
+  expect(await page.evaluate(() => { ecPrep(); const a = EC.skip; EC.on = true; EC.mode = 'play'; EC.seq = [{ ms: [62], at: 0 }]; EC.i = 0; document.getElementById('ec-skip').click(); const b = EC.skip; EC.on = false; ecPrep(); return [a, b, EC.skip]; })).toEqual([false, true, false]);
   // @ts-ignore
   const n = await page.evaluate(() => workBars('sourireFa').length);
   const tous = v => Object.fromEntries(Array.from({ length: n }, (_, i) => [String(i), v]));
@@ -388,3 +414,35 @@ for (const [nom, vp] of [['390 × 844', { width: 390, height: 844 }], ['414 × 8
     expect(await mesure()).toEqual({ scroll: 0, petits: [] });
   });
 }
+
+test('B11. changer la date ou le tempo du concert garde toutes les preuves (filages, boucle, voix, Fa♯)', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2030-03-28T12:00:00Z'));
+  const cc = { d: '2030-04-05', bpm: 80, f: [[1900000000000, 0, 0, 80, 0, 0]], b: [[1900000000000, 3, 80]], v: [1900000002000, 1900090000000], fa: { 0: 84, 1: 84 }, off: 1 };
+  await poser(page, cc);
+  await page.goto('./#morceaux');
+  // @ts-ignore
+  await page.evaluate(() => ccOpenSet());
+  await page.locator('#cc-date').fill('2030-04-12');
+  await page.locator('#cc-bpm').fill('76');
+  await page.locator('#cc-cfg-ok').click();
+  const { off, ...garde } = cc;
+  expect((await etat(page)).cc).toEqual({ ...garde, d: '2030-04-12', bpm: 76 });     // carte remise, preuves gardées
+});
+
+test('B12. boucle interrompue (app quittée) puis Stop : rien de noté, et l’app le dit', async ({ page }) => {
+  await page.clock.install({ time: new Date('2030-03-21T12:00:00Z') });
+  await poser(page, { d: '2030-04-05', bpm: 80, f: [] });
+  await page.goto('./#seance');
+  await horlogeSimulee(page);
+  await page.locator('#cc-go').click();
+  await page.locator('#cc-start button[data-loop="1"]').click();
+  await page.locator('#cc-tempo').fill('80');
+  await page.locator('#cc-play').click();
+  await page.clock.runFor(300 + 3400 + 5 * 3000);                                  // un tour entier joué
+  // @ts-ignore
+  await page.evaluate(() => { CC.run.broken = true; });                            // comme après un écran verrouillé
+  await page.locator('#cc-stop').click();
+  await expect(page.locator('#cc-p-set')).toBeVisible();
+  await expect(page.locator('.toast', { hasText: 'Boucle interrompue' })).toBeVisible();
+  expect('b' in (await etat(page)).cc).toBe(false);
+});

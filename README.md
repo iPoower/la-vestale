@@ -161,10 +161,12 @@ Le filage est le test en conditions de concert ; le travail par sections se fait
 Dans le filage, deux options : « Boucle 56–59 » (deux mesures en noires, deux en croches, en boucle au tempo choisi ; au Stop,
 on note sa meilleure série de tours tenus, jamais plus que les tours joués) et « Imprévu » (de temps en temps, l'accord disparaît 1 ou
 2 mesures, jamais au début ni à la fin ; le clic et la pulsation continuent, l'accord revient au temps 1).
-La carte « Suis-je prêt ? » note six preuves sur 6 : la grille par cœur 3 fois sans faute, le contrôle du Fa♯ propre à 80 (Coach, micro,
-« Vérifier aussi le rythme »), les mesures 56 à 59 tenues 3 fois de suite, 3 filages sans arrêt au tempo choisi sur 3 jours différents,
-1 filage sans arrêt et sans clic, 2 répétitions avec la voix cochées par toi. Elle ne dit « prêt » que si les six sont là ; sinon, elle
-désigne la première qui manque, avec un bouton pour s'y mettre.
+La carte « Suis-je prêt ? » note six preuves sur 6 : la grille par cœur 3 fois sans faute, le contrôle du Fa♯ propre à 80 (Coach, main
+droite, micro, « Vérifier aussi le rythme », sans « Passer la note »), les mesures 56 à 59 tenues 3 fois de suite au tempo choisi,
+3 filages sans arrêt au tempo choisi sur 3 jours différents, 1 filage sans arrêt et sans clic, 2 répétitions avec la voix cochées par
+toi. Une boucle ou un filage où l'app joue les accords ne compte pas : une preuve se joue seul. Elle ne dit « prêt » que si les six sont
+là ; sinon, elle désigne la première qui manque, avec un bouton pour s'y mettre. Changer la date ou le tempo du concert garde toutes
+les preuves.
 
 ## Écoute réaliste
 
